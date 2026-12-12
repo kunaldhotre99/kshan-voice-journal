@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import { downloadShareCard } from "@/components/shareImage";
+import { formatLongDate } from "@/lib/format";
+import { getShloka } from "@/lib/shlokas";
+import { sharePlainText } from "@/lib/share";
+import type { Entry } from "@/lib/types";
+
+export function WidgetScreen({
+  entries,
+  now,
+  notify,
+  onRecord,
+}: {
+  entries: Entry[];
+  now: Date;
+  notify: (message: string) => void;
+  onRecord: () => void;
+}) {
+  const [platform, setPlatform] = useState<"ios" | "android">("ios");
+  const latest = entries[0];
+  const verse = getShloka(latest?.verseId ?? "2.47");
+  const takeaway = latest?.takeaway ?? "One quiet minute is enough to begin.";
+  const personal = Boolean(latest && verse);
+
+  if (!verse) return null;
+
+  async function share() {
+    const text = sharePlainText(verse!, takeaway);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Kshan", text });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+    await navigator.clipboard.writeText(text);
+    notify("Copied — ready for WhatsApp");
+  }
+
+  const firstLine = verse.devanagari.split("\n")[0] ?? verse.devanagari;
+
+  return (
+    <section className="screen" data-screen="widget">
+      <p className="eyebrow">Home screen</p>
+      <h1 className="display">Today’s line, on the glass.</h1>
+      <p className="lede">
+        {personal ? "This is the widget a home screen would show after this minute." : "A real verse is waiting here until the first minute is saved."}
+      </p>
+      <div className="seg" role="tablist">
+        <button type="button" className={platform === "ios" ? "on" : ""} onClick={() => setPlatform("ios")}>iOS</button>
+        <button type="button" className={platform === "android" ? "on" : ""} onClick={() => setPlatform("android")}>Android</button>
+      </div>
+
+      <div className={`bezel ${platform}`}>
+        <div className={`glass ${platform}`}>
+          <div className="status">
+            <strong>9:41</strong>
+            <span>
+              {platform === "ios"
+                ? formatLongDate(now)
+                : now.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+            </span>
+          </div>
+          {platform === "android" && <div className="search-pill">Search</div>}
+          {platform === "ios" ? (
+            <div className="widget-stack">
+              <div className="ios-row">
+                <article className="w-sm">
+                  <header>
+                    <span>KSHAN</span>
+                    <em>{verse.chapter}.{verse.verse}</em>
+                  </header>
+                  <p>{takeaway}</p>
+                  <footer>Gita · today</footer>
+                </article>
+                <div className="fake-icons" aria-hidden="true">
+                  <i /><i /><i /><i />
+                </div>
+              </div>
+              <article className="w-md">
+                <header>
+                  <span>KSHAN</span>
+                  <em>Bhagavad Gita {verse.chapter}.{verse.verse}</em>
+                </header>
+                <p className="deva clamp" lang="sa">{firstLine}</p>
+                <p className="take">{takeaway}</p>
+              </article>
+            </div>
+          ) : (
+            <article className="w-and">
+              <header>
+                <i aria-hidden="true" />
+                <div>
+                  <strong>Kshan</strong>
+                  <span>Today’s shloka · {verse.chapter}.{verse.verse}</span>
+                </div>
+              </header>
+              <p className="deva clamp" lang="sa">{firstLine}</p>
+              <p className="take">{takeaway}</p>
+            </article>
+          )}
+          <div className="dock" aria-hidden="true">
+            <i /><i /><i /><i />
+          </div>
+        </div>
+      </div>
+
+      {!personal && (
+        <button type="button" className="btn ghost wide" onClick={onRecord}>
+          Record today’s minute
+        </button>
+      )}
+
+      <div className="row-actions">
+        <button type="button" className="btn primary" onClick={() => void share()}>
+          Copy for WhatsApp
+        </button>
+        <button type="button" className="btn ghost" onClick={() => void downloadShareCard(verse, takeaway).then(() => notify("Card saved"))}>
+          Save image
+        </button>
+      </div>
+    </section>
+  );
+}
