@@ -1,4 +1,5 @@
 import { normalize } from "./normalize";
+import { neighbourBoost } from "./similarity";
 import { FALLBACK_VERSE_ID, getShloka, GUIDANCE } from "./shlokas";
 import type { Shloka, Theme } from "./types";
 
@@ -64,8 +65,22 @@ function includesTerm(textNorm: string, term: string): boolean {
   return new RegExp(`\\b${escapeReg(normalized)}\\b`, "i").test(textNorm);
 }
 
+export type MatchOptions = {
+  /** Verse ids shown in the last 30 days. They sink below any fresh neighbour. */
+  recentVerseIds?: readonly string[];
+};
+
 export type MatchResult = {
   verse: Shloka;
+  score: number;
+  hits: string[];
+  ranked: Array<{ id: string; score: number }>;
+};
+
+export type Neighbourhood = {
+  primary: Shloka;
+  alternates: Shloka[];
+  cluster: Shloka[];
   score: number;
   hits: string[];
   ranked: Array<{ id: string; score: number }>;
@@ -83,15 +98,22 @@ export function hasPressureSignal(text: string): boolean {
   return PRESSURE_SIGNAL.test(normalize(text));
 }
 
+const CLUSTER_SIZE = 6;
+
+function recentSet(options?: MatchOptions): Set<string> {
+  return new Set((options?.recentVerseIds ?? []).filter((id) => typeof id === "string" && id.length > 0));
+}
+
 function scoreGuidance(text: string): Scored[] {
   const norm = normalize(text);
   const themes: Partial<Record<Theme, number>> = {};
   for (const rule of THEME_RULES) {
     if (rule.pattern.test(norm)) themes[rule.theme] = Math.max(themes[rule.theme] ?? 0, rule.weight);
   }
+  const boost = neighbourBoost(norm);
 
-  return GUIDANCE.map((verse) => {
-    let score = 0;
+  return GUIDANCE.map((verse, index) => {
+    let score = boost[index] ?? 0;
     const hits: string[] = [];
     for (const theme of verse.themes) score += themes[theme] ?? 0;
     for (const keyword of verse.keywords) {
@@ -109,18 +131,94 @@ function scoreGuidance(text: string): Scored[] {
   });
 }
 
-export function matchVerse(text: string): MatchResult {
-  const scored = scoreGuidance(text);
-  const best = scored[0];
-  const fallback = getShloka(FALLBACK_VERSE_ID);
-  if (!fallback) throw new Error(`Missing fallback verse ${FALLBACK_VERSE_ID}`);
-  const chosen = best && best.score > 0 ? best : { verse: fallback, score: 0, hits: [] as string[] };
+/** Fresh neighbours first. A verse shown in the last 30 days waits behind them. */
+function orderFresh(scored: Scored[], recent: Set<string>): Scored[] {
+  if (recent.size === 0) return scored;
+  const fresh: Scored[] = [];
+  const cooled: Scored[] = [];
+  for (const row of scored) {
+    if (recent.has(row.verse.id)) cooled.push(row);
+    else fresh.push(row);
+  }
+  return [...fresh, ...cooled];
+}
 
+function fallbackVerse(recent: Set<string>): Shloka {
+  const preferred = getShloka(FALLBACK_VERSE_ID);
+  if (preferred && preferred.kind === "guidance" && !recent.has(preferred.id)) return preferred;
+  for (const id of BROAD_GUIDANCE) {
+    const verse = getShloka(id);
+    if (verse && verse.kind === "guidance" && !recent.has(verse.id)) return verse;
+  }
+  const anyFresh = GUIDANCE.find((verse) => !recent.has(verse.id));
+  if (anyFresh) return anyFresh;
+  if (preferred) return preferred;
+  throw new Error(`Missing fallback verse ${FALLBACK_VERSE_ID}`);
+}
+
+function choosePrimary(ordered: Scored[], recent: Set<string>): Scored {
+  const fresh = ordered.find((row) => !recent.has(row.verse.id) && row.score > 0);
+  if (fresh) return fresh;
+  const verse = fallbackVerse(recent);
+  return { verse, score: 0, hits: [] };
+}
+
+function buildCluster(primary: Shloka, ordered: Scored[], recent: Set<string>): Shloka[] {
+  const picked: Shloka[] = [primary];
+  const nearest = ordered.filter((row) => row.verse.id !== primary.id && row.score > 0 && !recent.has(row.verse.id));
+
+  for (const row of nearest) {
+    if (picked.length >= 3) break;
+    picked.push(row.verse);
+  }
+
+  const rest = nearest.filter((row) => !picked.some((verse) => verse.id === row.verse.id));
+  for (const relax of [false, true]) {
+    for (const row of rest) {
+      if (picked.length >= CLUSTER_SIZE) break;
+      if (picked.some((verse) => verse.id === row.verse.id)) continue;
+      const sameChapter = picked.filter((verse) => verse.chapter === row.verse.chapter).length;
+      if (!relax && sameChapter >= 2) continue;
+      picked.push(row.verse);
+    }
+  }
+
+  if (picked.length < CLUSTER_SIZE) {
+    for (const verse of GUIDANCE) {
+      if (picked.length >= CLUSTER_SIZE) break;
+      if (verse.kind !== "guidance" || recent.has(verse.id)) continue;
+      if (picked.some((item) => item.id === verse.id)) continue;
+      picked.push(verse);
+    }
+  }
+
+  return picked.slice(0, CLUSTER_SIZE);
+}
+
+export function matchNeighbourhood(text: string, options?: MatchOptions): Neighbourhood {
+  const recent = recentSet(options);
+  const scored = scoreGuidance(text);
+  const ordered = orderFresh(scored, recent);
+  const chosen = choosePrimary(ordered, recent);
+  const cluster = buildCluster(chosen.verse, ordered, recent).filter((verse) => verse.kind === "guidance");
+  const alternates = cluster.filter((verse) => verse.id !== chosen.verse.id).slice(0, 2);
   return {
-    verse: chosen.verse,
+    primary: chosen.verse,
+    alternates,
+    cluster,
     score: chosen.score,
     hits: chosen.hits,
-    ranked: scored.slice(0, 5).map((row) => ({ id: row.verse.id, score: row.score })),
+    ranked: ordered.slice(0, 8).map((row) => ({ id: row.verse.id, score: row.score })),
+  };
+}
+
+export function matchVerse(text: string, options?: MatchOptions): MatchResult {
+  const neighbourhood = matchNeighbourhood(text, options);
+  return {
+    verse: neighbourhood.primary,
+    score: neighbourhood.score,
+    hits: neighbourhood.hits,
+    ranked: neighbourhood.ranked.slice(0, 5),
   };
 }
 
@@ -132,13 +230,15 @@ function themeKey(verse: Shloka): string {
  * Top guidance verses for the model to choose from. Diverse by primary theme.
  * High-pressure, exam, work, and outcome minutes always include 2.47, 2.48, and 6.5.
  */
-export function selectCandidates(text: string): Shloka[] {
-  const scored = scoreGuidance(text);
+export function selectCandidates(text: string, options?: MatchOptions): Shloka[] {
+  const recent = recentSet(options);
+  const ordered = orderFresh(scoreGuidance(text), recent);
   const picked: Shloka[] = [];
   const themeCount = new Map<string, number>();
 
   function add(verse: Shloka | undefined, force: boolean): void {
     if (!verse || verse.kind !== "guidance") return;
+    if (recent.has(verse.id) && picked.length < CANDIDATE_MIN) return;
     if (picked.some((item) => item.id === verse.id)) return;
     if (picked.length >= CANDIDATE_MAX) return;
     const theme = themeKey(verse);
@@ -149,22 +249,25 @@ export function selectCandidates(text: string): Shloka[] {
   }
 
   if (hasPressureSignal(text)) {
-    for (const id of PRESSURE_ANCHORS) add(getShloka(id), true);
+    for (const id of PRESSURE_ANCHORS) {
+      if (!recent.has(id)) add(getShloka(id), true);
+    }
   }
 
-  const best = scored[0];
-  if (best && best.score > 0) add(best.verse, true);
-  else add(getShloka(FALLBACK_VERSE_ID), true);
+  const best = ordered.find((row) => row.score > 0 && !recent.has(row.verse.id));
+  if (best) add(best.verse, true);
+  else add(fallbackVerse(recent), true);
 
-  for (const row of scored) {
+  for (const row of ordered) {
     if (row.score <= 0) break;
+    if (recent.has(row.verse.id)) continue;
     add(row.verse, false);
   }
 
   if (picked.length < CANDIDATE_MIN) {
-    for (const row of scored) {
+    for (const row of ordered) {
       if (picked.length >= CANDIDATE_MIN) break;
-      if (row.score <= 0) break;
+      if (row.score <= 0 || recent.has(row.verse.id)) continue;
       add(row.verse, true);
     }
   }
@@ -172,12 +275,14 @@ export function selectCandidates(text: string): Shloka[] {
   if (picked.length < CANDIDATE_MIN) {
     for (const id of BROAD_GUIDANCE) {
       if (picked.length >= CANDIDATE_MIN) break;
+      if (recent.has(id)) continue;
       add(getShloka(id), true);
     }
   }
 
-  for (const row of scored) {
+  for (const row of ordered) {
     if (picked.length >= CANDIDATE_MIN) break;
+    if (recent.has(row.verse.id)) continue;
     add(row.verse, true);
   }
 

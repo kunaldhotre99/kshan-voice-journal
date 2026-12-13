@@ -119,6 +119,9 @@ function practiceLine(text: string, verse: Shloka, topic: string): string {
   if (verse.id === "2.47" && /\bexam\b|\binterview\b|need to pass/.test(norm)) {
     return "The action in front of you only has to be honest. It does not have to secure the outcome, or how it will be received.";
   }
+  if (verse.id === "6.5" && !/fraud|impostor|imposter|not cut out/.test(norm)) {
+    return `About ${topic}, do not side with the part of you that says you are not ready. Lift the next honest action, and leave the verdict outside this minute.`;
+  }
   return fill(verse.practice, topic);
 }
 

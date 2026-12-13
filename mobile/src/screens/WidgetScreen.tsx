@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { formatLongDate } from "../../../lib/format";
 import { sharePlainText } from "../../../lib/share";
@@ -17,8 +17,24 @@ export function WidgetScreen({
   now: Date;
 }) {
   const [platform, setPlatform] = useState<"ios" | "android">("ios");
-  const verse = getShloka(entry?.verseId ?? preview?.verseId ?? "2.47");
-  const takeaway = entry?.takeaway ?? preview?.takeaway ?? "One quiet minute is enough to begin.";
+  const [cursor, setCursor] = useState(0);
+  const cluster = entry?.widgetCluster?.length
+    ? entry.widgetCluster
+    : preview?.cluster?.length
+      ? preview.cluster.map((item) => ({ verseId: item.verseId, meaning: item.meaning, takeaway: item.takeaway }))
+      : entry
+        ? [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway }]
+        : preview
+          ? [{ verseId: preview.verseId, meaning: "", takeaway: preview.takeaway }]
+          : [];
+  const shown = cluster.length > 0 ? cluster[cursor % cluster.length] : null;
+  const verse = getShloka(shown?.verseId ?? entry?.verseId ?? preview?.verseId ?? "2.47");
+  const takeaway = shown?.takeaway ?? entry?.takeaway ?? preview?.takeaway ?? "One quiet minute is enough to begin.";
+
+  useEffect(() => {
+    setCursor(0);
+  }, [entry?.id, entry?.verseId, preview?.verseId]);
+
   if (!verse) return null;
   const line = verse.devanagari.split("\n")[0] ?? verse.devanagari;
 
@@ -42,6 +58,11 @@ export function WidgetScreen({
           <Text style={styles.kicker}>KSHAN · {verse.chapter}.{verse.verse}</Text>
           {platform === "android" ? <Text style={styles.deva}>{line}</Text> : null}
           <Text style={styles.takeaway}>{takeaway}</Text>
+          {cluster.length > 1 ? (
+            <Pressable style={styles.cycle} onPress={() => setCursor((value) => value + 1)}>
+              <Text style={styles.cycleLabel}>Next relatable verse ({(cursor % cluster.length) + 1}/{cluster.length})</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       <Pressable style={styles.primary} onPress={() => void share()}><Text style={styles.primaryLabel}>Share verse</Text></Pressable>
@@ -63,6 +84,8 @@ const styles = StyleSheet.create({
   kicker: { color: colors.saffronDeep, letterSpacing: 1, fontSize: 12 },
   deva: { marginTop: 8, fontSize: 18, lineHeight: 28, color: colors.ink },
   takeaway: { marginTop: 8, fontFamily: serif, fontSize: 20, lineHeight: 26, color: colors.ink },
+  cycle: { marginTop: 14, alignItems: "center" },
+  cycleLabel: { color: colors.saffronDeep, fontSize: 15 },
   primary: { marginTop: 16, backgroundColor: colors.ink, borderRadius: 999, paddingVertical: 12, alignItems: "center" },
   primaryLabel: { color: "#f8f1e8" },
 });

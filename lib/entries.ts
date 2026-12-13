@@ -1,10 +1,36 @@
-import type { Entry, EntrySource } from "./types";
+import type { AlternateVerse, Entry, EntrySource, Mood, Theme, WidgetClusterItem } from "./types";
 import { detectMood, parseMood } from "./mood";
-import { matchVerse } from "./match";
+import { matchNeighbourhood } from "./match";
 import { composeReflection } from "./reflect";
 import { getShloka } from "./shlokas";
 import { acceptModelReflection } from "./guard";
 import { SAMPLE_HISTORY } from "./samples";
+import { entriesInRange } from "./trends";
+
+function shortMeaning(translation: string): string {
+  const text = translation.replace(/\s+/g, " ").trim();
+  if (text.length <= 140) return text;
+  const cut = text.slice(0, 137);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 80 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
+function noteFor(text: string, verseId: string): AlternateVerse | null {
+  const verse = getShloka(verseId);
+  if (!verse || verse.kind !== "guidance") return null;
+  const reflection = composeReflection(text, verse);
+  return {
+    verseId: verse.id,
+    explanation: reflection.explanation,
+    takeaway: reflection.takeaway,
+    themes: verse.themes,
+  };
+}
+
+export function recentVerseIds(entries: Entry[], now = new Date()): string[] {
+  const ids = entriesInRange(entries, now, 30).map((entry) => entry.verseId);
+  return [...new Set(ids)];
+}
 
 export function createLocalEntry(input: {
   text: string;
@@ -12,10 +38,24 @@ export function createLocalEntry(input: {
   id?: string;
   createdAt?: string;
   durationSec?: number;
+  recentVerseIds?: readonly string[];
 }): Entry {
   const text = input.text.trim();
-  const match = matchVerse(text);
-  const reflection = composeReflection(text, match.verse);
+  const neighbourhood = matchNeighbourhood(text, { recentVerseIds: input.recentVerseIds });
+  const primary = noteFor(text, neighbourhood.primary.id);
+  if (!primary) throw new Error(`Missing guidance verse ${neighbourhood.primary.id}`);
+  const alternates = neighbourhood.alternates
+    .map((verse) => noteFor(text, verse.id))
+    .filter((note): note is AlternateVerse => note !== null)
+    .slice(0, 2);
+  const widgetCluster: WidgetClusterItem[] = neighbourhood.cluster.map((verse) => {
+    const note = verse.id === primary.verseId ? primary : alternates.find((item) => item.verseId === verse.id);
+    return {
+      verseId: verse.id,
+      meaning: shortMeaning(verse.translation),
+      takeaway: note?.takeaway ?? composeReflection(text, verse).takeaway,
+    };
+  });
   return {
     id: input.id ?? `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: input.createdAt ?? new Date().toISOString(),
@@ -24,11 +64,63 @@ export function createLocalEntry(input: {
     durationSec: input.durationSec,
     mood: detectMood(text),
     moodSource: "auto",
-    verseId: match.verse.id,
-    explanation: reflection.explanation,
-    takeaway: reflection.takeaway,
-    themes: match.verse.themes,
+    verseId: primary.verseId,
+    explanation: primary.explanation,
+    takeaway: primary.takeaway,
+    themes: primary.themes,
     reflectionSource: "local",
+    alternates,
+    widgetCluster,
+  };
+}
+
+/**
+ * Moves a neighbour into the hero card and leads the widget cluster with it.
+ * The previous hero becomes one of the two alternates.
+ */
+export function chooseAlternate(entry: Entry, verseId: string): Entry | null {
+  const alt = entry.alternates?.find((item) => item.verseId === verseId);
+  if (!alt || alt.verseId === entry.verseId) return null;
+  return focusVerse(entry, verseId, {
+    explanation: alt.explanation,
+    takeaway: alt.takeaway,
+    themes: alt.themes,
+  });
+}
+
+export function focusVerse(
+  entry: Entry,
+  verseId: string,
+  note: { explanation: string; takeaway: string; themes: Theme[] },
+  extra?: { mood?: Mood; reflectionSource?: Entry["reflectionSource"] },
+): Entry | null {
+  const verse = getShloka(verseId);
+  if (!verse || verse.kind !== "guidance") return null;
+  const current: AlternateVerse = {
+    verseId: entry.verseId,
+    explanation: entry.explanation,
+    takeaway: entry.takeaway,
+    themes: entry.themes,
+  };
+  const alternates = verseId === entry.verseId
+    ? (entry.alternates ?? []).slice(0, 2)
+    : [current, ...(entry.alternates ?? []).filter((item) => item.verseId !== verseId && item.verseId !== entry.verseId)].slice(0, 2);
+  const lead: WidgetClusterItem = {
+    verseId: verse.id,
+    meaning: shortMeaning(verse.translation),
+    takeaway: note.takeaway,
+  };
+  const widgetCluster = [lead, ...(entry.widgetCluster ?? []).filter((item) => item.verseId !== verse.id)].slice(0, 6);
+  return {
+    ...entry,
+    verseId: verse.id,
+    explanation: note.explanation,
+    takeaway: note.takeaway,
+    themes: note.themes,
+    alternates,
+    widgetCluster,
+    ...(extra?.mood ? { mood: extra.mood } : {}),
+    ...(extra?.reflectionSource ? { reflectionSource: extra.reflectionSource } : {}),
   };
 }
 
@@ -80,21 +172,19 @@ export function applyModelReflection(
   });
   if (!verdict.ok) return null;
   const mood = parseMood(data.mood);
-  return {
-    ...local,
-    verseId: verse.id,
-    themes: verse.themes,
-    explanation,
-    takeaway,
-    mood: mood ?? local.mood,
-    reflectionSource: "model",
-  };
+  return focusVerse(
+    local,
+    verse.id,
+    { explanation, takeaway, themes: verse.themes },
+    { mood: mood ?? undefined, reflectionSource: "model" },
+  );
 }
 
 export async function createEntry(input: {
   text: string;
   source: EntrySource;
   durationSec?: number;
+  recentVerseIds?: readonly string[];
 }): Promise<Entry> {
   const local = createLocalEntry(input);
   try {
@@ -103,7 +193,7 @@ export async function createEntry(input: {
     const response = await fetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: local.text }),
+      body: JSON.stringify({ text: local.text, recentVerseIds: input.recentVerseIds ?? [] }),
       signal: controller.signal,
     });
     clearTimeout(timer);

@@ -31,7 +31,7 @@ GEMINI_API_KEY=...   # gemini-2.0-flash — free tier at https://aistudio.google
 XAI_API_KEY=...      # grok-3-mini
 ```
 
-`POST /api/reflect` sends the minute and about twelve verified guidance verses. The model must return one of those ids. Any other id is rejected. Under the verse, the screen says whether the note came from live AI or was written on the phone.
+`POST /api/reflect` sends the minute, verse ids from the last 30 days, and about twelve fresh guidance neighbours. The model must return one of those ids. Any other id is rejected. A verse shown in that window sinks below the other neighbours, so several similar days do not repeat the same shloka. The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, the screen says whether the note came from live AI or was written on the phone.
 
 ## The 700 verses
 

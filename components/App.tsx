@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { buildSampleHistory, createEntry, sortEntries } from "@/lib/entries";
+import { buildSampleHistory, chooseAlternate, createEntry, recentVerseIds, sortEntries } from "@/lib/entries";
 import { clearStoredEntries, loadEntries, saveEntries } from "@/lib/storage";
 import type { Entry, EntrySource, Mood } from "@/lib/types";
 import { BrowseScreen } from "./BrowseScreen";
@@ -51,7 +51,7 @@ export function App() {
     setSaving(true);
     const begun = Date.now();
     try {
-      const entry = await createEntry({ text: trimmed, source, durationSec });
+      const entry = await createEntry({ text: trimmed, source, durationSec, recentVerseIds: recentVerseIds(entries, now) });
       const wait = 480 - (Date.now() - begun);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       commit([entry, ...entries.filter((item) => item.id !== entry.id)]);
@@ -64,6 +64,13 @@ export function App() {
 
   function onMood(id: string, mood: Mood) {
     commit(entries.map((entry) => (entry.id === id ? { ...entry, mood, moodSource: "user" } : entry)));
+  }
+
+  function onChoose(id: string, verseId: string) {
+    commit(entries.map((entry) => {
+      if (entry.id !== id) return entry;
+      return chooseAlternate(entry, verseId) ?? entry;
+    }));
   }
 
   function onLoadSample() {
@@ -100,7 +107,7 @@ export function App() {
           <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} onLoadSample={onLoadSample} />
         )}
         {view === "reflect" && active && (
-          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} notify={notify} />
+          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} />
         )}
         {view === "reflect" && !active && (
           <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} onLoadSample={onLoadSample} />

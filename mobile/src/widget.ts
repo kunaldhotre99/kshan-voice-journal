@@ -1,11 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type WidgetToday = {
-  verseId: string;
-  citation: string;
-  devanagari: string;
-  takeaway: string;
-};
+import type { WidgetPayload } from "../../lib/widgetData";
+
+export type WidgetToday = WidgetPayload;
 
 const KEY = "kshan.widget.v1";
 

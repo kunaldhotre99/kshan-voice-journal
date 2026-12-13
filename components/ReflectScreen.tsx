@@ -7,19 +7,21 @@ import { reflectionSourceLine } from "@/lib/reflect";
 import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry, Mood } from "@/lib/types";
-import { MOOD_COLOR, MOODS } from "@/lib/types";
+import { MOOD_COLOR, MOODS, THEME_LABEL } from "@/lib/types";
 
 export function ReflectScreen({
   entry,
   now,
   onBack,
   onMood,
+  onChoose,
   notify,
 }: {
   entry: Entry;
   now: Date;
   onBack: () => void;
   onMood: (id: string, mood: Mood) => void;
+  onChoose: (id: string, verseId: string) => void;
   notify: (message: string) => void;
 }) {
   const verse = getShloka(entry.verseId);
@@ -89,6 +91,31 @@ export function ReflectScreen({
         </button>
         <p className="translation">{verse.translation}</p>
       </article>
+
+      {entry.alternates && entry.alternates.length > 0 ? (
+        <div className="more-verses">
+          <p className="kicker">More verses for this moment</p>
+          <div className="alt-row">
+            {entry.alternates.slice(0, 2).map((alternate) => {
+              const neighbour = getShloka(alternate.verseId);
+              if (!neighbour) return null;
+              const theme = THEME_LABEL[neighbour.themes[0]] ?? neighbour.themes[0];
+              return (
+                <button
+                  key={alternate.verseId}
+                  type="button"
+                  className="alt-chip"
+                  data-testid={`alternate-${alternate.verseId}`}
+                  onClick={() => onChoose(entry.id, alternate.verseId)}
+                >
+                  <strong>{neighbour.chapter}.{neighbour.verse}</strong>
+                  <span>{theme}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <blockquote className="carry">
         <p className="kicker">To carry</p>
