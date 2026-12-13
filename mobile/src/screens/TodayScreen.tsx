@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
 import { createLocalEntry } from "../../../lib/entries";
+import type { RecentHero } from "../../../lib/match";
 import { formatLongDate, greeting } from "../../../lib/format";
 import { SAMPLE_MINUTES } from "../../../lib/samples";
 import type { Entry, EntrySource } from "../../../lib/types";
@@ -16,11 +17,11 @@ const SAMPLES = [
 
 export function TodayScreen({
   now,
-  recentVerseIds = [],
+  recent = [],
   onSave,
 }: {
   now: Date;
-  recentVerseIds?: readonly string[];
+  recent?: readonly RecentHero[];
   onSave: (entry: Entry) => void;
 }) {
   const [recording, setRecording] = useState(false);
@@ -68,7 +69,7 @@ export function TodayScreen({
     const text = transcript.current.trim();
     stopping.current = false;
     if (text) {
-      onSave(createLocalEntry({ text, source, durationSec: source === "voice" ? 60 - left : undefined, recentVerseIds }));
+      onSave(createLocalEntry({ text, source, durationSec: source === "voice" ? 60 - left : undefined, recent }));
       transcript.current = "";
       setLive("");
       return;
@@ -111,7 +112,7 @@ export function TodayScreen({
   function saveDraft() {
     const text = draft.trim();
     if (!text) return;
-    onSave(createLocalEntry({ text, source: "text", recentVerseIds }));
+    onSave(createLocalEntry({ text, source: "text", recent }));
     setDraft("");
     setWriting(false);
   }
@@ -156,7 +157,7 @@ export function TodayScreen({
         <Pressable
           key={sample.id}
           style={styles.row}
-          onPress={() => onSave(createLocalEntry({ text: SAMPLE_MINUTES.find((item) => item.id === sample.id)!.text, source: "sample", recentVerseIds }))}
+          onPress={() => onSave(createLocalEntry({ text: SAMPLE_MINUTES.find((item) => item.id === sample.id)!.text, source: "sample", recent }))}
         >
           <Text style={styles.rowTitle}>{sample.title}</Text>
           <Text style={styles.rowKicker}>{sample.kicker}</Text>

@@ -1,5 +1,5 @@
 import { normalize } from "./normalize";
-import type { ReflectionSource, Shloka, Theme } from "./types";
+import type { ReflectionSource, RetrievalEngine, Shloka, Theme } from "./types";
 
 const TOPIC_CUES: Array<{ label: string; pattern: RegExp }> = [
   { label: "the driving test", pattern: /vicroads|drive test|driving test|learner driver|driving licen/ },
@@ -111,6 +111,23 @@ export type Reflection = {
   themes: Theme[];
 };
 
+function plainAngle(id: string, topic: string, slot: number): string {
+  if (slot === 1) return `Bhagavad Gita ${id} meets ${topic} from steadiness. The feeling can be here without being the one who decides the next step.`;
+  if (slot === 2) return `Bhagavad Gita ${id} loosens the grip on ${topic} without asking you to walk away from what is still yours to do.`;
+  return `Bhagavad Gita ${id} stands with the doing of ${topic}, and leaves the verdict that follows outside this minute.`;
+}
+
+function plainClosing(topic: string, slot: number): string {
+  if (slot === 1) return `Let ${topic} be named once, then come back to the single step this minute can hold.`;
+  if (slot === 2) return `Keep ${topic} in view, and do not ask this line to solve the rest of the day.`;
+  return `Stay with what ${topic} asks of you now, and leave the score of it outside this minute.`;
+}
+
+function alternateLead(topic: string, slot: number): string {
+  if (slot === 1) return `Another angle on ${topic} does not have to repeat the first advice.`;
+  return `A third reading of ${topic} looks at the same minute from a different side.`;
+}
+
 function practiceLine(text: string, verse: Shloka, topic: string): string {
   const norm = normalize(text);
   if (verse.id === "2.47" && /vicroads|drive test|driving test|learner driver|driving licen/.test(norm)) {
@@ -125,11 +142,17 @@ function practiceLine(text: string, verse: Shloka, topic: string): string {
   return fill(verse.practice, topic);
 }
 
-export function composeReflection(text: string, verse: Shloka): Reflection {
+export function composeReflection(text: string, verse: Shloka, slot = 0): Reflection {
   const topic = pickTopic(text) ?? verse.topicFallback;
-  const explanation = `${describeSituation(text)} ${fill(verse.bridge, topic)} ${practiceLine(text, verse, topic)}`
-    .replace(/\s+/g, " ")
-    .trim();
+  const place = ((slot % 3) + 3) % 3;
+  const bridge = fill(verse.bridge, topic);
+  const plain = bridge.startsWith(`Bhagavad Gita ${verse.id} is the line for this minute.`);
+  const angle = plain ? plainAngle(verse.id, topic, place) : bridge;
+  const lead = place === 0 ? describeSituation(text) : alternateLead(topic, place);
+  const close = plain ? plainClosing(topic, place) : practiceLine(text, verse, topic);
+  const translation = verse.translation.replace(/\s+/g, " ").trim();
+  let explanation = `${lead} ${angle} ${close}`.replace(/\s+/g, " ").trim();
+  if (translation.length >= 24) explanation = explanation.replace(translation, "").replace(/\s+/g, " ").trim();
   let takeaway = fill(verse.takeaway, topic).replace(/\s+/g, " ").trim();
   if (takeaway.length > 140) {
     takeaway = fill(verse.takeaway, verse.topicFallback).replace(/\s+/g, " ").trim();
@@ -138,7 +161,10 @@ export function composeReflection(text: string, verse: Shloka): Reflection {
   return { explanation, takeaway, topic, themes: verse.themes };
 }
 
-export function reflectionSourceLine(source: ReflectionSource): string {
+export function reflectionSourceLine(source: ReflectionSource, retrieval?: RetrievalEngine | null): string {
+  if (source === "model" && retrieval === "openai-embeddings") {
+    return "Verified verse from the Gita library · live AI + neural match";
+  }
   if (source === "model") return "Verified verse from the Gita library · reflection from live AI";
   return "Verified verse from the Gita library · written on this phone";
 }

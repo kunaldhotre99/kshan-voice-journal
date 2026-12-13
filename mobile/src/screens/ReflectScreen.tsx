@@ -62,7 +62,7 @@ export function ReflectScreen({
         <Text style={styles.kicker}>For this minute</Text>
         <Text style={styles.body}>{entry.explanation}</Text>
       </View>
-      <Text style={styles.note}>{reflectionSourceLine(entry.reflectionSource)}</Text>
+      <Text style={styles.note}>{reflectionSourceLine(entry.reflectionSource, entry.retrievalEngine)}</Text>
     </View>
   );
 }

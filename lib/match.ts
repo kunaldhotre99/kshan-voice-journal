@@ -65,9 +65,25 @@ function includesTerm(textNorm: string, term: string): boolean {
   return new RegExp(`\\b${escapeReg(normalized)}\\b`, "i").test(textNorm);
 }
 
+export type ScoredVerse = { verse: Shloka; score: number; hits: string[] };
+
+/** A verse that was the active hero of a saved minute. */
+export type RecentHero = {
+  verseId: string;
+  /** Calendar days since that minute. 0 is today. */
+  daysAgo: number;
+};
+
 export type MatchOptions = {
-  /** Verse ids shown in the last 30 days. They sink below any fresh neighbour. */
+  /** Newest hero verses first. Used only as an offline tie-break, never to change cosine rank. */
+  recent?: readonly RecentHero[];
+  /** Hero ids whose age is unknown. The first is treated as the immediately previous verse. */
   recentVerseIds?: readonly string[];
+  /**
+   * Full guidance ranking, best first. When it covers every guidance verse,
+   * the TF-IDF score is skipped. Cosine scores are left unchanged.
+   */
+  ranked?: readonly ScoredVerse[];
 };
 
 export type MatchResult = {
@@ -92,16 +108,101 @@ export type CandidateBrief = {
   themes: Theme[];
 };
 
-type Scored = { verse: Shloka; score: number; hits: string[] };
+type Scored = ScoredVerse;
+
+function rowsFor(text: string, options?: MatchOptions): Scored[] {
+  const rows = options?.ranked && options.ranked.length === GUIDANCE.length ? [...options.ranked] : scoreGuidance(text);
+  return [...rows].sort(compareScored);
+}
+
+/** Highest score first. `scores` is aligned with `GUIDANCE`. */
+export function rankGuidanceByScores(scores: ArrayLike<number>): ScoredVerse[] {
+  const rows: ScoredVerse[] = GUIDANCE.map((verse, index) => ({
+    verse,
+    score: Number.isFinite(scores[index]) ? Number(scores[index]) : 0,
+    hits: [],
+  }));
+  rows.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.verse.chapter !== b.verse.chapter) return a.verse.chapter - b.verse.chapter;
+    return a.verse.verse - b.verse.verse;
+  });
+  return rows;
+}
 
 export function hasPressureSignal(text: string): boolean {
   return PRESSURE_SIGNAL.test(normalize(text));
 }
 
 const CLUSTER_SIZE = 6;
+const RECENT_LIMIT = 5;
+const VERSE_ID = /^\d{1,2}\.\d{1,3}$/;
+/** Smaller than any keyword weight, so it only moves a genuine tie. */
+const OFFLINE_TIE_NUDGE = 0.05;
 
-function recentSet(options?: MatchOptions): Set<string> {
-  return new Set((options?.recentVerseIds ?? []).filter((id) => typeof id === "string" && id.length > 0));
+export function heroRecencyLabel(daysAgo: number): string {
+  if (!Number.isFinite(daysAgo) || daysAgo <= 0) return "today";
+  const days = Math.round(daysAgo);
+  if (days === 1) return "1 day ago";
+  return `${days} days ago`;
+}
+
+export function normalizeRecent(value: unknown): RecentHero[] {
+  if (!Array.isArray(value)) return [];
+  const heroes: RecentHero[] = [];
+  for (const item of value) {
+    if (heroes.length >= RECENT_LIMIT) break;
+    if (typeof item === "string") {
+      const verseId = item.trim();
+      if (!VERSE_ID.test(verseId)) continue;
+      heroes.push({ verseId, daysAgo: heroes.length });
+      continue;
+    }
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const verseId = typeof record.verseId === "string" ? record.verseId.trim() : "";
+    if (!VERSE_ID.test(verseId)) continue;
+    const daysAgo = typeof record.daysAgo === "number" && Number.isFinite(record.daysAgo) ? Math.max(0, record.daysAgo) : 0;
+    heroes.push({ verseId, daysAgo });
+  }
+  return heroes;
+}
+
+function listedRecent(options?: MatchOptions): RecentHero[] {
+  return normalizeRecent([...(options?.recent ?? []), ...(options?.recentVerseIds ?? [])]);
+}
+
+function previousVerseId(options?: MatchOptions): string | undefined {
+  const recent = listedRecent(options);
+  if (recent.length === 0) return undefined;
+  return recent.reduce((best, item) => (item.daysAgo < best.daysAgo ? item : best)).verseId;
+}
+
+function compareScored(a: Scored, b: Scored): number {
+  if (b.score !== a.score) return b.score - a.score;
+  if (b.hits.length !== a.hits.length) return b.hits.length - a.hits.length;
+  if (a.verse.chapter !== b.verse.chapter) return a.verse.chapter - b.verse.chapter;
+  return a.verse.verse - b.verse.verse;
+}
+
+/**
+ * Offline keyword scores only. Cosine scores stay at or below 1 and are not touched.
+ * The immediately previous hero loses a tie, and a clearly better match still wins.
+ */
+function nudgePrevious(scored: Scored[], previousId: string | undefined): Scored[] {
+  if (!previousId) return scored;
+  let max = 0;
+  for (const row of scored) if (row.score > max) max = row.score;
+  if (max <= 1.5) return scored;
+  let touched = false;
+  const adjusted = scored.map((row) => {
+    if (row.verse.id !== previousId) return row;
+    touched = true;
+    return { ...row, score: row.score - OFFLINE_TIE_NUDGE };
+  });
+  if (!touched) return scored;
+  adjusted.sort(compareScored);
+  return adjusted;
 }
 
 function scoreGuidance(text: string): Scored[] {
@@ -131,41 +232,25 @@ function scoreGuidance(text: string): Scored[] {
   });
 }
 
-/** Fresh neighbours first. A verse shown in the last 30 days waits behind them. */
-function orderFresh(scored: Scored[], recent: Set<string>): Scored[] {
-  if (recent.size === 0) return scored;
-  const fresh: Scored[] = [];
-  const cooled: Scored[] = [];
-  for (const row of scored) {
-    if (recent.has(row.verse.id)) cooled.push(row);
-    else fresh.push(row);
-  }
-  return [...fresh, ...cooled];
-}
-
-function fallbackVerse(recent: Set<string>): Shloka {
+function fallbackVerse(): Shloka {
   const preferred = getShloka(FALLBACK_VERSE_ID);
-  if (preferred && preferred.kind === "guidance" && !recent.has(preferred.id)) return preferred;
-  for (const id of BROAD_GUIDANCE) {
-    const verse = getShloka(id);
-    if (verse && verse.kind === "guidance" && !recent.has(verse.id)) return verse;
-  }
-  const anyFresh = GUIDANCE.find((verse) => !recent.has(verse.id));
-  if (anyFresh) return anyFresh;
-  if (preferred) return preferred;
+  if (preferred && preferred.kind === "guidance") return preferred;
+  const broad = BROAD_GUIDANCE.map((id) => getShloka(id)).find((verse) => verse && verse.kind === "guidance");
+  if (broad) return broad;
+  const any = GUIDANCE[0];
+  if (any) return any;
   throw new Error(`Missing fallback verse ${FALLBACK_VERSE_ID}`);
 }
 
-function choosePrimary(ordered: Scored[], recent: Set<string>): Scored {
-  const fresh = ordered.find((row) => !recent.has(row.verse.id) && row.score > 0);
+function choosePrimary(ordered: Scored[]): Scored {
+  const fresh = ordered.find((row) => row.score > 0);
   if (fresh) return fresh;
-  const verse = fallbackVerse(recent);
-  return { verse, score: 0, hits: [] };
+  return { verse: fallbackVerse(), score: 0, hits: [] };
 }
 
-function buildCluster(primary: Shloka, ordered: Scored[], recent: Set<string>): Shloka[] {
+function buildCluster(primary: Shloka, ordered: Scored[]): Shloka[] {
   const picked: Shloka[] = [primary];
-  const nearest = ordered.filter((row) => row.verse.id !== primary.id && row.score > 0 && !recent.has(row.verse.id));
+  const nearest = ordered.filter((row) => row.verse.id !== primary.id && row.score > 0);
 
   for (const row of nearest) {
     if (picked.length >= 3) break;
@@ -186,7 +271,7 @@ function buildCluster(primary: Shloka, ordered: Scored[], recent: Set<string>): 
   if (picked.length < CLUSTER_SIZE) {
     for (const verse of GUIDANCE) {
       if (picked.length >= CLUSTER_SIZE) break;
-      if (verse.kind !== "guidance" || recent.has(verse.id)) continue;
+      if (verse.kind !== "guidance") continue;
       if (picked.some((item) => item.id === verse.id)) continue;
       picked.push(verse);
     }
@@ -196,11 +281,9 @@ function buildCluster(primary: Shloka, ordered: Scored[], recent: Set<string>): 
 }
 
 export function matchNeighbourhood(text: string, options?: MatchOptions): Neighbourhood {
-  const recent = recentSet(options);
-  const scored = scoreGuidance(text);
-  const ordered = orderFresh(scored, recent);
-  const chosen = choosePrimary(ordered, recent);
-  const cluster = buildCluster(chosen.verse, ordered, recent).filter((verse) => verse.kind === "guidance");
+  const ordered = nudgePrevious(rowsFor(text, options), previousVerseId(options));
+  const chosen = choosePrimary(ordered);
+  const cluster = buildCluster(chosen.verse, ordered).filter((verse) => verse.kind === "guidance");
   const alternates = cluster.filter((verse) => verse.id !== chosen.verse.id).slice(0, 2);
   return {
     primary: chosen.verse,
@@ -231,14 +314,12 @@ function themeKey(verse: Shloka): string {
  * High-pressure, exam, work, and outcome minutes always include 2.47, 2.48, and 6.5.
  */
 export function selectCandidates(text: string, options?: MatchOptions): Shloka[] {
-  const recent = recentSet(options);
-  const ordered = orderFresh(scoreGuidance(text), recent);
+  const ordered = nudgePrevious(rowsFor(text, options), previousVerseId(options));
   const picked: Shloka[] = [];
   const themeCount = new Map<string, number>();
 
   function add(verse: Shloka | undefined, force: boolean): void {
     if (!verse || verse.kind !== "guidance") return;
-    if (recent.has(verse.id) && picked.length < CANDIDATE_MIN) return;
     if (picked.some((item) => item.id === verse.id)) return;
     if (picked.length >= CANDIDATE_MAX) return;
     const theme = themeKey(verse);
@@ -249,25 +330,22 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
   }
 
   if (hasPressureSignal(text)) {
-    for (const id of PRESSURE_ANCHORS) {
-      if (!recent.has(id)) add(getShloka(id), true);
-    }
+    for (const id of PRESSURE_ANCHORS) add(getShloka(id), true);
   }
 
-  const best = ordered.find((row) => row.score > 0 && !recent.has(row.verse.id));
+  const best = ordered.find((row) => row.score > 0);
   if (best) add(best.verse, true);
-  else add(fallbackVerse(recent), true);
+  else add(fallbackVerse(), true);
 
   for (const row of ordered) {
     if (row.score <= 0) break;
-    if (recent.has(row.verse.id)) continue;
     add(row.verse, false);
   }
 
   if (picked.length < CANDIDATE_MIN) {
     for (const row of ordered) {
       if (picked.length >= CANDIDATE_MIN) break;
-      if (row.score <= 0 || recent.has(row.verse.id)) continue;
+      if (row.score <= 0) continue;
       add(row.verse, true);
     }
   }
@@ -275,14 +353,13 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
   if (picked.length < CANDIDATE_MIN) {
     for (const id of BROAD_GUIDANCE) {
       if (picked.length >= CANDIDATE_MIN) break;
-      if (recent.has(id)) continue;
       add(getShloka(id), true);
     }
   }
 
   for (const row of ordered) {
     if (picked.length >= CANDIDATE_MIN) break;
-    if (recent.has(row.verse.id)) continue;
+    if (row.score <= 0) continue;
     add(row.verse, true);
   }
 

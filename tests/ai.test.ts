@@ -3,6 +3,8 @@ import { POST } from "@/app/api/reflect/route";
 import {
   acceptChosenReflection,
   extractCompletion,
+  isReasoningChatModel,
+  openaiModelChain,
   parseModelJson,
   providerRequest,
   resolveProvider,
@@ -19,14 +21,29 @@ const GOOD_REFLECTION =
 
 const GOOD_TAKEAWAY = "Do the drive in front of you, and let the result sit outside your worth.";
 
+const ALT_A_REFLECTION =
+  "The licence and the move can sit beside the driving test without becoming the same task. Evenness means the examiner's result does not get to rewrite the drive you are about to take. Stay with the next honest action, and let both outcomes be allowed.";
+
+const ALT_A_TAKEAWAY = "Let the driving test stay a drive, not a verdict on the move.";
+
+const ALT_B_REFLECTION =
+  "A beginner can hear a voice that says the driving test will expose them. That voice is not the one to follow into the car. Lift the next small action of practice, and leave the fear of failing the licence outside the minute.";
+
+const ALT_B_TAKEAWAY = "Do not follow the voice that says the drive will undo you.";
+
 const ENV_KEYS = ["OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY", "OPENAI_MODEL", "GEMINI_MODEL", "XAI_MODEL"] as const;
 
 function goodJson(verseId: string, mood = "Anxious") {
+  const pool = ["2.47", "2.48", "6.5"].filter((id) => id !== verseId);
   return JSON.stringify({
     verseId,
     reflection: GOOD_REFLECTION,
     takeaway: GOOD_TAKEAWAY,
     mood,
+    alternates: [
+      { verseId: pool[0] ?? "2.48", reflection: ALT_A_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+      { verseId: pool[1] ?? "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+    ],
   });
 }
 
@@ -58,7 +75,7 @@ describe("multi-provider reflection", () => {
   it("picks the first configured key, in OpenAI, Gemini, then xAI order", () => {
     expect(resolveProvider({ OPENAI_API_KEY: "sk", GEMINI_API_KEY: "gm", XAI_API_KEY: "x" })).toEqual({
       id: "openai",
-      model: "gpt-4o-mini",
+      model: "gpt-6.1-sol",
       apiKey: "sk",
     });
     expect(resolveProvider({ OPENAI_API_KEY: "  ", GEMINI_API_KEY: "gm", XAI_API_KEY: "x" })?.id).toBe("gemini");
@@ -67,9 +84,17 @@ describe("multi-provider reflection", () => {
       model: "gemini-2.0-flash",
     });
     expect(resolveProvider({ XAI_API_KEY: "x" })).toMatchObject({ id: "xai", model: "grok-3-mini" });
-    expect(resolveProvider({ OPENAI_MODEL: "gpt-4o-mini-custom", OPENAI_API_KEY: "sk" })?.model).toBe(
-      "gpt-4o-mini-custom",
-    );
+    expect(resolveProvider({ OPENAI_MODEL: "gpt-6.2-sol", OPENAI_API_KEY: "sk" })?.model).toBe("gpt-6.2-sol");
+    expect(openaiModelChain("gpt-6.1-sol")).toEqual(["gpt-6.1-sol", "gpt-6.1-terra", "gpt-4o-mini"]);
+    expect(openaiModelChain("gpt-6.2-sol")).toEqual([
+      "gpt-6.2-sol",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
+      "gpt-4o-mini",
+    ]);
+    expect(isReasoningChatModel("gpt-6.1-sol")).toBe(true);
+    expect(isReasoningChatModel("gpt-6.1-terra")).toBe(true);
+    expect(isReasoningChatModel("gpt-4o-mini")).toBe(false);
     expect(resolveProvider({})).toBeNull();
   });
 
@@ -94,8 +119,19 @@ describe("multi-provider reflection", () => {
       "{}",
     );
     expect(openai.url).toBe("https://api.openai.com/v1/chat/completions");
-    expect(String(openai.init.body)).toContain("gpt-4o-mini");
+    const openaiBody = JSON.parse(String(openai.init.body)) as { model: string; temperature: number; max_completion_tokens: number; max_tokens?: number };
+    expect(openaiBody.model).toBe("gpt-4o-mini");
+    expect(openaiBody.temperature).toBe(0.4);
+    expect(openaiBody.max_completion_tokens).toBe(1600);
+    expect(openaiBody.max_tokens).toBeUndefined();
     expect((openai.init.headers as Record<string, string>).Authorization).toBe("Bearer sk-test");
+
+    const sol = providerRequest({ id: "openai", model: "gpt-6.1-sol", apiKey: "sk-test" }, "system", "{}");
+    const solBody = JSON.parse(String(sol.init.body)) as { model: string; temperature?: number; max_completion_tokens: number; max_tokens?: number };
+    expect(solBody.model).toBe("gpt-6.1-sol");
+    expect(solBody.temperature).toBeUndefined();
+    expect(solBody.max_tokens).toBeUndefined();
+    expect(solBody.max_completion_tokens).toBe(4096);
 
     const gemini = providerRequest(
       { id: "gemini", model: "gemini-2.0-flash", apiKey: "gm-test" },
@@ -126,7 +162,70 @@ describe("multi-provider reflection", () => {
       expect(accepted.reflection.verseId).toBe("2.48");
       expect(accepted.reflection.mood).toBe("Stressed");
       expect(getShloka(accepted.reflection.verseId)?.kind).toBe("guidance");
+      expect(accepted.reflection.alternates.map((note) => note.verseId)).toEqual(["2.47", "6.5"]);
+      const notes = [accepted.reflection.explanation, ...accepted.reflection.alternates.map((note) => note.explanation)];
+      const takeaways = [accepted.reflection.takeaway, ...accepted.reflection.alternates.map((note) => note.takeaway)];
+      expect(new Set(notes).size).toBe(3);
+      expect(new Set(takeaways).size).toBe(3);
+      expect(new Set(notes.map((note) => note.slice(0, 40))).size).toBe(3);
+      for (const note of accepted.reflection.alternates) {
+        const verse = getShloka(note.verseId)!;
+        expect(note.explanation.includes(verse.translation)).toBe(false);
+        expect(note.explanation.toLowerCase()).toMatch(/driving/);
+      }
     }
+
+    const dumpedTranslation = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          {
+            verseId: "2.48",
+            reflection: `Stay even in the driving test. ${getShloka("2.48")!.translation} The licence can wait outside the minute while you take the next honest action.`,
+            takeaway: ALT_A_TAKEAWAY,
+          },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(dumpedTranslation).toEqual({ ok: false, reason: "verbatim_translation" });
+
+    const repeated = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.48", reflection: GOOD_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(repeated).toEqual({ ok: false, reason: "repetitive" });
+
+    const duplicated = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.47", reflection: ALT_A_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(duplicated).toEqual({ ok: false, reason: "duplicate" });
 
     const missing = acceptChosenReflection({
       content: goodJson("19.1"),
@@ -188,7 +287,7 @@ describe("multi-provider reflection", () => {
     delete process.env.XAI_API_KEY;
     const offline = await POST(request(DRIVING_TEST));
     expect(offline.status).toBe(200);
-    expect(await offline.json()).toEqual({ fallback: true, reason: "no_key" });
+    expect(await offline.json()).toEqual({ fallback: true, reason: "no_key", retrievalEngine: "tfidf" });
 
     let url = "";
     let body = "";
@@ -204,7 +303,9 @@ describe("multi-provider reflection", () => {
     expect(live.status).toBe(200);
     const liveBody = (await live.json()) as { verseId: string; provider: string; explanation: string; mood: string };
     expect(url).toContain("api.openai.com");
-    expect(body).toContain("gpt-4o-mini");
+    expect(body).toContain("gpt-6.1-sol");
+    expect(body).toContain("max_completion_tokens");
+    expect(JSON.parse(body).temperature).toBeUndefined();
     expect(body).toContain("2.47");
     expect(liveBody.verseId).toBe("2.47");
     expect(liveBody.provider).toBe("openai");
@@ -215,7 +316,7 @@ describe("multi-provider reflection", () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(openaiPayload(goodJson("19.1"))), { status: 200 }));
     const invented = await POST(request(DRIVING_TEST));
     expect(invented.status).toBe(422);
-    expect(await invented.json()).toEqual({ fallback: true, reason: "not_in_corpus" });
+    expect(await invented.json()).toEqual({ fallback: true, reason: "not_in_corpus", retrievalEngine: "tfidf" });
 
     delete process.env.OPENAI_API_KEY;
     process.env.GEMINI_API_KEY = "gm-test";
@@ -245,7 +346,61 @@ describe("multi-provider reflection", () => {
     vi.stubGlobal("fetch", async () => new Response("nope", { status: 500 }));
     const upstream = await POST(request(DRIVING_TEST));
     expect(upstream.status).toBe(502);
-    expect(await upstream.json()).toEqual({ fallback: true, reason: "upstream" });
+    expect(await upstream.json()).toEqual({ fallback: true, reason: "upstream", retrievalEngine: "tfidf" });
+  });
+
+  it("falls through gpt-6.1-sol and gpt-6.1-terra when the account rejects them", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const models: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      models.push(body.model ?? "");
+      if (body.model === "gpt-6.1-sol") {
+        return Response.json(
+          { error: { code: "model_not_found", message: "The model `gpt-6.1-sol` does not exist" } },
+          { status: 404 },
+        );
+      }
+      if (body.model === "gpt-6.1-terra") {
+        return Response.json(
+          { error: { code: "unsupported_parameter", param: "temperature", message: "Unsupported parameter: 'temperature'" } },
+          { status: 400 },
+        );
+      }
+      if (body.model === "gpt-4o-mini") {
+        const parsed = JSON.parse(String(init?.body ?? "{}")) as { temperature?: number; max_completion_tokens?: number };
+        expect(parsed.temperature).toBe(0.4);
+        expect(parsed.max_completion_tokens).toBe(1600);
+        return Response.json(openaiPayload(goodJson("2.47")));
+      }
+      return new Response("nope", { status: 500 });
+    });
+
+    const response = await POST(request(DRIVING_TEST));
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as { model: string; provider: string; retrievalEngine: string; verseId: string };
+    expect(models).toEqual(["gpt-6.1-sol", "gpt-6.1-terra", "gpt-4o-mini"]);
+    expect(payload.model).toBe("gpt-4o-mini");
+    expect(payload.provider).toBe("openai");
+    expect(payload.verseId).toBe("2.47");
+    expect(payload.retrievalEngine).toBe("tfidf");
+
+    models.length = 0;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      models.push(body.model ?? "");
+      return new Response("upstream", { status: 500 });
+    });
+    const stopped = await POST(request(DRIVING_TEST));
+    expect(stopped.status).toBe(502);
+    expect(models).toEqual(["gpt-6.1-sol"]);
+    expect(await stopped.json()).toEqual({ fallback: true, reason: "upstream", retrievalEngine: "tfidf" });
   });
 });
 

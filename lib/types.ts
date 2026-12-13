@@ -97,6 +97,7 @@ export const MOOD_VALENCE: Record<Mood, number> = {
 
 export type EntrySource = "voice" | "text" | "sample";
 export type ReflectionSource = "local" | "model";
+export type RetrievalEngine = "openai-embeddings" | "tfidf";
 
 export type AlternateVerse = {
   verseId: string;
@@ -124,6 +125,8 @@ export type Entry = {
   takeaway: string;
   themes: Theme[];
   reflectionSource: ReflectionSource;
+  /** Set when the server chose the verse. Neural match is called out in the footer. */
+  retrievalEngine?: RetrievalEngine;
   /** Two fresh neighbours the reader can swap into the hero card. */
   alternates?: AlternateVerse[];
   /** Five or six relatable shlokas, led by the verse on the card. */

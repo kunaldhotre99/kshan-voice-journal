@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { applyModelReflection, buildSampleHistory, chooseAlternate, recentVerseIds } from "../lib/entries";
+import { applyModelReflection, buildSampleHistory, chooseAlternate, recentHeroes } from "../lib/entries";
 import { widgetPayload } from "../lib/widgetData";
 import type { Entry, Mood } from "../lib/types";
 import { BrowseScreen } from "./src/screens/BrowseScreen";
@@ -39,12 +39,12 @@ export default function App() {
     const url = process.env.EXPO_PUBLIC_REFLECT_URL;
     if (url) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+      const timer = setTimeout(() => controller.abort(), 24000);
       try {
         const response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: entry.text, recentVerseIds: recentVerseIds(entries, now) }),
+          body: JSON.stringify({ text: entry.text, recent: recentHeroes(entries, now) }),
           signal: controller.signal,
         });
         if (response.ok) {
@@ -54,6 +54,9 @@ export default function App() {
             reflection?: unknown;
             takeaway?: unknown;
             mood?: unknown;
+            retrievalEngine?: unknown;
+            clusterIds?: unknown;
+            alternates?: unknown;
           };
           saved = applyModelReflection(entry, data) ?? entry;
         }
@@ -97,7 +100,7 @@ export default function App() {
             }}
           />
         ) : null}
-        {tab === "today" && !showReflect ? <TodayScreen now={now} recentVerseIds={recentVerseIds(entries, now)} onSave={openEntry} /> : null}
+        {tab === "today" && !showReflect ? <TodayScreen now={now} recent={recentHeroes(entries, now)} onSave={openEntry} /> : null}
         {tab === "trends" ? (
           <TrendsScreen
             entries={entries}
