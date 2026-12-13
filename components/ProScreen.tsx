@@ -26,10 +26,9 @@ export function ProScreen({
   account?: AccountProfile | null;
   onSignOut?: () => void;
 }) {
-  const kept = account ? "Kept with your account, on every phone" : "Kept on this phone, with no account";
   const rows = [
     { feature: "One 60-second voice note, every day", free: true, pro: true },
-    { feature: kept, free: true, pro: Boolean(account) },
+    { feature: "Saved privately to your account", free: true, pro: true },
     ...PRO_FEATURES.map((feature) => ({ feature, free: false, pro: true })),
   ];
 

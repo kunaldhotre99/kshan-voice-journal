@@ -41,7 +41,7 @@ export function TrendsScreen({
           {ranged.length === 0 ? (
             <View style={styles.card}>
               <Text style={styles.kicker}>This stretch</Text>
-              <Text style={styles.body}>Nothing from these days yet. A moment today would start the line again. The days you already kept are still on this phone.</Text>
+              <Text style={styles.body}>Nothing from these days yet. A moment today would start the line again. The days you already kept are still in your journal.</Text>
             </View>
           ) : (
             <>

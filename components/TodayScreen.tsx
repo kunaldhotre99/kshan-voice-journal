@@ -91,11 +91,7 @@ export function TodayScreen({
         <>
           <p className="eyebrow">{greeting(now, signedIn ? firstName : undefined)}</p>
           <h1 className="display">Say the day as it was.</h1>
-          <p className="lede">
-            {signedIn
-              ? "Sixty seconds. One verse, chosen for what you actually said."
-              : "Sixty seconds. One verse, chosen for what you actually said. No account. It stays on this phone."}
-          </p>
+          <p className="lede">Sixty seconds. One verse, chosen for what you actually said. Private to your journal.</p>
 
           <div className={recorder.recording ? "stage is-on" : "stage"}>
             <svg className="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -159,8 +155,8 @@ export function TodayScreen({
           <p className="section-label">Recent</p>
           {recent.length === 0 ? (
             <div className="card empty-card">
-              <p className="kicker">{signedIn ? "With you" : "On this phone"}</p>
-              <p className="empty-title">Nothing saved yet.</p>
+              <p className="kicker">Your journal</p>
+              <p className="empty-title">No moments yet.</p>
               <p>When you speak or write a moment, it will wait here for you.</p>
             </div>
           ) : (

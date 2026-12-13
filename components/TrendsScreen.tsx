@@ -50,7 +50,7 @@ export function TrendsScreen({
               ? "Speak or write one moment, and the first mark will land here. A few days together is enough to see how the time has felt."
               : signedIn
                 ? "A moment today would start the line again. The days you already kept are still with your account."
-                : "A moment today would start the line again. The days you already kept are still on this phone."}
+                : "A moment today would start the line again. The days you already kept are still in your journal."}
           </p>
         </div>
       ) : (

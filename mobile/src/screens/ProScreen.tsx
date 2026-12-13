@@ -5,7 +5,7 @@ import { colors, serif } from "../theme";
 
 const ROWS: Array<{ feature: string; free: boolean; pro: boolean }> = [
   { feature: "One 60-second voice note, every day", free: true, pro: true },
-  { feature: "Kept on this phone, with no account", free: true, pro: false },
+  { feature: "Saved privately to your account", free: true, pro: true },
   { feature: "A verse chosen for what you actually said", free: false, pro: true },
   { feature: "A reflection in ordinary language", free: false, pro: true },
   { feature: "Mood trends and a weekly insight", free: false, pro: true },
