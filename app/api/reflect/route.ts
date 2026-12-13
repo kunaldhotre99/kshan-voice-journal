@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   try {
     const retrieved = await retrieve(text, recent);
     const ids = retrieved.candidates.map((verse) => verse.id);
-    const completion = await completeReflection(provider, text, briefCandidates(retrieved.candidates, recent), controller.signal);
+    const completion = await completeReflection(provider, text, briefCandidates(retrieved.candidates), controller.signal, recent);
     if (!completion.ok) {
       return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
     }
@@ -90,7 +90,6 @@ async function retrieve(text: string, recent: RecentHero[]): Promise<Retrieved> 
   try {
     const neural = await neuralMatch(text, {
       apiKey,
-      recent,
       model: process.env.OPENAI_EMBEDDING_MODEL,
     });
     return { engine: neural.engine, candidates: neural.candidates, neighbourhood: neural.neighbourhood };

@@ -130,6 +130,8 @@ describe("openai neural neighbours", () => {
     process.env.OPENAI_API_KEY = "sk-test";
     let corpus = 0;
     let queries = 0;
+    const prompted: string[] = [];
+    const shortlists: string[][] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -159,8 +161,11 @@ describe("openai neural neighbours", () => {
         }
         return embeddingResponse(inputs, body.model ?? "");
       }
-      const user = JSON.parse(body.messages?.[1]?.content ?? "{}") as { candidates?: Array<{ id: string }> };
+      const rawUser = body.messages?.[1]?.content ?? "{}";
+      prompted.push(rawUser);
+      const user = JSON.parse(rawUser) as { candidates?: Array<{ id: string }> };
       const candidates = user.candidates ?? [];
+      shortlists.push(candidates.map((item) => item.id));
       expect(candidates.length).toBeGreaterThanOrEqual(12);
       expect(candidates.length).toBeLessThanOrEqual(15);
       expect(candidates.every((item) => getShloka(item.id)?.kind === "guidance")).toBe(true);
@@ -214,18 +219,23 @@ describe("openai neural neighbours", () => {
     expect(corpus).toBe(1);
     expect(queries).toBe(3);
     const skipped = (await cooled.json()) as { verseId: string; alternateIds: string[]; clusterIds: string[] };
-    expect(skipped.clusterIds).toHaveLength(6);
-    expect(skipped.alternateIds).toHaveLength(2);
-    expect(new Set(skipped.clusterIds).size).toBe(6);
-    expect(skipped.alternateIds.every((id) => id !== skipped.verseId)).toBe(true);
-    for (const id of ["2.47", "2.48", "6.5"]) expect(skipped.verseId).not.toBe(id);
-    expect(skipped.clusterIds[0]).toBe(skipped.verseId);
-    expect(new Set([skipped.verseId, ...skipped.alternateIds]).size).toBe(3);
+    expect(skipped.verseId).toBe("2.47");
+    expect(skipped.clusterIds[0]).toBe("2.47");
+    expect(shortlists[2]).toEqual(shortlists[0]);
+    expect(shortlists[2]?.[0]).toBe("2.47");
+    expect(shortlists[2]).toEqual(expect.arrayContaining(["2.47", "2.48", "6.5"]));
+    const note = prompted[2] ?? "";
+    expect(note).toContain("Recently shown hero verses (for context only, NOT a ban): 2.47 (today), 2.48 (1 day ago), 6.5 (2 days ago).");
+    expect(note).toContain("Prefer a fresh angle from the candidates when another verse fits the user's situation just as well.");
+    expect(note).toContain("you may still choose it as the primary verse or include it as one of the two alternates.");
 
-    const aged = await POST(request(JOURNAL, [{ verseId: "2.47", daysAgo: 12 }]));
+    const aged = await POST(request(JOURNAL, [{ verseId: "2.47", daysAgo: 0 }, { verseId: "3.8", daysAgo: 3 }]));
     expect(aged.status).toBe(200);
     const returned = (await aged.json()) as { verseId: string };
     expect(returned.verseId).toBe("2.47");
+    expect(prompted[3]).toContain("2.47 (today)");
+    expect(prompted[3]).toContain("3.8 (3 days ago)");
+    expect(shortlists[3]).toEqual(shortlists[0]);
   });
 
   it("deduplicates an in-flight corpus embed", async () => {

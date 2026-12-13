@@ -28,21 +28,17 @@ function noteFor(text: string, verseId: string, slot = 0): AlternateVerse | null
   };
 }
 
-/** Active hero of each saved minute inside the 14-day recency window. */
+/** The last five saved minutes, newest first, each by its active hero verse. */
 export function recentHeroes(entries: Entry[], now = new Date()): RecentHero[] {
   const today = startOfDay(now).getTime();
-  const best = new Map<string, number>();
-  for (const entry of entries) {
-    const created = new Date(entry.createdAt).getTime();
-    if (!Number.isFinite(created)) continue;
-    const daysAgo = Math.max(0, Math.round((today - startOfDay(new Date(created)).getTime()) / 86_400_000));
-    if (daysAgo >= 14) continue;
-    const current = best.get(entry.verseId);
-    if (current === undefined || daysAgo < current) best.set(entry.verseId, daysAgo);
-  }
-  return [...best.entries()]
-    .map(([verseId, daysAgo]) => ({ verseId, daysAgo }))
-    .sort((a, b) => a.daysAgo - b.daysAgo || a.verseId.localeCompare(b.verseId));
+  return [...entries]
+    .filter((entry) => Number.isFinite(new Date(entry.createdAt).getTime()))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+    .slice(0, 5)
+    .map((entry) => ({
+      verseId: entry.verseId,
+      daysAgo: Math.max(0, Math.round((today - startOfDay(new Date(entry.createdAt)).getTime()) / 86_400_000)),
+    }));
 }
 
 export function recentVerseIds(entries: Entry[], now = new Date()): string[] {

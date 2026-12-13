@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chooseAlternate, createLocalEntry, recentHeroes } from "@/lib/entries";
 import { composeReflection } from "@/lib/reflect";
 import { getShloka, GUIDANCE } from "@/lib/shlokas";
-import { matchNeighbourhood, matchVerse, recencyPenalty, selectCandidates } from "@/lib/match";
+import { matchNeighbourhood, matchVerse, selectCandidates } from "@/lib/match";
 import { widgetPayload } from "@/lib/widgetData";
 import type { Entry } from "@/lib/types";
 
@@ -37,44 +37,33 @@ describe("nearest-neighbour cluster", () => {
     expect(battlefield.cluster.every((verse) => verse.kind === "guidance")).toBe(true);
   });
 
-  it("rotates a back-to-back hero and lets a stronger verse return inside 14 days", () => {
-    expect(recencyPenalty(0)).toBeCloseTo(0.28);
-    expect(recencyPenalty(1)).toBeCloseTo(0.26);
-    expect(recencyPenalty(3)).toBeCloseTo(0.22);
-    expect(recencyPenalty(4)).toBeCloseTo(0.12);
-    expect(recencyPenalty(14)).toBe(0);
-    expect(recencyPenalty(30)).toBe(0);
-
+  it("keeps a strong match and only nudges an offline tie with the previous verse", () => {
     const first = matchNeighbourhood(DRIVING_TEST);
     expect(first.primary.id).toBe("2.47");
     const again = matchNeighbourhood(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 0 }] });
-    expect(again.primary.id).not.toBe("2.47");
+    expect(again.primary.id).toBe("2.47");
     expect(again.primary.kind).toBe("guidance");
-    const yesterday = matchVerse(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 1 }] });
-    expect(yesterday.verse.id).not.toBe("2.47");
-
-    const tenDays = matchNeighbourhood(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 10 }] });
-    expect(tenDays.primary.id).toBe("2.47");
-    const twelveDays = matchVerse(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 12 }] });
-    expect(twelveDays.verse.id).toBe("2.47");
-    expect(selectCandidates(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 12 }] }).some((verse) => verse.id === "2.47")).toBe(true);
-    expect(matchVerse(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 30 }] }).verse.id).toBe("2.47");
+    expect(selectCandidates(DRIVING_TEST, { recent: [{ verseId: "2.47", daysAgo: 0 }] }).some((verse) => verse.id === "2.47")).toBe(true);
 
     const close = GUIDANCE.map((verse) => ({
       verse,
       score: verse.id === "2.47" ? 0.8 : verse.id === "3.8" ? 0.74 : 0.2,
       hits: [] as string[],
     }));
-    expect(matchVerse("the same minute", { ranked: close, recent: [{ verseId: "2.47", daysAgo: 0 }] }).verse.id).toBe("3.8");
-    expect(matchVerse("the same minute", { ranked: close, recent: [{ verseId: "2.47", daysAgo: 12 }] }).verse.id).toBe("2.47");
+    const pure = matchVerse("the same minute", { ranked: close });
+    const shown = matchVerse("the same minute", { ranked: close, recent: [{ verseId: "2.47", daysAgo: 0 }] });
+    expect(pure.verse.id).toBe("2.47");
+    expect(shown.verse.id).toBe("2.47");
+    expect(shown.ranked.map((row) => row.score)).toEqual(pure.ranked.map((row) => row.score));
 
-    const dominant = GUIDANCE.map((verse) => ({
+    const tied = GUIDANCE.map((verse) => ({
       verse,
-      score: verse.id === "2.47" ? 0.91 : verse.id === "3.8" ? 0.55 : 0.2,
+      score: verse.id === "2.47" || verse.id === "6.5" ? 12 : 1,
       hits: [] as string[],
     }));
-    expect(matchVerse("a much closer minute", { ranked: dominant, recent: [{ verseId: "2.47", daysAgo: 1 }] }).verse.id).toBe("2.47");
-    expect(matchNeighbourhood("a much closer minute", { ranked: dominant, recent: [{ verseId: "2.47", daysAgo: 7 }] }).alternates.map((verse) => verse.id)).toContain("3.8");
+    expect(matchVerse("a tie", { ranked: tied }).verse.id).toBe("2.47");
+    expect(matchVerse("a tie", { ranked: tied, recent: [{ verseId: "2.47", daysAgo: 0 }] }).verse.id).toBe("6.5");
+    expect(matchVerse("a tie", { ranked: tied, recent: [{ verseId: "6.5", daysAgo: 1 }, { verseId: "2.47", daysAgo: 3 }] }).verse.id).toBe("2.47");
   });
 
   it("swaps an alternate into the saved entry and leads the widget with it", () => {
@@ -94,7 +83,8 @@ describe("nearest-neighbour cluster", () => {
       createdAt: now.toISOString(),
       recent: recentHeroes([older], now),
     });
-    expect(entry.verseId).not.toBe(older.verseId);
+    expect(entry.verseId).toBe("2.47");
+    expect(entry.verseId).toBe(older.verseId);
     expect(entry.alternates).toHaveLength(2);
     expect(entry.widgetCluster?.length).toBeGreaterThanOrEqual(5);
     expect(entry.widgetCluster?.[0]?.verseId).toBe(entry.verseId);

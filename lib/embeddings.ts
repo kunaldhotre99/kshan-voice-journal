@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { matchNeighbourhood, rankGuidanceByScores, selectCandidates, type RecentHero } from "./match";
+import { matchNeighbourhood, rankGuidanceByScores, selectCandidates } from "./match";
 import type { Neighbourhood } from "./match";
 import { GUIDANCE } from "./shlokas";
 import type { Shloka } from "./types";
@@ -47,8 +47,6 @@ type EmbedOptions = {
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   filePath?: string;
-  recent?: readonly RecentHero[];
-  recentVerseIds?: readonly string[];
 };
 
 let memory: CorpusVectors | null = null;
@@ -329,7 +327,7 @@ export async function neuralMatch(text: string, options: EmbedOptions): Promise<
   });
   const scores = cosineScores(normalizeVector(query), corpus.matrix, corpus.dimensions, corpus.ids.length);
   const ranked = rankGuidanceByScores(scores);
-  const matchOptions = { recent: options.recent, recentVerseIds: options.recentVerseIds, ranked };
+  const matchOptions = { ranked };
   return {
     engine: "openai-embeddings",
     neighbourhood: matchNeighbourhood(text, matchOptions),
