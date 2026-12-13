@@ -9,13 +9,11 @@ import { MOOD_COLOR, MOOD_LIFT } from "@/lib/types";
 export function TrendsScreen({
   entries,
   now,
-  onLoadSample,
   onClear,
   onOpen,
 }: {
   entries: Entry[];
   now: Date;
-  onLoadSample: () => void;
   onClear: () => void;
   onOpen: (id: string) => void;
 }) {
@@ -28,33 +26,44 @@ export function TrendsScreen({
   const themes = topThemes(inWindow).slice(0, 5);
   const insight = weeklyInsight(entries, now, days);
   const maxMood = moods[0]?.count ?? 1;
+  const livedDays = series.filter((point) => point.count > 0).length;
 
   return (
     <section className="screen" data-screen="trends">
       <p className="eyebrow">Trends</p>
       <h1 className="display">How the days have felt.</h1>
-      <div className="seg" role="tablist">
-        <button type="button" className={days === 7 ? "on" : ""} onClick={() => setDays(7)}>7 days</button>
-        <button type="button" className={days === 30 ? "on" : ""} onClick={() => setDays(30)}>30 days</button>
-      </div>
+      {entries.length > 0 && (
+        <div className="seg" role="tablist">
+          <button type="button" className={days === 7 ? "on" : ""} onClick={() => setDays(7)}>7 days</button>
+          <button type="button" className={days === 30 ? "on" : ""} onClick={() => setDays(30)}>30 days</button>
+        </div>
+      )}
 
+      {inWindow.length === 0 ? (
+        <div className="card empty-card">
+          <p className="kicker">{entries.length === 0 ? "A quiet start" : "This stretch"}</p>
+          <p className="empty-title">{entries.length === 0 ? "The week is still open." : "Nothing from these days yet."}</p>
+          <p>
+            {entries.length === 0
+              ? "Speak or write one minute, and the first mark will land here. A few days together is enough to see how the time has felt."
+              : "A minute today would start the line again. The days you already kept are still on this phone."}
+          </p>
+        </div>
+      ) : (
+        <>
       <div className="card">
         <Chart points={series} />
+        {livedDays === 1 ? <p className="chart-caption">One day is marked. The rest of this stretch is still open.</p> : null}
       </div>
 
       <div className="insight">
         <p className="kicker">This stretch</p>
         <p>{insight}</p>
       </div>
+        </>
+      )}
 
-      {entries.length === 0 ? (
-        <div className="card empty-card">
-          <p>The chart is waiting for a few real minutes — or a sample fortnight, if you want to see the shape first.</p>
-          <button type="button" className="btn primary" data-testid="load-sample" onClick={onLoadSample}>
-            Load 14-day sample
-          </button>
-        </div>
-      ) : (
+      {inWindow.length > 0 && (
         <>
           <p className="section-label">Top moods</p>
           <div className="bars">
@@ -96,26 +105,26 @@ export function TrendsScreen({
             ))}
           </div>
 
-          <div className="row-actions history-actions">
-            <button type="button" className="btn ghost" data-testid="load-sample" onClick={onLoadSample}>
-              Load 14-day sample
-            </button>
-            <button
-              type="button"
-              className="btn ghost danger"
-              onClick={() => {
-                if (!armedClear) {
-                  setArmedClear(true);
-                  return;
-                }
-                setArmedClear(false);
-                onClear();
-              }}
-            >
-              {armedClear ? "Tap again to clear" : "Clear history"}
-            </button>
-          </div>
         </>
+      )}
+
+      {entries.length > 0 && (
+        <div className="row-actions history-actions">
+          <button
+            type="button"
+            className="btn ghost danger"
+            onClick={() => {
+              if (!armedClear) {
+                setArmedClear(true);
+                return;
+              }
+              setArmedClear(false);
+              onClear();
+            }}
+          >
+            {armedClear ? "Tap again to clear" : "Clear history"}
+          </button>
+        </div>
       )}
     </section>
   );

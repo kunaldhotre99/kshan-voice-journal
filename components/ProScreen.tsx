@@ -3,7 +3,7 @@ import { BetaFeedback } from "./BetaFeedback";
 export function ProScreen({ onContinue }: { onContinue: () => void }) {
   return (
     <section className="screen" data-screen="pro">
-      <p className="eyebrow">Pro preview</p>
+      <p className="eyebrow">Pro</p>
       <h1 className="display">The minute stays free.</h1>
       <p className="lede">A quiet subscription for the part that answers back. About the price of a cup of chai.</p>
 
@@ -32,10 +32,10 @@ export function ProScreen({ onContinue }: { onContinue: () => void }) {
       </div>
 
       <button type="button" className="btn primary wide pro-cta" onClick={onContinue}>
-        Keep using the preview
+        Continue journaling
       </button>
       <p className="fine">
-        Nothing is billed here, and no card is taken. On the real app the free minute would save the voice note; Pro would be the verse, the trends, and the widget. This preview leaves every door open so the full day can be felt.
+        Nothing is charged this week. The verse, the trends, and the widget stay open with the free minute, so you can live with the whole day.
       </p>
       <BetaFeedback />
     </section>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { billingMode, getProState, purchasePro, restorePro, type ProState } from "../purchases";
+import { getProState, purchasePro, restorePro, type ProState } from "../purchases";
 import { colors, serif } from "../theme";
 
 export function ProScreen() {
@@ -15,7 +15,7 @@ export function ProScreen() {
     try {
       const next = await purchasePro();
       setState(next);
-      setMessage(next.mode === "sandbox" ? "Sandbox Pro is on. Nothing was charged." : "Pro is on for this store account.");
+      setMessage(next.mode === "sandbox" ? "Pro is on for this phone. Nothing was charged." : "Pro is on for this store account.");
     } catch {
       setMessage("The store did not complete. The app stays open either way.");
     }
@@ -23,7 +23,7 @@ export function ProScreen() {
 
   return (
     <View>
-      <Text style={styles.eyebrow}>Pro preview · {billingMode()}</Text>
+      <Text style={styles.eyebrow}>Pro</Text>
       <Text style={styles.display}>The minute stays free.</Text>
       <Text style={styles.lede}>A quiet subscription for the part that answers back. About the price of a cup of chai.</Text>
       <Text style={styles.price}>$1.99 <Text style={styles.per}>per month</Text></Text>
@@ -40,11 +40,11 @@ export function ProScreen() {
         <Text style={styles.proItem}>A home-screen widget with today’s line</Text>
       </View>
       <Pressable style={styles.button} onPress={() => void buy()}>
-        <Text style={styles.buttonLabel}>{state?.active ? "Pro is on" : billingMode() === "sandbox" ? "Try Pro in the sandbox" : "Continue with Pro"}</Text>
+        <Text style={styles.buttonLabel}>{state?.active ? "Pro is on" : "Continue with Pro"}</Text>
       </Pressable>
       <Pressable onPress={() => void restorePro().then(setState)}><Text style={styles.link}>Restore</Text></Pressable>
       <Text style={styles.fine}>
-        {message ?? "Nothing is billed until RevenueCat keys are set. This preview leaves every door open so the full day can be felt."}
+        {message ?? "Nothing is charged yet. The verse, the trends, and the widget stay open with the free minute."}
       </Text>
     </View>
   );

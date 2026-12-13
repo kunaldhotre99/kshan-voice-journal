@@ -35,6 +35,52 @@ function fill(template: string, topic: string): string {
 }
 
 /**
+ * Editorial dashes read as generated prose. Turn them into a comma, a sentence
+ * break, or "to" for a numeric range, and leave ordinary hyphens alone.
+ */
+export function humanizeDashes(input: string): string {
+  if (!/[\u2014\u2013]/.test(input)) return input;
+  return input
+    .split(/(\n)/)
+    .map((part) => (part === "\n" ? part : humanizeDashLine(part)))
+    .join("");
+}
+
+function humanizeDashLine(line: string): string {
+  let out = "";
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char !== "\u2014" && char !== "\u2013") {
+      out += char;
+      continue;
+    }
+    const before = out.replace(/[ \t]+$/, "");
+    let nextIndex = index + 1;
+    while (nextIndex < line.length && /[ \t]/.test(line[nextIndex] ?? "")) nextIndex += 1;
+    const next = line[nextIndex] ?? "";
+    const prev = before.slice(-1);
+    if (!before || !next) {
+      out = before;
+      index = nextIndex - 1;
+      continue;
+    }
+    let replacement = ", ";
+    if (/[.!?,;:]/.test(prev)) replacement = " ";
+    else if (/\d/.test(prev) && /\d/.test(next)) replacement = " to ";
+    else if (/[A-Z]/.test(next)) replacement = ". ";
+    out = before + replacement;
+    index = nextIndex - 1;
+  }
+  return out
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+([,.;:!?])/g, "$1")
+    .replace(/([.!?])\s*,/g, "$1 ")
+    .replace(/,\s*,+/g, ", ")
+    .replace(/\.\s*\./g, ".")
+    .trim();
+}
+
+/**
  * A short situational sentence in our own words.
  * It names what the minute is about and does not paste the raw entry.
  */
@@ -151,11 +197,11 @@ export function composeReflection(text: string, verse: Shloka, slot = 0): Reflec
   const lead = place === 0 ? describeSituation(text) : alternateLead(topic, place);
   const close = plain ? plainClosing(topic, place) : practiceLine(text, verse, topic);
   const translation = verse.translation.replace(/\s+/g, " ").trim();
-  let explanation = `${lead} ${angle} ${close}`.replace(/\s+/g, " ").trim();
-  if (translation.length >= 24) explanation = explanation.replace(translation, "").replace(/\s+/g, " ").trim();
-  let takeaway = fill(verse.takeaway, topic).replace(/\s+/g, " ").trim();
+  let explanation = humanizeDashes(`${lead} ${angle} ${close}`.replace(/\s+/g, " ").trim());
+  if (translation.length >= 24) explanation = humanizeDashes(explanation.replace(translation, "").replace(/\s+/g, " ").trim());
+  let takeaway = humanizeDashes(fill(verse.takeaway, topic).replace(/\s+/g, " ").trim());
   if (takeaway.length > 140) {
-    takeaway = fill(verse.takeaway, verse.topicFallback).replace(/\s+/g, " ").trim();
+    takeaway = humanizeDashes(fill(verse.takeaway, verse.topicFallback).replace(/\s+/g, " ").trim());
   }
   if (takeaway.length > 140) takeaway = `${takeaway.slice(0, 139).trimEnd()}…`;
   return { explanation, takeaway, topic, themes: verse.themes };
@@ -163,12 +209,9 @@ export function composeReflection(text: string, verse: Shloka, slot = 0): Reflec
 
 /** Shown under the verse when this IP has used its live reflections for the day. */
 export const RATE_LIMIT_NOTE =
-  "Live reflections for this connection are full today, so this one was written on this phone.";
+  "Today's reflections are full, so this one was written on this phone.";
 
-export function reflectionSourceLine(source: ReflectionSource, retrieval?: RetrievalEngine | null): string {
-  if (source === "model" && retrieval === "openai-embeddings") {
-    return "Verified verse from the Gita library · live AI + neural match";
-  }
-  if (source === "model") return "Verified verse from the Gita library · reflection from live AI";
-  return "Verified verse from the Gita library · written on this phone";
+export function reflectionSourceLine(source: ReflectionSource, _retrieval?: RetrievalEngine | null): string {
+  if (source === "model") return "A verse from the Gita, written for this minute.";
+  return "A verse from the Gita, kept on this phone.";
 }

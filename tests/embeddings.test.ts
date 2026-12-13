@@ -362,9 +362,9 @@ describe("openai neural neighbours", () => {
     expect(new Set(applied?.widgetCluster?.map((item) => item.verseId)).size).toBe(6);
     expect(applied?.alternates?.every((item) => item.explanation.length > 60)).toBe(true);
     expect(reflectionSourceLine(applied!.reflectionSource, applied!.retrievalEngine)).toBe(
-      "Verified verse from the Gita library · live AI + neural match",
+      "A verse from the Gita, written for this minute.",
     );
-    expect(reflectionSourceLine("local")).toMatch(/written on this phone/);
+    expect(reflectionSourceLine("local")).toMatch(/kept on this phone/);
 
     const written = applyModelReflection(local, {
       verseId: "2.47",

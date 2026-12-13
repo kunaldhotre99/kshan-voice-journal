@@ -23,7 +23,7 @@ const tiro = Tiro_Devanagari_Sanskrit({
 });
 
 export const metadata: Metadata = {
-  title: "Kshan — a minute with the Gita",
+  title: "Kshan: a minute with the Gita",
   description: "A 60-second voice journal with a verified Bhagavad Gita verse for the day you actually had.",
   applicationName: "Kshan",
   appleWebApp: { capable: true, title: "Kshan", statusBarStyle: "default" },

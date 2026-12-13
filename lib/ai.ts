@@ -2,6 +2,7 @@ import { acceptModelReflection, containsVerbatimPassage } from "./guard";
 import { heroRecencyLabel, type CandidateBrief, type RecentHero } from "./match";
 import { parseMood } from "./mood";
 import { normalize } from "./normalize";
+import { humanizeDashes } from "./reflect";
 import { getShloka } from "./shlokas";
 import type { Mood } from "./types";
 
@@ -26,6 +27,7 @@ reflection: 3 or 4 warm, grounded sentences. Weave their concrete situation into
 Never paste their raw text, and never begin with "This minute was specific".
 Never copy, quote, or paraphrase the verse translation inside reflection. The translation is already shown above the note.
 No greeting. Do not say you are a model.
+Never use an em dash (—) or an en dash (–) in a takeaway or a reflection. Write with periods, commas, and clean sentence breaks. A hyphen inside a word is fine. Those long dashes are not.
 mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful. Put mood only on the primary.`;
 
 /** Tried in order when the preferred OpenAI model is missing or rejects the request. */
@@ -215,8 +217,8 @@ function readNote(value: unknown): { verseId: string; explanation: string; takea
   const rawId = typeof record.verseId === "string" ? record.verseId : typeof record.verse_id === "string" ? record.verse_id : "";
   const verseId = rawId.replace(/^["']|["']$/g, "").trim();
   const explanationSource = typeof record.reflection === "string" ? record.reflection : record.explanation;
-  const explanation = typeof explanationSource === "string" ? explanationSource.trim() : "";
-  const takeaway = typeof record.takeaway === "string" ? record.takeaway.trim() : "";
+  const explanation = typeof explanationSource === "string" ? humanizeDashes(explanationSource.trim()) : "";
+  const takeaway = typeof record.takeaway === "string" ? humanizeDashes(record.takeaway.trim()) : "";
   if (!verseId || !explanation || !takeaway) return null;
   return { verseId, explanation, takeaway };
 }
@@ -311,6 +313,8 @@ export function recentHeroNote(recent: readonly RecentHero[]): string | undefine
 export function reflectionUserPayload(text: string, candidates: CandidateBrief[], recent: readonly RecentHero[] = []): string {
   const note = recentHeroNote(recent);
   return JSON.stringify({
+    style:
+      "Write the takeaway and the reflection in natural sentences. Never use an em dash (—) or an en dash (–). Use periods, commas, and clean sentence breaks instead.",
     words: text,
     candidates,
     ...(note ? { recentHeroes: note } : {}),

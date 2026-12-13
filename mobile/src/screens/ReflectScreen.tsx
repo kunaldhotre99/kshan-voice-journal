@@ -21,7 +21,7 @@ export function ReflectScreen({
   return (
     <View>
       <Pressable onPress={onBack}><Text style={styles.back}>‹ Today</Text></Pressable>
-      <Text style={styles.kicker}>{entry.mood.toUpperCase()} · {verse.kind}</Text>
+      <Text style={styles.kicker}>{entry.mood}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.moods}>
         {MOODS.map((mood) => (
           <Pressable key={mood} style={[styles.pill, entry.mood === mood && styles.pillOn]} onPress={() => onMood(mood)}>

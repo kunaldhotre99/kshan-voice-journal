@@ -97,7 +97,12 @@ export function BrowseScreen() {
             </button>
           ))}
           {results.length > 40 && <p className="hint">Showing the first 40. Narrow the search to see the rest.</p>}
-          {results.length === 0 && <p className="empty">Nothing in the library matches that.</p>}
+          {results.length === 0 && (
+            <div className="card empty-card">
+              <p className="empty-title">Nothing matches that.</p>
+              <p>Try another word, a feeling, or a verse number such as 2.47.</p>
+            </div>
+          )}
         </div>
         </>
       )}

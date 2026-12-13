@@ -24,9 +24,9 @@ export function BetaFeedback() {
 
   return (
     <section className="feedback" aria-labelledby="beta-feedback-title" data-testid="beta-feedback">
-      <p className="eyebrow">For friends in the beta</p>
-      <h2 id="beta-feedback-title" className="feedback-title">Beta feedback</h2>
-      <p className="feedback-lede">Whenever you want. The minute itself stays uninterrupted.</p>
+      <p className="eyebrow">For this week together</p>
+      <h2 id="beta-feedback-title" className="feedback-title">How is Kshan feeling?</h2>
+      <p className="feedback-lede">Only if you feel like saying. The minute itself stays uninterrupted.</p>
 
       <fieldset>
         <legend>What felt most helpful?</legend>
@@ -63,7 +63,7 @@ export function BetaFeedback() {
       </fieldset>
 
       <fieldset>
-        <legend>Would you pay $1.99/month once widgets launch?</legend>
+        <legend>Would you pay $1.99 a month once the home-screen widget is ready?</legend>
         <div className="choices">
           {PAY_OPTIONS.map((option) => (
             <button
@@ -97,7 +97,7 @@ export function BetaFeedback() {
       </button>
       {thanks ? (
         <p className="feedback-thanks" role="status" data-testid="beta-feedback-thanks">
-          Thank you — your feedback was sent.
+          Thank you. It helps to hear it.
         </p>
       ) : null}
     </section>

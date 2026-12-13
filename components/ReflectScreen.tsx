@@ -47,7 +47,7 @@ export function ReflectScreen({
     }
     await navigator.clipboard.writeText(text);
     trackVerseShared("share", verse!.id);
-    notify("Copied — ready for WhatsApp");
+    notify("Copied. Ready for WhatsApp.");
   }
 
   return (

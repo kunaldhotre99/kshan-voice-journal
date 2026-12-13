@@ -85,7 +85,7 @@ export function useMinuteRecorder(
     else {
       onNeedRef.current(
         heard
-          ? "We didn’t catch words that time. Write the minute — it counts the same."
+          ? "We didn’t catch words that time. Write the minute. It counts the same."
           : "Speech-to-text isn’t in this browser. Write what you would have said.",
       );
     }

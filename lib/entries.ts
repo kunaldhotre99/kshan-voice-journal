@@ -1,7 +1,7 @@
 import type { AlternateVerse, Entry, EntrySource, Mood, RetrievalEngine, Theme, WidgetClusterItem } from "./types";
 import { detectMood, parseMood } from "./mood";
 import { matchNeighbourhood, type RecentHero } from "./match";
-import { composeReflection } from "./reflect";
+import { composeReflection, humanizeDashes } from "./reflect";
 import { getShloka } from "./shlokas";
 import { acceptModelReflection, containsVerbatimPassage } from "./guard";
 import { normalize } from "./normalize";
@@ -208,13 +208,13 @@ export function applyModelReflection(
   },
 ): Entry | null {
   const verseId = typeof data.verseId === "string" ? data.verseId.trim() : "";
-  const explanation = (typeof data.explanation === "string"
+  const explanation = humanizeDashes((typeof data.explanation === "string"
     ? data.explanation
     : typeof data.reflection === "string"
       ? data.reflection
       : ""
-  ).trim();
-  const takeaway = (typeof data.takeaway === "string" ? data.takeaway : "").trim();
+  ).trim());
+  const takeaway = humanizeDashes((typeof data.takeaway === "string" ? data.takeaway : "").trim());
   if (!verseId || !explanation || !takeaway) return null;
   const verse = getShloka(verseId);
   if (!verse || verse.kind !== "guidance") return null;
@@ -289,13 +289,13 @@ function readWrittenAlternates(value: unknown, userText: string, primaryId: stri
     if (!item || typeof item !== "object") return null;
     const record = item as Record<string, unknown>;
     const verseId = typeof record.verseId === "string" ? record.verseId.trim() : "";
-    const explanation = (typeof record.explanation === "string"
+    const explanation = humanizeDashes((typeof record.explanation === "string"
       ? record.explanation
       : typeof record.reflection === "string"
         ? record.reflection
         : ""
-    ).trim();
-    const takeaway = typeof record.takeaway === "string" ? record.takeaway.trim() : "";
+    ).trim());
+    const takeaway = humanizeDashes(typeof record.takeaway === "string" ? record.takeaway.trim() : "");
     if (!verseId || !explanation || !takeaway || seen.has(verseId)) return null;
     const verse = getShloka(verseId);
     if (!verse || verse.kind !== "guidance") return null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { buildSampleHistory, chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
+import { chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
 import { clearStoredEntries, loadEntries, saveEntries } from "@/lib/storage";
 import type { Entry, EntrySource, Mood } from "@/lib/types";
 import { initAnalytics, trackAlternateSelected, trackMinuteCompleted, trackTabViewed } from "./analytics";
@@ -83,14 +83,6 @@ export function App() {
     commit(entries.map((entry) => (entry.id === id ? next : entry)));
   }
 
-  function onLoadSample() {
-    const real = entries.filter((entry) => !entry.id.startsWith("sample-"));
-    commit([...buildSampleHistory(new Date()), ...real]);
-    setNow(new Date());
-    setView("trends");
-    notify("14 sample days are on this phone");
-  }
-
   function onClear() {
     clearStoredEntries();
     setEntries([]);
@@ -114,15 +106,15 @@ export function App() {
     <div className="app">
       <main className="main">
         {view === "today" && (
-          <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} onLoadSample={onLoadSample} />
+          <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />
         )}
         {view === "reflect" && active && (
           <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} />
         )}
         {view === "reflect" && !active && (
-          <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} onLoadSample={onLoadSample} />
+          <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />
         )}
-        {view === "trends" && <TrendsScreen entries={entries} now={now} onLoadSample={onLoadSample} onClear={onClear} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />}
+        {view === "trends" && <TrendsScreen entries={entries} now={now} onClear={onClear} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />}
         {view === "gita" && <BrowseScreen />}
         {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} />}
         {view === "pro" && <ProScreen onContinue={() => setView("today")} />}

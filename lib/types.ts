@@ -125,7 +125,7 @@ export type Entry = {
   takeaway: string;
   themes: Theme[];
   reflectionSource: ReflectionSource;
-  /** Set when the server chose the verse. Neural match is called out in the footer. */
+  /** Set when the server chose the verse. Kept off the card the reader sees. */
   retrievalEngine?: RetrievalEngine;
   /** This minute stayed on the phone because the IP had used its live reflections for the day. */
   rateLimited?: boolean;

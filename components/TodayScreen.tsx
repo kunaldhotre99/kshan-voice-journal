@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { dayLabel, formatLongDate, formatTime, greeting } from "@/lib/format";
 import { getShloka } from "@/lib/shlokas";
-import { SAMPLE_MINUTES } from "@/lib/samples";
 import type { Entry, EntrySource } from "@/lib/types";
 import { MOOD_COLOR } from "@/lib/types";
 import { Mark } from "./Mark";
@@ -18,14 +17,12 @@ export function TodayScreen({
   saving,
   onCreate,
   onOpen,
-  onLoadSample,
 }: {
   now: Date;
   entries: Entry[];
   saving: boolean;
   onCreate: (text: string, source: EntrySource, seconds?: number) => Promise<void>;
   onOpen: (id: string) => void;
-  onLoadSample: () => void;
 }) {
   const [compose, setCompose] = useState(false);
   const [draft, setDraft] = useState("");
@@ -85,23 +82,12 @@ export function TodayScreen({
               Back
             </button>
           </div>
-          <p className="section-label">Or begin from a sample day</p>
-          <div className="stack">
-            {SAMPLE_MINUTES.map((sample) => (
-              <button key={sample.id} type="button" className="row" data-testid={`sample-${sample.id}`} onClick={() => void onCreate(sample.text, "text")} disabled={saving}>
-                <span className="row-body">
-                  <span className="row-title">{sample.label}</span>
-                  <span className="row-kicker">{sample.detail}</span>
-                </span>
-              </button>
-            ))}
-          </div>
         </div>
       ) : (
         <>
           <p className="eyebrow">{greeting(now)}</p>
           <h1 className="display">Say the day as it was.</h1>
-          <p className="lede">Sixty seconds. One verse, chosen for what you actually said. No account — it stays on this phone.</p>
+          <p className="lede">Sixty seconds. One verse, chosen for what you actually said. No account. It stays on this phone.</p>
 
           <div className={recorder.recording ? "stage is-on" : "stage"}>
             <svg className="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -162,29 +148,13 @@ export function TodayScreen({
             </button>
           </div>
 
-          <p className="section-label">Try a minute immediately</p>
-          <div className="stack">
-            {SAMPLE_MINUTES.map((sample) => (
-              <button key={sample.id} type="button" className="row" data-testid={`sample-${sample.id}`} onClick={() => void onCreate(sample.text, "text")} disabled={saving}>
-                <span className="row-body">
-                  <span className="row-title">{sample.label}</span>
-                  <span className="row-kicker">{sample.detail}</span>
-                </span>
-                <span className="chev" aria-hidden="true">›</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="recent-head">
-            <p className="section-label">Recent</p>
-            {entries.length === 0 && (
-              <button type="button" className="text-btn" data-testid="load-sample" onClick={onLoadSample}>
-                Load 14-day sample
-              </button>
-            )}
-          </div>
+          <p className="section-label">Recent</p>
           {recent.length === 0 ? (
-            <p className="empty">Your minutes will gather here, on this phone.</p>
+            <div className="card empty-card">
+              <p className="kicker">On this phone</p>
+              <p className="empty-title">Nothing saved yet.</p>
+              <p>When you speak or write a minute, it will wait here for you.</p>
+            </div>
           ) : (
             <div className="stack">
               {recent.map((entry) => {

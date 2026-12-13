@@ -2,7 +2,7 @@
 
 A phone-first journal. One minute of voice or writing is matched to a verified Bhagavad Gita verse, with a reflection written for that minute, mood trends, and a home-screen line.
 
-Nothing is billed in this prototype. There is no account. The web app keeps entries in `localStorage`. The Expo app keeps them in AsyncStorage.
+Nothing is billed yet. There is no account. The web app keeps entries in `localStorage`. The Expo app keeps them in AsyncStorage.
 
 ## Web
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open it on a phone, or in a narrow browser window. Chrome can transcribe the minute. Any browser can use **Write instead** or one of the four sample days. The **Gita** tab reads all 700 verses.
+Open it on a phone, or in a narrow browser window. Chrome can transcribe the minute. Any browser can use **Write instead**. The **Gita** tab reads all 700 verses.
 
 ```bash
 npm test
@@ -35,9 +35,9 @@ XAI_API_KEY=...      # grok-3-mini
 
 When `OPENAI_API_KEY` is set, `POST /api/reflect` ranks the 570 guidance verses with OpenAI `text-embedding-3-large` at 1024 dimensions (`OPENAI_EMBEDDING_MODEL` can name a different embeddings model). The user's minute is embedded the same way and compared with exact cosine similarity. Those scores are not adjusted for recency. A chapter and theme pass keeps the shortlist varied, and the model then chooses one primary verse and two alternates from about twelve candidates. The last few hero verses are passed along as a non-binding note, so a fresh angle is welcome when it fits equally well, and a recently shown verse can still be chosen when it is the best fit. The model writes a different takeaway and a 3 or 4 sentence note for each of the three. It does not paste the verse translation into the note. The response carries those three notes and a six-verse widget cluster. `retrievalEngine` is `openai-embeddings` or `tfidf`. If the key is missing, or the embeddings call errors or times out, the same route uses the TF-IDF and concept-vector matcher and still asks the model to write.
 
-The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, a neural match says “Verified verse from the Gita library · live AI + neural match”. A minute that never left the phone says “written on this phone”.
+The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, a matched minute says “A verse from the Gita, written for this minute.” A minute that never left the phone says “kept on this phone.” Reflections and takeaways are written without em dashes or en dashes. The prompt asks for periods and commas, and a sanitizer rewrites any long dash that still comes back.
 
-Live reflections are capped so a forwarded link cannot spend the API credit. `DAILY_REFLECT_LIMIT` defaults to 20 per IP per 24 hours, counted in memory on each server instance. When that cap is reached, `POST /api/reflect` skips the model and returns `rateLimited: true`. The phone still writes the verse, and a short note under the card says today’s live reflections for that connection are full.
+Live reflections are capped so a forwarded link cannot spend the API credit. `DAILY_REFLECT_LIMIT` defaults to 20 per IP per 24 hours, counted in memory on each server instance. When that cap is reached, `POST /api/reflect` skips the model and returns `rateLimited: true`. The phone still writes the verse, and a short note under the card says today’s reflections are full.
 
 To bake the vectors into the deploy so a cold start does not wait on the embeddings API:
 
@@ -94,13 +94,13 @@ Scan the QR code with the iPhone camera or the Android Expo Go app. Both phones 
 
 What works in Expo Go:
 
-- The 60-second ring, **Write instead**, and the four sample days.
+- The 60-second ring and **Write instead**.
 - Live speech where the phone’s recognizer is available (`expo-speech-recognition`). If it is not, the ring still runs and the minute can be typed.
 - The matched guidance verse, the personal reflection, and one-tap mood changes.
-- Trends, including **Load 14-day sample**.
+- Trends for the minutes kept on the phone.
 - The Gita reader for all 700 verses.
 - The in-app iOS and Android widget preview, and share.
-- The $1.99 Pro screen in sandbox mode. **Try Pro in the sandbox** flips a local flag. Nothing is charged, and the rest of the app stays open either way.
+- The $1.99 Pro screen. With store keys empty, **Continue with Pro** flips a local flag. Nothing is charged, and the rest of the app stays open either way.
 
 ### Store billing and the real home-screen widgets
 

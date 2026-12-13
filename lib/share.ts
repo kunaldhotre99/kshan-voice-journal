@@ -6,7 +6,7 @@ export function sharePlainText(verse: Shloka, takeaway: string): string {
     "",
     verse.reading,
     "",
-    `— Bhagavad Gita ${verse.chapter}.${verse.verse}`,
+    `Bhagavad Gita ${verse.chapter}.${verse.verse}`,
     "",
     verse.translation,
     "",
