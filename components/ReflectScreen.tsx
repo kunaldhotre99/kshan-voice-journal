@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { downloadShareCard } from "@/components/shareImage";
 import { dayLabel, formatTime } from "@/lib/format";
 import { reflectionSourceLine } from "@/lib/reflect";
@@ -25,7 +24,6 @@ export function ReflectScreen({
   notify: (message: string) => void;
 }) {
   const verse = getShloka(entry.verseId);
-  const [sourceSpelling, setSourceSpelling] = useState(false);
   if (!verse) {
     return (
       <section className="screen" data-screen="reflect">
@@ -85,10 +83,7 @@ export function ReflectScreen({
         <p className="deva" lang="sa">
           {verse.devanagari}
         </p>
-        <p className="reading">{sourceSpelling ? verse.transliteration : verse.reading}</p>
-        <button type="button" className="text-btn" onClick={() => setSourceSpelling((value) => !value)}>
-          {sourceSpelling ? "Show the reading" : "Show source spelling"}
-        </button>
+        <p className="reading">{verse.reading}</p>
         <p className="translation">{verse.translation}</p>
       </article>
 

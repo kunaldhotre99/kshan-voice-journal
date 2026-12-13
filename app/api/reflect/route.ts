@@ -1,6 +1,6 @@
 import { acceptChosenReflection, completeReflection, resolveProvider } from "@/lib/ai";
 import { neuralMatch } from "@/lib/embeddings";
-import { briefCandidates, matchNeighbourhood, selectCandidates } from "@/lib/match";
+import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates, type RecentHero } from "@/lib/match";
 import type { Neighbourhood } from "@/lib/match";
 import type { RetrievalEngine, Shloka } from "@/lib/types";
 
@@ -23,26 +23,24 @@ export async function POST(request: Request) {
   const provider = resolveProvider(process.env);
   if (!provider) return Response.json({ fallback: true, reason: "no_key", retrievalEngine: "tfidf" });
 
-  let body: { text?: unknown; recentVerseIds?: unknown };
+  let body: { text?: unknown; recent?: unknown; recentVerseIds?: unknown };
   try {
-    body = (await request.json()) as { text?: unknown; recentVerseIds?: unknown };
+    body = (await request.json()) as { text?: unknown; recent?: unknown; recentVerseIds?: unknown };
   } catch {
     return Response.json({ error: "bad_json" }, { status: 400 });
   }
 
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length < 2) return Response.json({ error: "bad_request" }, { status: 400 });
-  const recentVerseIds = Array.isArray(body.recentVerseIds)
-    ? body.recentVerseIds.filter((id): id is string => typeof id === "string" && /^\d{1,2}\.\d{1,3}$/.test(id)).slice(0, 80)
-    : [];
+  const recent = normalizeRecent([...(Array.isArray(body.recent) ? body.recent : []), ...(Array.isArray(body.recentVerseIds) ? body.recentVerseIds : [])]).slice(0, 80);
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
 
   try {
-    const retrieved = await retrieve(text, recentVerseIds);
+    const retrieved = await retrieve(text, recent);
     const ids = retrieved.candidates.map((verse) => verse.id);
-    const completion = await completeReflection(provider, text, briefCandidates(retrieved.candidates), controller.signal);
+    const completion = await completeReflection(provider, text, briefCandidates(retrieved.candidates, recent), controller.signal);
     if (!completion.ok) {
       return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
     }
@@ -81,18 +79,18 @@ export async function POST(request: Request) {
   }
 }
 
-async function retrieve(text: string, recentVerseIds: string[]): Promise<Retrieved> {
+async function retrieve(text: string, recent: RecentHero[]): Promise<Retrieved> {
   const tfidf = (): Retrieved => ({
     engine: "tfidf",
-    candidates: selectCandidates(text, { recentVerseIds }),
-    neighbourhood: matchNeighbourhood(text, { recentVerseIds }),
+    candidates: selectCandidates(text, { recent }),
+    neighbourhood: matchNeighbourhood(text, { recent }),
   });
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return tfidf();
   try {
     const neural = await neuralMatch(text, {
       apiKey,
-      recentVerseIds,
+      recent,
       model: process.env.OPENAI_EMBEDDING_MODEL,
     });
     return { engine: neural.engine, candidates: neural.candidates, neighbourhood: neural.neighbourhood };

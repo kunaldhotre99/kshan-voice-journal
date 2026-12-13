@@ -1,12 +1,12 @@
 import type { AlternateVerse, Entry, EntrySource, Mood, RetrievalEngine, Theme, WidgetClusterItem } from "./types";
 import { detectMood, parseMood } from "./mood";
-import { matchNeighbourhood } from "./match";
+import { matchNeighbourhood, type RecentHero } from "./match";
 import { composeReflection } from "./reflect";
 import { getShloka } from "./shlokas";
 import { acceptModelReflection, containsVerbatimPassage } from "./guard";
 import { normalize } from "./normalize";
 import { SAMPLE_HISTORY } from "./samples";
-import { entriesInRange } from "./trends";
+import { startOfDay } from "./trends";
 
 function shortMeaning(translation: string): string {
   const text = translation.replace(/\s+/g, " ").trim();
@@ -28,9 +28,25 @@ function noteFor(text: string, verseId: string, slot = 0): AlternateVerse | null
   };
 }
 
+/** Active hero of each saved minute inside the 14-day recency window. */
+export function recentHeroes(entries: Entry[], now = new Date()): RecentHero[] {
+  const today = startOfDay(now).getTime();
+  const best = new Map<string, number>();
+  for (const entry of entries) {
+    const created = new Date(entry.createdAt).getTime();
+    if (!Number.isFinite(created)) continue;
+    const daysAgo = Math.max(0, Math.round((today - startOfDay(new Date(created)).getTime()) / 86_400_000));
+    if (daysAgo >= 14) continue;
+    const current = best.get(entry.verseId);
+    if (current === undefined || daysAgo < current) best.set(entry.verseId, daysAgo);
+  }
+  return [...best.entries()]
+    .map(([verseId, daysAgo]) => ({ verseId, daysAgo }))
+    .sort((a, b) => a.daysAgo - b.daysAgo || a.verseId.localeCompare(b.verseId));
+}
+
 export function recentVerseIds(entries: Entry[], now = new Date()): string[] {
-  const ids = entriesInRange(entries, now, 30).map((entry) => entry.verseId);
-  return [...new Set(ids)];
+  return recentHeroes(entries, now).map((item) => item.verseId);
 }
 
 export function createLocalEntry(input: {
@@ -39,10 +55,11 @@ export function createLocalEntry(input: {
   id?: string;
   createdAt?: string;
   durationSec?: number;
+  recent?: readonly RecentHero[];
   recentVerseIds?: readonly string[];
 }): Entry {
   const text = input.text.trim();
-  const neighbourhood = matchNeighbourhood(text, { recentVerseIds: input.recentVerseIds });
+  const neighbourhood = matchNeighbourhood(text, { recent: input.recent, recentVerseIds: input.recentVerseIds });
   const primary = noteFor(text, neighbourhood.primary.id, 0);
   if (!primary) throw new Error(`Missing guidance verse ${neighbourhood.primary.id}`);
   const alternates = neighbourhood.alternates
@@ -301,16 +318,18 @@ export async function createEntry(input: {
   text: string;
   source: EntrySource;
   durationSec?: number;
+  recent?: readonly RecentHero[];
   recentVerseIds?: readonly string[];
 }): Promise<Entry> {
   const local = createLocalEntry(input);
+  const recent = input.recent ?? (input.recentVerseIds ?? []).map((verseId) => ({ verseId, daysAgo: 0 }));
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 24000);
     const response = await fetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: local.text, recentVerseIds: input.recentVerseIds ?? [] }),
+      body: JSON.stringify({ text: local.text, recent }),
       signal: controller.signal,
     });
     clearTimeout(timer);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { buildSampleHistory, chooseAlternate, createEntry, recentVerseIds, sortEntries } from "@/lib/entries";
+import { buildSampleHistory, chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
 import { clearStoredEntries, loadEntries, saveEntries } from "@/lib/storage";
 import type { Entry, EntrySource, Mood } from "@/lib/types";
 import { BrowseScreen } from "./BrowseScreen";
@@ -51,7 +51,7 @@ export function App() {
     setSaving(true);
     const begun = Date.now();
     try {
-      const entry = await createEntry({ text: trimmed, source, durationSec, recentVerseIds: recentVerseIds(entries, now) });
+      const entry = await createEntry({ text: trimmed, source, durationSec, recent: recentHeroes(entries, now) });
       const wait = 480 - (Date.now() - begun);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       commit([entry, ...entries.filter((item) => item.id !== entry.id)]);

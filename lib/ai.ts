@@ -17,6 +17,8 @@ export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a o
 
 Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same advice, across the three notes.
 
+A candidate may include shownDaysAgo. Do not choose a verse with shownDaysAgo of 3 or less as the primary. It may still be an alternate. A verse last shown 4 to 14 days ago may be the primary when it is the best fit for this minute.
+
 Return JSON only, with this shape:
 {"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
 

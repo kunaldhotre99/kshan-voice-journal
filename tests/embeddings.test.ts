@@ -103,11 +103,13 @@ function chatResponse(verseId: string, alternateIds: string[]) {
   });
 }
 
-function request(text: string, recentVerseIds: string[] = []) {
+function request(text: string, recent: Array<string | { verseId: string; daysAgo: number }> = []) {
+  const recentVerseIds = recent.filter((item): item is string => typeof item === "string");
+  const detailed = recent.filter((item): item is { verseId: string; daysAgo: number } => typeof item !== "string");
   return new Request("http://local/api/reflect", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, recentVerseIds }),
+    body: JSON.stringify({ text, recentVerseIds, recent: detailed }),
   });
 }
 
@@ -216,13 +218,14 @@ describe("openai neural neighbours", () => {
     expect(skipped.alternateIds).toHaveLength(2);
     expect(new Set(skipped.clusterIds).size).toBe(6);
     expect(skipped.alternateIds.every((id) => id !== skipped.verseId)).toBe(true);
-    for (const id of ["2.47", "2.48", "6.5"]) {
-      expect(skipped.clusterIds).not.toContain(id);
-      expect(skipped.alternateIds).not.toContain(id);
-      expect(skipped.verseId).not.toBe(id);
-    }
+    for (const id of ["2.47", "2.48", "6.5"]) expect(skipped.verseId).not.toBe(id);
     expect(skipped.clusterIds[0]).toBe(skipped.verseId);
     expect(new Set([skipped.verseId, ...skipped.alternateIds]).size).toBe(3);
+
+    const aged = await POST(request(JOURNAL, [{ verseId: "2.47", daysAgo: 12 }]));
+    expect(aged.status).toBe(200);
+    const returned = (await aged.json()) as { verseId: string };
+    expect(returned.verseId).toBe("2.47");
   });
 
   it("deduplicates an in-flight corpus embed", async () => {
