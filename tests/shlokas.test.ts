@@ -20,7 +20,7 @@ describe("the 700-verse library", () => {
     const blob = SHLOKAS.map((verse) => verse.devanagari).join("\n");
     const hash = createHash("sha256").update(blob).digest("hex");
     expect(hash).toMatch(/^[a-f0-9]{64}$/);
-    expect(hash).toBe("a104d2d732a73352ab2fe38aeb9db4e344f09b87a747b3338a8b470ed83bfdc5");
+    expect(hash).toBe("13a029f4b1824da40a5b9e979718e6f22f0910c8cb686dba22a8ff98cae797b5");
   });
 
   it("keeps every record complete, and separates guidance from narrative", () => {
@@ -55,6 +55,18 @@ describe("the 700-verse library", () => {
     expect(SHLOKAS.length - guidance).toBeGreaterThan(100);
   });
 
+  it("uses plain ASCII transliteration and no long dashes in verse text", () => {
+    for (const verse of SHLOKAS) {
+      expect(verse.transliteration).toMatch(/^[\x20-\x7e\n]+$/);
+      expect(verse.reading).toMatch(/^[\x20-\x7e\n]+$/);
+      for (const field of [verse.translation, verse.takeaway, verse.bridge, verse.practice]) {
+        expect(field).not.toMatch(/[\u2013\u2014]/);
+      }
+    }
+    expect(getShloka("8.8")?.transliteration).not.toContain("orsa");
+    expect(getShloka("11.34")?.transliteration).toContain("ma vyathishtha");
+  });
+
   it("anchors famous verses to the standard reading", () => {
     const gita = (id: string) => {
       const verse = getShloka(id);
@@ -62,13 +74,13 @@ describe("the 700-verse library", () => {
       return verse!;
     };
     expect(gita("2.47").devanagari.replace(/\s/g, "")).toContain("कर्मण्येवाधिकारस्ते");
-    expect(gita("2.47").reading).toContain("karmaṇy-evādhikāras te");
+    expect(gita("2.47").reading).toContain("karmany-evadhikaras te");
     expect(gita("2.47").kind).toBe("guidance");
     expect(gita("6.26").devanagari).toContain("निश्चरति");
     expect(gita("6.26").devanagari).not.toContain("निश्चलति");
-    expect(gita("6.26").reading).toContain("niścarati");
+    expect(gita("6.26").reading).toContain("nishcharati");
     expect(gita("18.66").devanagari).toContain("मोक्षयिष्यामि");
-    expect(gita("18.66").reading).toContain("mā śucaḥ");
+    expect(gita("18.66").reading).toContain("ma shuchah");
     expect(gita("13.1").devanagari).toContain("इदं शरीरं");
     expect(gita("13.34").devanagari).toContain("क्षेत्रक्षेत्रज्ञयोरेवमन्तरं");
     expect(getShloka("13.35")).toBeUndefined();

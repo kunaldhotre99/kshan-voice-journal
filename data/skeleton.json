@@ -194,7 +194,7 @@
     "verse": 22,
     "speaker": "Arjuna",
     "devanagari": "यावदेतान्निरीक्षेऽहं योद्धुकामानवस्थितान् ।\nकैर्मया सह योद्धव्यमस्मिन् रणसमुद्यमे ॥",
-    "transliteration": "yāvadetānnirikṣe'haṃ yoddhukāmānavasthitān ।\nkairmayā saha yoddhavyamasmin raṇasamudyame ॥",
+    "transliteration": "yāvadetānnirīkṣe'haṃ yoddhukāmānavasthitān ।\nkairmayā saha yoddhavyamasmin raṇasamudyame ॥",
     "sourceVerse": 22
   },
   {
@@ -230,7 +230,7 @@
     "verse": 26,
     "speaker": "Sanjaya",
     "devanagari": "तत्रापश्यत्स्थितान्पार्थः पितॄनथ पितामहान् ।\nआचार्यान्मातुलान्भ्रातॄन्पुत्रान्पौत्रान्सखींस्तथा ॥",
-    "transliteration": "tatrāpaśyatsthitānpārthaḥ pitṝnatha pitāmahān ।\nācāryānmātulānbhrātṛnputrānpautrānsakhīṃstathā ॥",
+    "transliteration": "tatrāpaśyatsthitānpārthaḥ pitṝnatha pitāmahān ।\nācāryānmātulānbhrātṝnputrānpautrānsakhīṃstathā ॥",
     "sourceVerse": 26
   },
   {
@@ -473,7 +473,7 @@
     "verse": 6,
     "speaker": "Arjuna",
     "devanagari": "न चैतद्विद्मः कतरन्नो गरीयो\nयद्वा जयेम यदि वा नो जयेयुः ।\nयानेव हत्वा न जिजीविषामस्तेऽवस्थिताः प्रमुखे धार्तराष्ट्राः ॥",
-    "transliteration": "na caitadvidmaḥ kataranno garīyo yadvā jayema yadi vā no jayeyuḥ ।\nyāneva hatvā na jijīviṣāmaḥ te'vasthitāḥ pramukhe dhārtarāṣṭrāḥ ॥",
+    "transliteration": "na caitadvidmaḥ kataranno garīyo yadvā jayema yadi vā no jayeyuḥ ।\nyāneva hatvā na jijīviṣāmaste'vasthitāḥ pramukhe dhārtarāṣṭrāḥ ॥",
     "sourceVerse": 6
   },
   {
@@ -1094,7 +1094,7 @@
     "verse": 3,
     "speaker": "Krishna",
     "devanagari": "लोकेऽस्मिन् द्विविधा निष्ठा पुरा प्रोक्ता मयानघ ।\nज्ञानयोगेन साङ्ख्यानां कर्मयोगेन योगिनाम् ॥",
-    "transliteration": "loke'smina dvividhā niṣṭhā purā proktā mayānagha ।\njñānayogena sāṅkhyānāṃ karmayogena yoginām ॥",
+    "transliteration": "loke'smin dvividhā niṣṭhā purā proktā mayānagha ।\njñānayogena sāṅkhyānāṃ karmayogena yoginām ॥",
     "sourceVerse": 3
   },
   {
@@ -1904,7 +1904,7 @@
     "verse": 8,
     "speaker": "Krishna",
     "devanagari": "नैव किञ्चित्करोमीति युक्तो मन्येत तत्त्ववित् ।\nपश्यञ्शृण्वन्स्पृशञ्जिघ्रन्नश्नन्गच्छन्स्वपञ्श्वसन् ॥",
-    "transliteration": "naiva kiñcitkaromīti yukto manyeta tattvavit ।\npaśyañśruṇvanspṛśañjighrannaśnangacchansvapañśvasan ॥",
+    "transliteration": "naiva kiñcitkaromīti yukto manyeta tattvavit ।\npaśyañśṛṇvanspṛśañjighrannaśnangacchansvapañśvasan ॥",
     "sourceVerse": 8
   },
   {
@@ -2858,7 +2858,7 @@
     "verse": 8,
     "speaker": "Krishna",
     "devanagari": "अभ्यासयोगयुक्तेन चेतसा नान्यगामिना ।\nपरमं पुरुषं दिव्यं याति पार्थानुचिन्तयन् ॥",
-    "transliteration": "orsaṃśayama abhyāsayogayuktena cetasā nānyagāminā ।\nparamaṃ puruṣaṃ divyaṃ yāti pārthānucintayan ॥",
+    "transliteration": "abhyāsayogayuktena cetasā nānyagāminā ।\nparamaṃ puruṣaṃ divyaṃ yāti pārthānucintayan ॥",
     "sourceVerse": 8
   },
   {
@@ -2867,7 +2867,7 @@
     "verse": 9,
     "speaker": "Krishna",
     "devanagari": "कविं पुराणमनुशासितारमणोरणीयंसमनुस्मरेद्यः ।\nसर्वस्य धातारमचिन्त्यरूपमादित्यवर्णं तमसः परस्तात् ॥",
-    "transliteration": "kaviṃ purāṇamanuśāsitāraṃ aṇoraṇīyaṃsamanusmaredyaḥ ।\nsarvasya dhātāramacintyarūpaṃ ādityavarṇaṃ tamasaḥ parastāt ॥",
+    "transliteration": "kaviṃ purāṇamanuśāsitāramaṇoraṇīyaṃsamanusmaredyaḥ ।\nsarvasya dhātāramacintyarūpamādityavarṇaṃ tamasaḥ parastāt ॥",
     "sourceVerse": 9
   },
   {
@@ -2893,8 +2893,8 @@
     "chapter": 8,
     "verse": 12,
     "speaker": "Krishna",
-    "devanagari": "सर्वद्वाराणि संयम्य मनो हृदि निरुध्य च ।\nमूध्न्यार्धायात्मनः प्राणमास्थितो योगधारणाम् ॥",
-    "transliteration": "sarvadvārāṇi saṃyamya mano hṛdi nirudhya ca ।\nmūdhnyā^^rdhāyātmanaḥ prāṇamāsthito yogadhāraṇām ॥",
+    "devanagari": "सर्वद्वाराणि संयम्य मनो हृदि निरुध्य च ।\nमूर्ध्न्याधायात्मनः प्राणमास्थितो योगधारणाम् ॥",
+    "transliteration": "sarvadvārāṇi saṃyamya mano hṛdi nirudhya ca ।\nmūrdhnyādhāyātmanaḥ prāṇamāsthito yogadhāraṇām ॥",
     "sourceVerse": 12
   },
   {
@@ -3218,7 +3218,7 @@
     "verse": 20,
     "speaker": "Krishna",
     "devanagari": "त्रैविद्या मां सोमपाः पूतपापा\nयज्ञैरिष्ट्वा स्वर्गतिं प्रार्थयन्ते ।\nते पुण्यमासाद्य सुरेन्द्रलोकमश्नन्ति दिव्यान्दिवि देवभोगान् ॥",
-    "transliteration": "traividyā māṃ somapāḥ pūtapāpā yajñairiṣṭvā svargatiṃ prārthayante ।\nte puṇyamāsādya surendralokaṃ aśnanti divyāndivi devabhogān ॥",
+    "transliteration": "traividyā māṃ somapāḥ pūtapāpā yajñairiṣṭvā svargatiṃ prārthayante ।\nte puṇyamāsādya surendralokamaśnanti divyāndivi devabhogān ॥",
     "sourceVerse": 20
   },
   {
@@ -3857,7 +3857,7 @@
     "verse": 15,
     "speaker": "Arjuna",
     "devanagari": "पश्यामि देवांस्तव देव देहे\nसर्वांस्तथा भूतविशेषसङ्घान् ।\nब्रह्माणमीशं कमलासनस्थमृषींश्च सर्वानुरगांश्च दिव्यान् ॥",
-    "transliteration": "paśyāmi devāṃstava deva dehe sarvāṃstathā bhūtaviśeṣasaṅghān ।\nbrahmāṇamīśaṃ kamalāsanasthaṃ ṛṣīṃśca sarvānuragāṃśca divyān ॥",
+    "transliteration": "paśyāmi devāṃstava deva dehe sarvāṃstathā bhūtaviśeṣasaṅghān ।\nbrahmāṇamīśaṃ kamalāsanasthamṛṣīṃśca sarvānuragāṃśca divyān ॥",
     "sourceVerse": 15
   },
   {
@@ -3983,7 +3983,7 @@
     "verse": 29,
     "speaker": "Arjuna",
     "devanagari": "यथा प्रदीप्तं ज्वलनं पतङ्गा\nविशन्ति नाशाय समृद्धवेगाः ।\nतथैव नाशाय विशन्ति लोकास्तवापि वक्त्राणि समृद्धवेगाः ॥",
-    "transliteration": "yathā pradīptaṃ jvalanaṃ pataṅgā viśanti nāśāya samṛddhavegāḥ ।\ntathaiva nāśāya viśanti lokāsa- tavāpi vaktrāṇi samṛddhavegāḥ ॥",
+    "transliteration": "yathā pradīptaṃ jvalanaṃ pataṅgā viśanti nāśāya samṛddhavegāḥ ।\ntathaiva nāśāya viśanti lokāstavāpi vaktrāṇi samṛddhavegāḥ ॥",
     "sourceVerse": 29
   },
   {
@@ -3992,7 +3992,7 @@
     "verse": 30,
     "speaker": "Arjuna",
     "devanagari": "लेलिह्यसे ग्रसमानः समन्ताल्लोकान्समग्रान्वदनैर्ज्वलद्भिः ।\nतेजोभिरापूर्य जगत्समग्रं\nभासस्तवोग्राः प्रतपन्ति विष्णो ॥",
-    "transliteration": "lelihyase grasamānaḥ samantāl- lokānsamagrānvadanairjvaladbhiḥ ।\ntejobhirāpūrya jagatsamagraṃ bhāsastavogrāḥ pratapanti viṣṇo ॥",
+    "transliteration": "lelihyase grasamānaḥ samantāllokānsamagrānvadanairjvaladbhiḥ ।\ntejobhirāpūrya jagatsamagraṃ bhāsastavogrāḥ pratapanti viṣṇo ॥",
     "sourceVerse": 30
   },
   {
@@ -4028,7 +4028,7 @@
     "verse": 34,
     "speaker": "Krishna",
     "devanagari": "द्रोणं च भीष्मं च जयद्रथं च\nकर्णं तथान्यानपि योधवीरान् ।\nमया हतांस्त्वं जहि मा व्यथिष्ठा\nयुध्यस्व जेतासि रणे सपत्नान् ॥",
-    "transliteration": "droṇaṃ ca bhīṣmaṃ ca jayadrathaṃ ca karṇaṃ tathānyānapi yodhavīrān ।\nmayā hatāṃstvaṃ jahi mavyathiṣṭhā yudhyasva jetāsi raṇe sapatnān ॥",
+    "transliteration": "droṇaṃ ca bhīṣmaṃ ca jayadrathaṃ ca karṇaṃ tathānyānapi yodhavīrān ।\nmayā hatāṃstvaṃ jahi mā vyathiṣṭhā yudhyasva jetāsi raṇe sapatnān ॥",
     "sourceVerse": 34
   },
   {
@@ -4064,7 +4064,7 @@
     "verse": 38,
     "speaker": "Arjuna",
     "devanagari": "त्वमादिदेवः पुरुषः पुराणस्त्वमस्य विश्वस्य परं निधानम् ।\nवेत्तासि वेद्यं च परं च धाम\nत्वया ततं विश्वमनन्तरूप ॥",
-    "transliteration": "tvamādidevaḥ puruṣaḥ purāṇasa- tvamasya viśvasya paraṃ nidhānam ।\nvettāsi vedyaṃ ca paraṃ ca dhāma tvayā tataṃ viśvamanantarūpa ॥",
+    "transliteration": "tvamādidevaḥ puruṣaḥ purāṇastvamasya viśvasya paraṃ nidhānam ।\nvettāsi vedyaṃ ca paraṃ ca dhāma tvayā tataṃ viśvamanantarūpa ॥",
     "sourceVerse": 38
   },
   {
@@ -4154,7 +4154,7 @@
     "verse": 48,
     "speaker": "Krishna",
     "devanagari": "न वेदयज्ञाध्ययनैर्न दानैर्न च क्रियाभिर्न तपोभिरुग्रैः ।\nएवंरूपः शक्य अहं नृलोके\nद्रष्टुं त्वदन्येन कुरुप्रवीर ॥",
-    "transliteration": "na vedayajñādhyayanairna dānaira- na ca kriyābhirna tapobhirugraiḥ ।\nevaṃrūpaḥ śakya ahaṃ nṛloke draṣṭuṃ tvadanyena kurupravīra ॥",
+    "transliteration": "na vedayajñādhyayanairna dānairna ca kriyābhirna tapobhirugraiḥ ।\nevaṃrūpaḥ śakya ahaṃ nṛloke draṣṭuṃ tvadanyena kurupravīra ॥",
     "sourceVerse": 48
   },
   {
@@ -4568,7 +4568,7 @@
     "verse": 19,
     "speaker": "Krishna",
     "devanagari": "प्रकृतिं पुरुषं चैव विद्ध्यनादी उभावपि ।\nविकारांश्च गुणांश्चैव विद्धि प्रकृतिसम्भवान् ॥",
-    "transliteration": "prakṛtiṃ puruṣaṃ caiva viddhyanādi ubhāvapi ।\nvikārāṃśca guṇāṃścaiva viddhi prakṛtisambhavān ॥",
+    "transliteration": "prakṛtiṃ puruṣaṃ caiva viddhyanādī ubhāvapi ।\nvikārāṃśca guṇāṃścaiva viddhi prakṛtisambhavān ॥",
     "sourceVerse": 20
   },
   {
@@ -4991,7 +4991,7 @@
     "verse": 5,
     "speaker": "Krishna",
     "devanagari": "निर्मानमोहा जितसङ्गदोषा\nअध्यात्मनित्या विनिवृत्तकामाः ।\nद्वन्द्वैर्विमुक्ताः सुखदुःखसंज्ञैर्गच्छन्त्यमूढाः पदमव्ययं तत् ॥",
-    "transliteration": "nirmānamohā jitasaṅgadoṣā adhyātmanityā vinivṛttakāmāḥ ।\ndvandvairvimuktāḥ sukhaduḥkhasaṃjñaira- gacchantyamūḍhāḥ padamavyayaṃ tat ॥",
+    "transliteration": "nirmānamohā jitasaṅgadoṣā adhyātmanityā vinivṛttakāmāḥ ।\ndvandvairvimuktāḥ sukhaduḥkhasaṃjñairgacchantyamūḍhāḥ padamavyayaṃ tat ॥",
     "sourceVerse": 5
   },
   {
@@ -5018,7 +5018,7 @@
     "verse": 8,
     "speaker": "Krishna",
     "devanagari": "शरीरं यदवाप्नोति यच्चाप्युत्क्रामतीश्वरः ।\nगृहीत्वैतानि संयाति वायुर्गन्धानिवाशयात् ॥",
-    "transliteration": "śarīraṃ yadavāpnoti yaccāpyutkrāmatīśvaraḥ ।\ngṛhitvaitāni saṃyāti vāyurgandhānivāśayāt ॥",
+    "transliteration": "śarīraṃ yadavāpnoti yaccāpyutkrāmatīśvaraḥ ।\ngṛhītvaitāni saṃyāti vāyurgandhānivāśayāt ॥",
     "sourceVerse": 8
   },
   {
@@ -5594,7 +5594,7 @@
     "verse": 28,
     "speaker": "Krishna",
     "devanagari": "अश्रद्धया हुतं दत्तं तपस्तप्तं कृतं च यत् ।\nअसदित्युच्यते पार्थ न च तत्प्रेत्य नो इह ॥",
-    "transliteration": "aśraddhayā hutaṃ dattaṃ tapastaptaṃ kṛtaṃ ca yat ।\nasadityucyate pārtha na ca tatprepya no iha ॥",
+    "transliteration": "aśraddhayā hutaṃ dattaṃ tapastaptaṃ kṛtaṃ ca yat ।\nasadityucyate pārtha na ca tatpretya no iha ॥",
     "sourceVerse": 28
   },
   {
