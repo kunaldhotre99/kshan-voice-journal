@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   accountFromAuthUser,
+  authPickupPlan,
   firstNameFrom,
   friendlyAuthMessage,
+  friendlyGoogleMessage,
+  GOOGLE_CONTINUE_LABEL,
+  GOOGLE_CONTINUE_PENDING,
+  googleOAuthRequest,
+  interpretGoogleOAuth,
   interpretSignIn,
   interpretSignUp,
+  nameFromEmailPrefix,
+  readAuthCallback,
+  settleAuthCallback,
+  stripAuthCallback,
   validateAccountForm,
+  type AuthRedirectClient,
+  type AuthUserShape,
 } from "@/lib/account";
 import { identifyPayload, nextAnalyticsIdentity } from "@/lib/analytics";
 import { adoptCloud, applyLoadedJournal, canonicalEntry, entryFromRow, entryToRow, journalAfterSignOut, reconcileEntries, syncPlan } from "@/lib/journalSync";
@@ -143,6 +155,186 @@ describe("account sign-in", () => {
       email: "Saanika@Example.com",
       password: "correct-horse",
     })).toEqual({ ok: true, name: "Saanika Shah", email: "saanika@example.com", password: "correct-horse" });
+  });
+});
+
+function redirectClient(options: {
+  session?: AuthUserShape | null;
+  exchanged?: AuthUserShape | null;
+  implicit?: AuthUserShape | null;
+  failure?: string;
+  onExchange?: () => void;
+  onSetSession?: () => void;
+}): AuthRedirectClient {
+  const sessionOf = (user?: AuthUserShape | null) => ({ data: { session: user ? { user } : null }, error: null });
+  return {
+    auth: {
+      getSession: async () => sessionOf(options.session),
+      exchangeCodeForSession: async () => {
+        options.onExchange?.();
+        if (!options.exchanged) return { data: { session: null }, error: { message: options.failure ?? "bad code" } };
+        return sessionOf(options.exchanged);
+      },
+      setSession: async () => {
+        options.onSetSession?.();
+        if (!options.implicit) return { data: { session: null }, error: { message: options.failure ?? "bad token" } };
+        return sessionOf(options.implicit);
+      },
+    },
+  };
+}
+
+describe("google sign-in", () => {
+  it("starts Google OAuth back at this site, and explains a failure without a long dash", () => {
+    expect(googleOAuthRequest("https://kshan.example")).toEqual({
+      provider: "google",
+      options: { redirectTo: "https://kshan.example" },
+    });
+    expect(interpretGoogleOAuth({
+      error: null,
+      url: "https://example.supabase.co/auth/v1/authorize?provider=google",
+    })).toEqual({ status: "redirect" });
+    const missing = interpretGoogleOAuth({ error: null, url: null });
+    const disabled = interpretGoogleOAuth({ error: { message: "Provider (google) is not enabled" }, url: null });
+    const cancelled = interpretGoogleOAuth({ error: { message: "access_denied" }, url: null });
+    expect(missing).toEqual({ status: "error", message: "Google sign-in did not start. Try again in a moment." });
+    expect(disabled).toEqual({ status: "error", message: "Google sign-in is not turned on for this Kshan project yet." });
+    expect(cancelled).toEqual({ status: "error", message: "Google sign-in was cancelled. You can try again, or use your email." });
+    for (const copy of [
+      GOOGLE_CONTINUE_LABEL,
+      GOOGLE_CONTINUE_PENDING,
+      missing.status === "error" ? missing.message : "",
+      disabled.status === "error" ? disabled.message : "",
+      cancelled.status === "error" ? cancelled.message : "",
+      friendlyGoogleMessage(""),
+    ]) {
+      expect(copy).not.toMatch(DASH);
+    }
+  });
+
+  it("reads the Google name from full_name or name, then the email prefix, for the greeting and PostHog", () => {
+    expect(nameFromEmailPrefix("Ada.Lovelace+journal@Gmail.com")).toBe("Ada Lovelace");
+    expect(accountFromAuthUser({
+      id: USER,
+      email: "ada@gmail.com",
+      user_metadata: { full_name: "Ada Lovelace", name: "Someone Else" },
+    })).toMatchObject({ fullName: "Ada Lovelace", firstName: "Ada", email: "ada@gmail.com" });
+
+    const fromName = accountFromAuthUser({
+      id: USER,
+      email: "grace@gmail.com",
+      user_metadata: { full_name: "  ", name: "Grace Hopper" },
+    });
+    expect(fromName).toMatchObject({ fullName: "Grace Hopper", firstName: "Grace" });
+
+    const fromEmail = accountFromAuthUser({
+      id: USER,
+      email: "ada.lovelace@gmail.com",
+      user_metadata: { full_name: "", name: "ada.lovelace@gmail.com" },
+    });
+    expect(fromEmail).toMatchObject({
+      fullName: "Ada Lovelace",
+      firstName: "Ada",
+      email: "ada.lovelace@gmail.com",
+    });
+    expect(identifyPayload({
+      id: fromEmail?.id,
+      name: fromEmail?.fullName,
+      email: fromEmail?.email,
+    })).toEqual({
+      distinctId: USER,
+      properties: { name: "Ada Lovelace", email: "ada.lovelace@gmail.com" },
+    });
+    expect(identifyPayload({
+      id: fromName?.id,
+      name: fromName?.fullName,
+      email: fromName?.email,
+    })?.properties).toEqual({ name: "Grace Hopper", email: "grace@gmail.com" });
+  });
+
+  it("uses a stored session, exchanges a PKCE code, or applies an implicit hash", async () => {
+    const googleUser = {
+      id: USER,
+      email: "ada@gmail.com",
+      user_metadata: { full_name: "Ada Lovelace" },
+    };
+    expect(readAuthCallback("https://kshan.example/?code=abc-123")).toEqual({ kind: "code", code: "abc-123" });
+    expect(readAuthCallback("https://kshan.example/#access_token=tok&refresh_token=ref&token_type=bearer")).toEqual({
+      kind: "implicit",
+      accessToken: "tok",
+      refreshToken: "ref",
+    });
+    const denied = readAuthCallback("https://kshan.example/?error=access_denied&error_description=User%20denied");
+    expect(denied.kind).toBe("error");
+    if (denied.kind === "error") expect(denied.message).not.toMatch(DASH);
+    expect(readAuthCallback("https://kshan.example/")).toEqual({ kind: "none" });
+    expect(stripAuthCallback("https://kshan.example/?code=abc-123&keep=1")).toBe("/?keep=1");
+    expect(stripAuthCallback("https://kshan.example/#access_token=tok&refresh_token=ref")).toBe("/");
+
+    expect(authPickupPlan({ kind: "code", code: "abc" }, true)).toBe("use-session");
+    expect(authPickupPlan({ kind: "code", code: "abc" }, false)).toBe("exchange-code");
+    expect(authPickupPlan({ kind: "implicit", accessToken: "tok", refreshToken: "ref" }, false)).toBe("set-implicit");
+    expect(authPickupPlan({ kind: "error", message: "nope" }, false)).toBe("show-error");
+
+    let exchanged = 0;
+    const already = await settleAuthCallback(
+      redirectClient({ session: googleUser, onExchange: () => { exchanged += 1; } }),
+      "https://kshan.example/?code=abc-123",
+    );
+    expect(exchanged).toBe(0);
+    expect(already).toMatchObject({
+      status: "signed-in",
+      href: "/",
+      account: { firstName: "Ada", fullName: "Ada Lovelace" },
+    });
+
+    const fromCode = await settleAuthCallback(
+      redirectClient({ exchanged: { id: USER, email: "ada.lovelace@gmail.com", user_metadata: {} } }),
+      "https://kshan.example/?code=abc-123",
+    );
+    expect(fromCode).toMatchObject({
+      status: "signed-in",
+      href: "/",
+      account: { firstName: "Ada", fullName: "Ada Lovelace", email: "ada.lovelace@gmail.com" },
+    });
+
+    let setHash = 0;
+    const fromHash = await settleAuthCallback(
+      redirectClient({
+        implicit: { id: USER, email: "grace@gmail.com", user_metadata: { name: "Grace Hopper" } },
+        onSetSession: () => { setHash += 1; },
+      }),
+      "https://kshan.example/#access_token=tok&refresh_token=ref",
+    );
+    expect(setHash).toBe(1);
+    expect(fromHash).toMatchObject({
+      status: "signed-in",
+      href: "/",
+      account: { firstName: "Grace", fullName: "Grace Hopper" },
+    });
+
+    const storedHash = await settleAuthCallback(
+      redirectClient({
+        session: googleUser,
+        onSetSession: () => { setHash += 1; },
+      }),
+      "https://kshan.example/#access_token=tok&refresh_token=ref",
+    );
+    expect(setHash).toBe(1);
+    expect(storedHash.status).toBe("signed-in");
+
+    const failed = await settleAuthCallback(redirectClient({ failure: "access_denied" }), "https://kshan.example/?code=nope");
+    expect(failed).toMatchObject({
+      status: "error",
+      href: "/",
+      message: "Google sign-in was cancelled. You can try again, or use your email.",
+    });
+    const callbackError = await settleAuthCallback(
+      redirectClient({ session: googleUser }),
+      "https://kshan.example/?error=server_error&error_description=unavailable",
+    );
+    expect(callbackError.status).toBe("error");
+    if (callbackError.status === "error") expect(callbackError.message).not.toMatch(DASH);
   });
 });
 

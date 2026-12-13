@@ -25,20 +25,198 @@ export function firstNameFrom(fullName: string): string {
   return name.split(" ")[0] ?? "";
 }
 
+/** A metadata string that can greet someone. An email address is not a name. */
+function metadataName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const name = value.trim().replace(/\s+/g, " ");
+  if (!name || name.includes("@")) return "";
+  return name;
+}
+
+/**
+ * Display name taken from the email prefix when Google sends no profile name.
+ * Dots and underscores become spaces, and a plus-tag is left off.
+ */
+export function nameFromEmailPrefix(email: string): string {
+  const local = email.trim().toLowerCase().split("@")[0] ?? "";
+  const bare = (local.split("+")[0] ?? "").replace(/[._]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!bare) return "";
+  return bare
+    .split(" ")
+    .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : ""))
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function accountFromAuthUser(user: AuthUserShape | null | undefined): AccountProfile | null {
   const id = user?.id?.trim() ?? "";
   if (!id) return null;
   const meta = user?.user_metadata;
-  const fromFull = typeof meta?.full_name === "string" ? meta.full_name : "";
-  const fromName = typeof meta?.name === "string" ? meta.name : "";
-  const fullName = (fromFull || fromName).trim().replace(/\s+/g, " ");
+  const fromFull = metadataName(meta?.full_name);
+  const fromName = metadataName(meta?.name);
   const email = user?.email?.trim().toLowerCase() ?? "";
+  const fullName = fromFull || fromName || nameFromEmailPrefix(email);
   return {
     id,
     email,
     fullName,
     firstName: firstNameFrom(fullName),
   };
+}
+
+export const GOOGLE_CONTINUE_LABEL = "Continue with Google";
+export const GOOGLE_CONTINUE_PENDING = "Continuing with Google";
+
+export function googleOAuthRequest(origin: string): {
+  provider: "google";
+  options: { redirectTo: string };
+} {
+  return { provider: "google", options: { redirectTo: origin } };
+}
+
+export function friendlyGoogleMessage(raw: string): string {
+  const message = raw.toLowerCase();
+  if (
+    message.includes("cancel")
+    || message.includes("access_denied")
+    || message.includes("access denied")
+    || message.includes("user denied")
+  ) {
+    return "Google sign-in was cancelled. You can try again, or use your email.";
+  }
+  if (message.includes("not enabled") || message.includes("unsupported provider")) {
+    return "Google sign-in is not turned on for this Kshan project yet.";
+  }
+  return "We could not sign you in with Google just now. Try again in a moment.";
+}
+
+export function interpretGoogleOAuth(input: {
+  error: { message?: string } | null;
+  url?: string | null;
+}): { status: "redirect" } | { status: "error"; message: string } {
+  if (input.error) return { status: "error", message: friendlyGoogleMessage(input.error.message ?? "") };
+  if (!input.url?.trim()) {
+    return { status: "error", message: "Google sign-in did not start. Try again in a moment." };
+  }
+  return { status: "redirect" };
+}
+
+export type AuthCallback =
+  | { kind: "none" }
+  | { kind: "code"; code: string }
+  | { kind: "implicit"; accessToken: string; refreshToken: string }
+  | { kind: "error"; message: string };
+
+function callbackParams(href: string): { search: URLSearchParams; hash: URLSearchParams } | null {
+  try {
+    const url = new URL(href);
+    const hash = url.hash.startsWith("#") ? url.hash.slice(1) : url.hash;
+    return { search: url.searchParams, hash: new URLSearchParams(hash) };
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a Google return: PKCE `code`, an implicit hash, or an error. */
+export function readAuthCallback(href: string): AuthCallback {
+  const parts = callbackParams(href);
+  if (!parts) return { kind: "none" };
+  const error = parts.search.get("error_description")
+    || parts.hash.get("error_description")
+    || parts.search.get("error")
+    || parts.hash.get("error")
+    || "";
+  if (error.trim()) return { kind: "error", message: friendlyGoogleMessage(error) };
+  const code = parts.search.get("code")?.trim() ?? "";
+  if (code) return { kind: "code", code };
+  const accessToken = parts.hash.get("access_token")?.trim() ?? "";
+  const refreshToken = parts.hash.get("refresh_token")?.trim() ?? "";
+  if (accessToken && refreshToken) return { kind: "implicit", accessToken, refreshToken };
+  return { kind: "none" };
+}
+
+const AUTH_QUERY_KEYS = ["code", "error", "error_code", "error_description", "sb_flow_id"];
+const AUTH_HASH_KEYS = [
+  "access_token",
+  "refresh_token",
+  "expires_in",
+  "expires_at",
+  "token_type",
+  "type",
+  "provider_token",
+  "provider_refresh_token",
+  "error",
+  "error_code",
+  "error_description",
+];
+
+/** Path to show after the auth params are gone, so a refresh does not reuse a code. */
+export function stripAuthCallback(href: string): string {
+  const url = new URL(href);
+  for (const key of AUTH_QUERY_KEYS) url.searchParams.delete(key);
+  const hash = new URLSearchParams(url.hash.startsWith("#") ? url.hash.slice(1) : "");
+  if (AUTH_HASH_KEYS.some((key) => hash.has(key))) url.hash = "";
+  const search = url.searchParams.toString();
+  return `${url.pathname}${search ? `?${search}` : ""}${url.hash}`;
+}
+
+export type AuthPickupPlan = "use-session" | "exchange-code" | "set-implicit" | "show-error" | "show-auth";
+
+/** What to do after Google returns, once we know whether a session is already stored. */
+export function authPickupPlan(callback: AuthCallback, hasSession: boolean): AuthPickupPlan {
+  if (callback.kind === "error") return "show-error";
+  if (hasSession) return "use-session";
+  if (callback.kind === "code") return "exchange-code";
+  if (callback.kind === "implicit") return "set-implicit";
+  return "show-auth";
+}
+
+type RedirectSession = { user: AuthUserShape | null } | null;
+
+export type AuthRedirectClient = {
+  auth: {
+    getSession(): Promise<{ data: { session: RedirectSession }; error: { message?: string } | null }>;
+    exchangeCodeForSession(code: string): Promise<{ data: { session: RedirectSession }; error: { message?: string } | null }>;
+    setSession(tokens: { access_token: string; refresh_token: string }): Promise<{ data: { session: RedirectSession }; error: { message?: string } | null }>;
+  };
+};
+
+export type AuthRedirectResult =
+  | { status: "signed-in"; account: AccountProfile; href: string }
+  | { status: "error"; message: string; href: string }
+  | { status: "signed-out"; href: string };
+
+/**
+ * Picks up the session after Google returns.
+ * `detectSessionInUrl` may already have stored an implicit hash.
+ * A leftover PKCE `code` is exchanged here, and a leftover hash is applied with `setSession`.
+ */
+export async function settleAuthCallback(client: AuthRedirectClient, href: string): Promise<AuthRedirectResult> {
+  const callback = readAuthCallback(href);
+  const nextHref = stripAuthCallback(href);
+  if (callback.kind === "error") return { status: "error", message: callback.message, href: nextHref };
+  const existing = await client.auth.getSession();
+  const existingAccount = accountFromAuthUser(existing.data.session?.user);
+  const plan = authPickupPlan(callback, Boolean(existingAccount));
+  if (plan === "use-session" && existingAccount) {
+    return { status: "signed-in", account: existingAccount, href: nextHref };
+  }
+  if (plan === "exchange-code" && callback.kind === "code") {
+    const exchanged = await client.auth.exchangeCodeForSession(callback.code);
+    const account = accountFromAuthUser(exchanged.data.session?.user);
+    if (account) return { status: "signed-in", account, href: nextHref };
+    return { status: "error", message: friendlyGoogleMessage(exchanged.error?.message ?? ""), href: nextHref };
+  }
+  if (plan === "set-implicit" && callback.kind === "implicit") {
+    const set = await client.auth.setSession({
+      access_token: callback.accessToken,
+      refresh_token: callback.refreshToken,
+    });
+    const account = accountFromAuthUser(set.data.session?.user);
+    if (account) return { status: "signed-in", account, href: nextHref };
+    return { status: "error", message: friendlyGoogleMessage(set.error?.message ?? ""), href: nextHref };
+  }
+  return { status: "signed-out", href: nextHref };
 }
 
 export function validateAccountForm(input: {

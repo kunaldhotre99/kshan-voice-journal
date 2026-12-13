@@ -44,6 +44,8 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
+        // Implicit hash sessions are read on load. A PKCE ?code= return is
+        // exchanged in settleAuthCallback when this has not already saved it.
         detectSessionInUrl: true,
       },
       db: {
