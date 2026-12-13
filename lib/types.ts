@@ -1,0 +1,139 @@
+export const THEMES = [
+  "work",
+  "attachment",
+  "anxiety",
+  "anger",
+  "self-doubt",
+  "relationships",
+  "grief",
+  "gratitude",
+  "discipline",
+  "fear",
+  "decisions",
+  "peace",
+  "overwhelm",
+  "equanimity",
+  "hope",
+  "ego",
+  "change",
+] as const;
+
+export type Theme = (typeof THEMES)[number];
+
+export const THEME_LABEL: Record<Theme, string> = {
+  work: "work",
+  attachment: "results and credit",
+  anxiety: "a racing mind",
+  anger: "anger",
+  "self-doubt": "self-doubt",
+  relationships: "relationships",
+  grief: "grief",
+  gratitude: "gratitude",
+  discipline: "practice",
+  fear: "fear",
+  decisions: "a hard choice",
+  peace: "peace",
+  overwhelm: "too much at once",
+  equanimity: "evenness",
+  hope: "hope",
+  ego: "the need to control",
+  change: "change",
+};
+
+export const MOODS = [
+  "Calm",
+  "Stressed",
+  "Anxious",
+  "Grateful",
+  "Frustrated",
+  "Hopeful",
+  "Overwhelmed",
+  "Energised",
+  "Sad",
+  "Peaceful",
+] as const;
+
+export type Mood = (typeof MOODS)[number];
+
+export const MOOD_COLOR: Record<Mood, string> = {
+  Calm: "#6E947C",
+  Stressed: "#C4623A",
+  Anxious: "#A15D78",
+  Grateful: "#C4922F",
+  Frustrated: "#A33B32",
+  Hopeful: "#D4844A",
+  Overwhelmed: "#6E5A8C",
+  Energised: "#E07A2F",
+  Sad: "#5E7594",
+  Peaceful: "#7E8F62",
+};
+
+/** Higher on the chart is lighter. */
+export const MOOD_LIFT: Record<Mood, number> = {
+  Overwhelmed: 0,
+  Frustrated: 1,
+  Anxious: 2,
+  Sad: 3,
+  Stressed: 4,
+  Energised: 5,
+  Hopeful: 6,
+  Grateful: 7,
+  Calm: 8,
+  Peaceful: 9,
+};
+
+export const MOOD_VALENCE: Record<Mood, number> = {
+  Peaceful: 2,
+  Calm: 2,
+  Grateful: 2,
+  Hopeful: 1,
+  Energised: 1,
+  Stressed: -1,
+  Sad: -1,
+  Anxious: -2,
+  Frustrated: -2,
+  Overwhelmed: -2,
+};
+
+export type EntrySource = "voice" | "text" | "sample";
+export type ReflectionSource = "local" | "model";
+
+export type Entry = {
+  id: string;
+  createdAt: string;
+  text: string;
+  source: EntrySource;
+  durationSec?: number;
+  mood: Mood;
+  moodSource: "auto" | "user";
+  verseId: string;
+  explanation: string;
+  takeaway: string;
+  themes: Theme[];
+  reflectionSource: ReflectionSource;
+};
+
+export type Speaker = "Krishna" | "Sanjaya" | "Arjuna" | "Dhritarashtra";
+
+export type VerseKind = "guidance" | "narrative";
+
+export type Shloka = {
+  id: string;
+  chapter: number;
+  verse: number;
+  speaker: Speaker;
+  /** Guidance verses can be matched to a minute. Narrative verses stay in the reader. */
+  kind: VerseKind;
+  devanagari: string;
+  /** Continuous IAST from the source corpus, lightly punctuated. */
+  transliteration: string;
+  /** Word-divided reading for display. */
+  reading: string;
+  translation: string;
+  themes: Theme[];
+  keywords: { term: string; weight: number }[];
+  bridge: string;
+  practice: string;
+  takeaway: string;
+  topicFallback: string;
+};
