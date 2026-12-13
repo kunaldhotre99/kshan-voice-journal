@@ -113,13 +113,17 @@ export type Entry = {
   reflectionSource: ReflectionSource;
 };
 
-export type Speaker = "Krishna" | "Sanjaya";
+export type Speaker = "Krishna" | "Sanjaya" | "Arjuna" | "Dhritarashtra";
+
+export type VerseKind = "guidance" | "narrative";
 
 export type Shloka = {
   id: string;
   chapter: number;
   verse: number;
   speaker: Speaker;
+  /** Guidance verses can be matched to a minute. Narrative verses stay in the reader. */
+  kind: VerseKind;
   devanagari: string;
   /** Continuous IAST from the source corpus, lightly punctuated. */
   transliteration: string;

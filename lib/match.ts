@@ -1,5 +1,5 @@
 import { normalize } from "./normalize";
-import { FALLBACK_VERSE_ID, getShloka, SHLOKAS } from "./shlokas";
+import { FALLBACK_VERSE_ID, getShloka, GUIDANCE } from "./shlokas";
 import type { Shloka, Theme } from "./types";
 
 const THEME_RULES: Array<{ theme: Theme; weight: number; pattern: RegExp }> = [
@@ -47,7 +47,7 @@ export function matchVerse(text: string): MatchResult {
     if (rule.pattern.test(norm)) themes[rule.theme] = Math.max(themes[rule.theme] ?? 0, rule.weight);
   }
 
-  const scored = SHLOKAS.map((verse) => {
+  const scored = GUIDANCE.map((verse) => {
     let score = 0;
     const hits: string[] = [];
     for (const theme of verse.themes) score += themes[theme] ?? 0;

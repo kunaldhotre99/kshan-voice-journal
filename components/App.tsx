@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { buildSampleHistory, createEntry, sortEntries } from "@/lib/entries";
 import { clearStoredEntries, loadEntries, saveEntries } from "@/lib/storage";
 import type { Entry, EntrySource, Mood } from "@/lib/types";
+import { BrowseScreen } from "./BrowseScreen";
 import { Mark } from "./Mark";
 import { ProScreen } from "./ProScreen";
 import { ReflectScreen } from "./ReflectScreen";
@@ -105,6 +106,7 @@ export function App() {
           <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} onLoadSample={onLoadSample} />
         )}
         {view === "trends" && <TrendsScreen entries={entries} now={now} onLoadSample={onLoadSample} onClear={onClear} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />}
+        {view === "gita" && <BrowseScreen />}
         {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} />}
         {view === "pro" && <ProScreen onContinue={() => setView("today")} />}
       </main>

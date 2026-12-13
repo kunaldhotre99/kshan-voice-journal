@@ -1,0 +1,151 @@
+import { useEffect, useState } from "react";
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { buildSampleHistory } from "../lib/entries";
+import { acceptModelReflection } from "../lib/guard";
+import { citation, getShloka } from "../lib/shlokas";
+import type { Entry, Mood } from "../lib/types";
+import { BrowseScreen } from "./src/screens/BrowseScreen";
+import { ProScreen } from "./src/screens/ProScreen";
+import { ReflectScreen } from "./src/screens/ReflectScreen";
+import { TodayScreen } from "./src/screens/TodayScreen";
+import { TrendsScreen } from "./src/screens/TrendsScreen";
+import { WidgetScreen } from "./src/screens/WidgetScreen";
+import { loadEntries, saveEntries } from "./src/storage";
+import { colors } from "./src/theme";
+import { loadWidget, publishWidget, type WidgetToday } from "./src/widget";
+
+type Tab = "today" | "trends" | "gita" | "widget" | "pro";
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>("today");
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [widget, setWidget] = useState<WidgetToday | null>(null);
+  const [now] = useState(() => new Date());
+
+  useEffect(() => {
+    void loadEntries().then(setEntries);
+    void loadWidget().then(setWidget);
+  }, []);
+
+  function commit(next: Entry[]) {
+    const sorted = [...next].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    setEntries(sorted);
+    void saveEntries(sorted);
+  }
+
+  async function openEntry(entry: Entry) {
+    let saved = entry;
+    const url = process.env.EXPO_PUBLIC_REFLECT_URL;
+    const verse = getShloka(entry.verseId);
+    if (url && verse) {
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: entry.text, verseId: entry.verseId }),
+        });
+        if (response.ok) {
+          const data = (await response.json()) as { explanation?: string; takeaway?: string };
+          if (typeof data.explanation === "string" && typeof data.takeaway === "string") {
+            const verdict = acceptModelReflection({
+              explanation: data.explanation,
+              takeaway: data.takeaway,
+              verseId: verse.id,
+              devanagari: verse.devanagari,
+              userText: entry.text,
+            });
+            if (verdict.ok) {
+              saved = { ...entry, explanation: data.explanation.trim(), takeaway: data.takeaway.trim(), reflectionSource: "model" };
+            }
+          }
+        }
+      } catch {
+        saved = entry;
+      }
+    }
+    if (verse) {
+      const today: WidgetToday = {
+        verseId: verse.id,
+        citation: citation(verse),
+        devanagari: verse.devanagari,
+        takeaway: saved.takeaway.replaceAll("{topic}", verse.topicFallback),
+      };
+      setWidget(today);
+      void publishWidget(today);
+    }
+    commit([saved, ...entries.filter((item) => item.id !== saved.id)]);
+    setActiveId(saved.id);
+    setTab("today");
+  }
+
+  const active = entries.find((entry) => entry.id === activeId) ?? null;
+  const showReflect = tab === "today" && active;
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {showReflect && active ? (
+          <ReflectScreen
+            entry={active}
+            onBack={() => setActiveId(null)}
+            onMood={(mood: Mood) => commit(entries.map((entry) => (entry.id === active.id ? { ...entry, mood, moodSource: "user" } : entry)))}
+          />
+        ) : null}
+        {tab === "today" && !showReflect ? <TodayScreen now={now} onSave={openEntry} /> : null}
+        {tab === "trends" ? (
+          <TrendsScreen
+            entries={entries}
+            now={now}
+            onLoadSample={() => {
+              const real = entries.filter((entry) => !entry.id.startsWith("sample-"));
+              commit([...buildSampleHistory(new Date()), ...real]);
+            }}
+            onClear={() => {
+              commit([]);
+              setActiveId(null);
+            }}
+            onOpen={(id) => {
+              setActiveId(id);
+              setTab("today");
+            }}
+          />
+        ) : null}
+        {tab === "gita" ? <BrowseScreen /> : null}
+        {tab === "widget" ? <WidgetScreen entry={entries[0] ?? null} preview={widget} now={now} /> : null}
+        {tab === "pro" ? <ProScreen /> : null}
+      </ScrollView>
+      <View style={styles.tabs}>
+        {([
+          ["today", "Today"],
+          ["trends", "Trends"],
+          ["gita", "Gita"],
+          ["widget", "Widget"],
+          ["pro", "Pro"],
+        ] as const).map(([id, label]) => (
+          <Pressable key={id} style={styles.tab} onPress={() => setTab(id)}>
+            <Text style={[styles.tabLabel, tab === id && styles.tabOn]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  scroll: { paddingHorizontal: 20, paddingBottom: 120 },
+  tabs: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    backgroundColor: "rgba(244,239,230,0.96)",
+    paddingBottom: 10,
+    paddingTop: 8,
+  },
+  tab: { flex: 1, alignItems: "center" },
+  tabLabel: { color: colors.muted, fontSize: 12 },
+  tabOn: { color: colors.saffronDeep },
+});

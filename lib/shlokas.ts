@@ -1,5 +1,6 @@
-import corpus from "@/data/corpus.json";
-import type { Shloka, Speaker } from "./types";
+import corpus from "../data/corpus.json";
+import { THEME_LABEL } from "./types";
+import type { Shloka, Speaker, Theme, VerseKind } from "./types";
 import { VERSE_COPY } from "./verseMeta";
 
 type RawVerse = {
@@ -7,17 +8,23 @@ type RawVerse = {
   chapter: number;
   verse: number;
   speaker: Speaker;
+  kind: VerseKind;
   devanagari: string;
   transliteration: string;
+  translation: string;
+  takeaway: string;
+  themes: Theme[];
 };
 
 const file = corpus as {
   source: string;
   sourceUrl: string;
-  verses: Record<string, RawVerse>;
+  canon: number[];
+  verses: RawVerse[];
 };
 
 export const CORPUS_NOTE = file.source;
+export const CANON_COUNTS = file.canon;
 
 function parseKeywords(raw: string[]): Shloka["keywords"] {
   return raw.map((row) => {
@@ -27,26 +34,33 @@ function parseKeywords(raw: string[]): Shloka["keywords"] {
   });
 }
 
-const copyIds = Object.keys(VERSE_COPY);
-const corpusIds = Object.keys(file.verses);
-for (const id of corpusIds) {
-  if (!VERSE_COPY[id]) throw new Error(`Missing verse copy for ${id}`);
-}
-for (const id of copyIds) {
-  if (!file.verses[id]) throw new Error(`Verse copy has no corpus text for ${id}`);
+function plainVerse(raw: RawVerse): Shloka {
+  const topicFallback = THEME_LABEL[raw.themes[0]] ?? "this";
+  return {
+    id: raw.id,
+    chapter: raw.chapter,
+    verse: raw.verse,
+    speaker: raw.speaker,
+    kind: raw.kind,
+    devanagari: raw.devanagari,
+    transliteration: raw.transliteration,
+    reading: raw.transliteration,
+    translation: raw.translation,
+    themes: raw.themes,
+    keywords: [],
+    bridge: `Bhagavad Gita ${raw.id} is the line for this minute. ${raw.translation}`,
+    practice: `Hold {topic} beside that, and keep the one step it makes possible today.`,
+    takeaway: raw.takeaway,
+    topicFallback,
+  };
 }
 
-export const SHLOKAS: Shloka[] = corpusIds
-  .map((id) => {
-    const raw = file.verses[id];
-    const copy = VERSE_COPY[id];
+export const SHLOKAS: Shloka[] = file.verses
+  .map((raw) => {
+    const copy = VERSE_COPY[raw.id];
+    if (!copy) return plainVerse(raw);
     return {
-      id: raw.id,
-      chapter: raw.chapter,
-      verse: raw.verse,
-      speaker: raw.speaker,
-      devanagari: raw.devanagari,
-      transliteration: raw.transliteration,
+      ...plainVerse(raw),
       reading: copy.reading,
       translation: copy.translation,
       themes: copy.themes,
@@ -65,9 +79,15 @@ export function getShloka(id: string): Shloka | undefined {
   return byId.get(id);
 }
 
+export const GUIDANCE = SHLOKAS.filter((verse) => verse.kind === "guidance");
+
 /** Used when a minute has no usable theme signal. 2.14 is about feelings that come and go. */
 export const FALLBACK_VERSE_ID = "2.14";
 
 export function citation(verse: Pick<Shloka, "chapter" | "verse">): string {
   return `Bhagavad Gita ${verse.chapter}.${verse.verse}`;
+}
+
+export function versesInChapter(chapter: number): Shloka[] {
+  return SHLOKAS.filter((verse) => verse.chapter === chapter);
 }
