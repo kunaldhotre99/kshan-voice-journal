@@ -79,6 +79,39 @@ textarea { resize: none; }
   text-transform: uppercase;
   font-size: 0.72rem;
 }
+.widget-head {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.widget-head .eyebrow { margin-top: 0; }
+.soon-pill {
+  margin: 0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--saffron) 34%, transparent);
+  background: color-mix(in srgb, var(--saffron) 13%, #fffaf4);
+  color: var(--saffron-deep);
+  font-size: 0.82rem;
+  font-weight: 560;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.soon-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--saffron);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--saffron) 20%, transparent);
+  display: block;
+}
+.lede.widget-note { max-width: none; }
 .display {
   font-family: var(--font-fraunces), Palatino, Georgia, serif;
   font-weight: 520;
