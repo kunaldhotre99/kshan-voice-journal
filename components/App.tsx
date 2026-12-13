@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { accountFromAuthUser, type AccountProfile } from "@/lib/account";
+import { accountFromAuthUser, readAuthCallback, settleAuthCallback, type AccountProfile } from "@/lib/account";
 import { chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
 import {
   deleteAllCloudEntries,
@@ -49,6 +49,7 @@ export function App() {
   const [now, setNow] = useState(() => new Date());
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const entriesRef = useRef(entries);
   const accountRef = useRef(account);
@@ -124,8 +125,10 @@ export function App() {
     }
     clientRef.current = supabase;
     setClient(supabase);
+    const callback = readAuthCallback(window.location.href);
+    let settling = callback.kind !== "none";
     const slowBoot = window.setTimeout(() => {
-      if (cancelled || loadingFor.current || loadedFor.current) return;
+      if (cancelled || settling || loadingFor.current || loadedFor.current) return;
       setPhase((current) => (current === "boot" ? "auth" : current));
     }, 8000);
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -140,6 +143,7 @@ export function App() {
           return;
         }
         if (!next) {
+          if (settling) return;
           if (event === "SIGNED_OUT") {
             const id = accountRef.current?.id;
             if (id) clearAccountCache(id);
@@ -158,6 +162,27 @@ export function App() {
         if (event === "INITIAL_SESSION" || event === "SIGNED_IN") void enterAccount(next, supabase);
       }, 0);
     });
+    if (settling) {
+      void settleAuthCallback(supabase, window.location.href)
+        .then((result) => {
+          if (cancelled) return;
+          settling = false;
+          const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+          if (result.href !== current) window.history.replaceState(window.history.state, "", result.href);
+          if (result.status === "signed-in") {
+            void enterAccount(result.account, supabase);
+            return;
+          }
+          if (result.status === "error") setAuthError(result.message);
+          setPhase("auth");
+        })
+        .catch(() => {
+          if (cancelled) return;
+          settling = false;
+          setAuthError("We could not sign you in with Google just now. Try again in a moment.");
+          setPhase("auth");
+        });
+    }
     return () => {
       cancelled = true;
       window.clearTimeout(slowBoot);
@@ -310,7 +335,11 @@ export function App() {
     return (
       <div className="app">
         <main className="main auth-main">
-          <AuthScreen client={client} onSignedIn={(next) => void enterAccount(next, client)} />
+          <AuthScreen
+            client={client}
+            initialError={authError}
+            onSignedIn={(next) => void enterAccount(next, client)}
+          />
         </main>
       </div>
     );

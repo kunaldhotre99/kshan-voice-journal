@@ -63,13 +63,14 @@ Each phone keeps an anonymous id in `localStorage` until someone signs in. PostH
 
 ## Accounts
 
-Friends sign in with a name and email when Supabase is configured. Their minutes, verse, reflection, mood, and 7-day and 30-day trends then follow them across browsers and devices. With the variables unset, entries stay in `localStorage`, so local development, tests, and CI keep working.
+Friends sign in with Google, or with a name and email, when Supabase is configured. Their minutes, verse, reflection, mood, and 7-day and 30-day trends then follow them across browsers and devices. With the variables unset, entries stay in `localStorage`, so local development, tests, and CI keep working.
 
 1. Create a project at https://supabase.com.
 2. Open the SQL Editor, paste the whole of `supabase/schema.sql`, and run it.
 3. In Authentication, set the Site URL to your Vercel address so a confirmation link can return to Kshan.
 4. For an instant friends beta, you can turn off email confirmation: Authentication, then Providers, then Email, then disable Confirm email. Leave it on if you want each person to open a link before the first sign-in. Kshan explains either path.
-5. On Vercel, add these variables and redeploy:
+5. For **Continue with Google**, open Authentication, then Providers, then Google, and enable it. Add the web client id and secret from Google Cloud. Allow the site origin in the redirect URLs, the same Site URL from step 3. Kshan sends Google back to that origin. Either a hash session or a `?code=` return opens Today, and the greeting uses the Google name.
+6. On Vercel, add these variables and redeploy:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co

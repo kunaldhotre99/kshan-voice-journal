@@ -267,6 +267,32 @@ textarea { resize: none; }
 .btn.wide { width: 100%; margin-top: 18px; }
 .btn.primary.pro-cta { background: var(--saffron-deep); }
 .btn:disabled { opacity: 0.45; }
+.btn.google {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.btn.google svg { display: block; flex: none; }
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; margin-bottom: 0.5rem; }
 .history-actions { margin-top: 22px; }
 .back {
@@ -708,6 +734,7 @@ textarea { resize: none; }
 .auth-main { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .auth-form { margin-top: 4px; }
 .auth-switch { margin-top: 18px; }
+.auth-switch button:disabled { opacity: 0.45; }
 .field { display: grid; gap: 6px; margin-top: 14px; }
 .field span {
   font-size: 0.72rem;
