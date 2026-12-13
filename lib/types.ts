@@ -98,6 +98,19 @@ export const MOOD_VALENCE: Record<Mood, number> = {
 export type EntrySource = "voice" | "text" | "sample";
 export type ReflectionSource = "local" | "model";
 
+export type AlternateVerse = {
+  verseId: string;
+  explanation: string;
+  takeaway: string;
+  themes: Theme[];
+};
+
+export type WidgetClusterItem = {
+  verseId: string;
+  meaning: string;
+  takeaway: string;
+};
+
 export type Entry = {
   id: string;
   createdAt: string;
@@ -111,6 +124,10 @@ export type Entry = {
   takeaway: string;
   themes: Theme[];
   reflectionSource: ReflectionSource;
+  /** Two fresh neighbours the reader can swap into the hero card. */
+  alternates?: AlternateVerse[];
+  /** Five or six relatable shlokas, led by the verse on the card. */
+  widgetCluster?: WidgetClusterItem[];
 };
 
 export type Speaker = "Krishna" | "Sanjaya" | "Arjuna" | "Dhritarashtra";

@@ -17,6 +17,8 @@ class KshanWidgetModule : Module() {
         .getSharedPreferences("kshan_widget", Context.MODE_PRIVATE)
         .edit()
         .putString("today", json)
+        .putInt("offset", 0)
+        .putLong("publishedAt", System.currentTimeMillis())
         .apply()
 
       val component = ComponentName(context.packageName, "com.kshan.journal.KshanWidgetProvider")

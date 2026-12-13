@@ -47,6 +47,7 @@ export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: f
   if (explanation.length < 60 || explanation.length > 1200) return { ok: false, reason: "explanation_length" };
   if (takeaway.length < 12 || takeaway.length > 160) return { ok: false, reason: "takeaway_length" };
   if (/[\r\n]/.test(takeaway)) return { ok: false, reason: "takeaway_newline" };
+  if (isVerbatimDump(explanation, input.userText)) return { ok: false, reason: "verbatim" };
 
   const allowed = new Set([input.verseId, ...(input.userText.match(/\b\d{1,2}\.\d{1,3}\b/g) ?? [])]);
   const cited = `${explanation}\n${takeaway}`.match(/\b\d{1,2}\.\d{1,3}\b/g) ?? [];
@@ -58,6 +59,20 @@ export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: f
 
   if (!mentionsUser(explanation, input.userText)) return { ok: false, reason: "not_personal" };
   return { ok: true };
+}
+
+export function isVerbatimDump(explanation: string, userText: string): boolean {
+  if (/this minute was specific/i.test(explanation)) return true;
+  if (/you said,\s*[“"']/i.test(explanation)) return true;
+  if (/what you set down was this/i.test(explanation)) return true;
+  const hay = normalize(explanation);
+  const needle = normalize(userText);
+  const span = 40;
+  if (needle.length < span) return false;
+  for (let i = 0; i + span <= needle.length; i += 1) {
+    if (hay.includes(needle.slice(i, i + span))) return true;
+  }
+  return false;
 }
 
 function mentionsUser(explanation: string, userText: string): boolean {

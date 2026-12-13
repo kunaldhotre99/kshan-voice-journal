@@ -5,5 +5,5 @@
   android:minHeight="80dp"
   android:previewLayout="@layout/kshan_widget"
   android:resizeMode="horizontal|vertical"
-  android:updatePeriodMillis="1800000"
+  android:updatePeriodMillis="10800000"
   android:widgetCategory="home_screen" />

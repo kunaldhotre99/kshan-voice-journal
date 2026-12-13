@@ -1,11 +1,20 @@
 import WidgetKit
 import SwiftUI
 
+struct ClusterLine: Codable {
+  var verseId: String
+  var citation: String
+  var devanagari: String
+  var takeaway: String
+  var meaning: String?
+}
+
 struct TodayLine: Codable {
   var verseId: String
   var citation: String
   var devanagari: String
   var takeaway: String
+  var cluster: [ClusterLine]?
 }
 
 struct KshanEntry: TimelineEntry {
@@ -15,27 +24,48 @@ struct KshanEntry: TimelineEntry {
   let devanagari: String
 }
 
+/// One neighbour every three and a half hours, inside the 3–4 hour window.
+private let rotation: TimeInterval = 3.5 * 60 * 60
+
 struct Provider: TimelineProvider {
   func placeholder(in context: Context) -> KshanEntry {
     KshanEntry(date: Date(), citation: "Bhagavad Gita 2.47", takeaway: "Do the work that is yours.", devanagari: "")
   }
 
   func getSnapshot(in context: Context, completion: @escaping (KshanEntry) -> Void) {
-    completion(load())
+    completion(load().first ?? placeholder(in: context))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<KshanEntry>) -> Void) {
-    completion(Timeline(entries: [load()], policy: .after(Date().addingTimeInterval(60 * 30))))
+    let lines = load()
+    let start = Date()
+    let entries = lines.enumerated().map { index, line in
+      KshanEntry(
+        date: start.addingTimeInterval(rotation * Double(index)),
+        citation: line.citation,
+        takeaway: line.takeaway,
+        devanagari: line.devanagari
+      )
+    }
+    let shown = entries.isEmpty ? [placeholder(in: context)] : entries
+    let refresh = (shown.last?.date ?? start).addingTimeInterval(rotation)
+    completion(Timeline(entries: shown, policy: .after(refresh)))
   }
 
-  private func load() -> KshanEntry {
+  private func load() -> [KshanEntry] {
     let defaults = UserDefaults(suiteName: "group.com.kshan.journal")
-    if let raw = defaults?.string(forKey: "today"),
-       let data = raw.data(using: .utf8),
-       let line = try? JSONDecoder().decode(TodayLine.self, from: data) {
-      return KshanEntry(date: Date(), citation: line.citation, takeaway: line.takeaway, devanagari: line.devanagari)
+    guard let raw = defaults?.string(forKey: "today"),
+          let data = raw.data(using: .utf8),
+          let line = try? JSONDecoder().decode(TodayLine.self, from: data) else {
+      return []
     }
-    return placeholder(in: .init())
+    let cluster = line.cluster ?? []
+    if cluster.isEmpty {
+      return [KshanEntry(date: Date(), citation: line.citation, takeaway: line.takeaway, devanagari: line.devanagari)]
+    }
+    return cluster.map { item in
+      KshanEntry(date: Date(), citation: item.citation, takeaway: item.takeaway, devanagari: item.devanagari)
+    }
   }
 }
 
@@ -68,7 +98,7 @@ struct KshanWidget: Widget {
       KshanWidgetEntryView(entry: entry)
     }
     .configurationDisplayName("Today’s line")
-    .description("The verse and the one line to carry from this minute.")
+    .description("A small set of relatable verses from this minute, rotating through the day.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }

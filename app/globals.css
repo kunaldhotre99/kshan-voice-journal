@@ -355,6 +355,31 @@ textarea { resize: none; }
   letter-spacing: 0.01em;
 }
 .translation { margin: 14px 0 0; line-height: 1.5; font-size: 1.02rem; }
+.more-verses { margin-top: 12px; }
+.alt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.alt-chip {
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  color: var(--ink);
+}
+.alt-chip strong { display: block; font-size: 0.95rem; font-weight: 560; }
+.alt-chip span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.78rem; }
+.cycle {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  color: var(--saffron-deep);
+  font-size: 0.78rem;
+}
 .carry {
   margin: 14px 0 0;
   padding: 16px 16px 16px 18px;

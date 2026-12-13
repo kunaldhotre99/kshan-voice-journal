@@ -1,7 +1,9 @@
 import { normalize } from "./normalize";
-import type { Shloka, Theme } from "./types";
+import type { ReflectionSource, Shloka, Theme } from "./types";
 
 const TOPIC_CUES: Array<{ label: string; pattern: RegExp }> = [
+  { label: "the driving test", pattern: /vicroads|drive test|driving test|learner driver|driving licen/ },
+  { label: "the exam", pattern: /\bexam\b|\binterview\b|need to pass|\btest\b/ },
   { label: "the review", pattern: /the review|\breview\b/ },
   { label: "your manager", pattern: /\bmanager\b|\bboss\b/ },
   { label: "the deadline", pattern: /deadline/ },
@@ -28,24 +30,78 @@ export function pickTopic(text: string): string | null {
   return null;
 }
 
-export function excerptOf(text: string): string {
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (!clean) return "a quiet, unfinished minute";
-  if (clean.length <= 220) return clean;
-  const cut = clean.slice(0, 217);
-  const space = cut.lastIndexOf(" ");
-  const trimmed = (space > 120 ? cut.slice(0, space) : cut).trim();
-  return `${trimmed}…`;
-}
-
 function fill(template: string, topic: string): string {
   return template.replaceAll("{topic}", topic);
 }
 
-function openerIndex(text: string): number {
-  let hash = 0;
-  for (let i = 0; i < text.length; i += 1) hash = (hash + text.charCodeAt(i) * (i + 1)) % 997;
-  return hash % 3;
+/**
+ * A short situational sentence in our own words.
+ * It names what the minute is about and does not paste the raw entry.
+ */
+export function describeSituation(text: string): string {
+  const norm = normalize(text);
+
+  if (/vicroads|drive test|driving test|learner driver|driving licen/.test(norm)) {
+    return "A driving test is close, and the licence is tied to a move and to work that depends on passing. The pressure is real. The result is being asked to carry more than the drive in front of you.";
+  }
+  if (/\bexam\b|\binterview\b|need to pass/.test(norm)) {
+    return "An exam is close, and passing has started to feel like the only door. What you can actually do is smaller, and more yours, than the outcome you are holding.";
+  }
+  if (/\bmanager\b/.test(norm) && /review/.test(norm)) {
+    const opening = /\bstayed\b/.test(norm)
+      ? "You stayed with the work ahead of the review"
+      : "The review is still ahead of you";
+    return `${opening}, and your manager is still in the picture. Whether it was good enough has started to feel larger than the work itself.`;
+  }
+  if (/mind racing|\b3am\b|3 am|woke up at/.test(norm)) {
+    if (/racing/.test(norm)) {
+      return "Your mind is racing, and it is hard to tell which unfinished thing is actually urgent.";
+    }
+    return "You are awake when you meant to be asleep, and it is hard to tell which unfinished thing is actually urgent.";
+  }
+  if (/\bsnapped\b/.test(norm)) {
+    return "The two of you snapped over something small, and it is still between you. You miss the ease that used to be ordinary.";
+  }
+  if (/\bwalk\b/.test(norm) && /evening|grateful/.test(norm)) {
+    return "The evening was quiet and good, and the walk did not need to solve anything. Gratitude is already enough for this minute.";
+  }
+  if (/funeral|passed away|miss dad|\bgrief\b/.test(norm)) {
+    return "Someone you love is missing from the ordinary parts of the day, and the missing keeps arriving in the middle of small things.";
+  }
+  if (/furious|message i regret|so angry|lost my temper/.test(norm)) {
+    return "The heat rose, and something was said or sent that you already wish you could take back. Judgment left for a moment.";
+  }
+  if (/fraud|impostor|imposter|not cut out/.test(norm)) {
+    return "People around you look sure, and a voice in you is calling you a fraud. That voice is not the whole of the work.";
+  }
+  if (/diagnosis|\bafraid\b|\bscared\b|\bterrified\b/.test(norm)) {
+    return "Fear is here about what a hard unknown will do to ordinary days. The fear is information. It is not a command.";
+  }
+  if (/where to start|too much on the list|overwhelm|everything landed/.test(norm)) {
+    return "Too much landed at once, and the first step is hard to see. The pile is real. The next action is smaller than the pile.";
+  }
+  if (/habit|day three|discipline/.test(norm)) {
+    return "A habit broke again, and starting over feels thinner each time. Coming back is still the practice, including on the day it fails.";
+  }
+  if (/nothing is wrong|peaceful|at dusk|at peace/.test(norm)) {
+    return "Nothing is wrong in this minute. The quiet does not need to be improved.";
+  }
+  if (/invoice|\brent\b|\bmoney\b|\bbills\b/.test(norm)) {
+    return "Money is tight, and asking for what is owed feels heavier than the sum. The worry is practical, and it is still only one part of the day.";
+  }
+  if (/comparing my path|friend's career/.test(norm)) {
+    return "Someone else's path looks cleaner from here, and your own looks unfinished beside it. Comparison is loud. It is not a map.";
+  }
+  if (/decision|\bchoose\b|\bchoice\b|waiting for certainty/.test(norm)) {
+    return "A choice has been turning over, and certainty is not arriving on its own. It can be made with the light you already have.";
+  }
+  if (/deadline/.test(norm)) {
+    return "A deadline moved, and the rush is still in the body. The work is real. The panic does not have to set the standard.";
+  }
+
+  const topic = pickTopic(text);
+  if (topic) return `What is asking for attention is ${topic}.`;
+  return "This minute is particular, even if it is small.";
 }
 
 export type Reflection = {
@@ -55,15 +111,23 @@ export type Reflection = {
   themes: Theme[];
 };
 
+function practiceLine(text: string, verse: Shloka, topic: string): string {
+  const norm = normalize(text);
+  if (verse.id === "2.47" && /vicroads|drive test|driving test|learner driver|driving licen/.test(norm)) {
+    return "The drive in front of you only has to be honest. It does not have to secure the licence, the move, or how the result comes back.";
+  }
+  if (verse.id === "2.47" && /\bexam\b|\binterview\b|need to pass/.test(norm)) {
+    return "The action in front of you only has to be honest. It does not have to secure the outcome, or how it will be received.";
+  }
+  if (verse.id === "6.5" && !/fraud|impostor|imposter|not cut out/.test(norm)) {
+    return `About ${topic}, do not side with the part of you that says you are not ready. Lift the next honest action, and leave the verdict outside this minute.`;
+  }
+  return fill(verse.practice, topic);
+}
+
 export function composeReflection(text: string, verse: Shloka): Reflection {
   const topic = pickTopic(text) ?? verse.topicFallback;
-  const excerpt = excerptOf(text);
-  const openers = [
-    `You said, “${excerpt}”`,
-    `This minute was specific: “${excerpt}”`,
-    `What you set down was this: “${excerpt}”`,
-  ];
-  const explanation = `${openers[openerIndex(text)]} ${fill(verse.bridge, topic)} ${fill(verse.practice, topic)}`
+  const explanation = `${describeSituation(text)} ${fill(verse.bridge, topic)} ${practiceLine(text, verse, topic)}`
     .replace(/\s+/g, " ")
     .trim();
   let takeaway = fill(verse.takeaway, topic).replace(/\s+/g, " ").trim();
@@ -72,4 +136,9 @@ export function composeReflection(text: string, verse: Shloka): Reflection {
   }
   if (takeaway.length > 140) takeaway = `${takeaway.slice(0, 139).trimEnd()}…`;
   return { explanation, takeaway, topic, themes: verse.themes };
+}
+
+export function reflectionSourceLine(source: ReflectionSource): string {
+  if (source === "model") return "Verified verse from the Gita library · reflection from live AI";
+  return "Verified verse from the Gita library · written on this phone";
 }

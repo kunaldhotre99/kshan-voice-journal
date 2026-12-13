@@ -16,9 +16,11 @@ const SAMPLES = [
 
 export function TodayScreen({
   now,
+  recentVerseIds = [],
   onSave,
 }: {
   now: Date;
+  recentVerseIds?: readonly string[];
   onSave: (entry: Entry) => void;
 }) {
   const [recording, setRecording] = useState(false);
@@ -66,7 +68,7 @@ export function TodayScreen({
     const text = transcript.current.trim();
     stopping.current = false;
     if (text) {
-      onSave(createLocalEntry({ text, source, durationSec: source === "voice" ? 60 - left : undefined }));
+      onSave(createLocalEntry({ text, source, durationSec: source === "voice" ? 60 - left : undefined, recentVerseIds }));
       transcript.current = "";
       setLive("");
       return;
@@ -109,7 +111,7 @@ export function TodayScreen({
   function saveDraft() {
     const text = draft.trim();
     if (!text) return;
-    onSave(createLocalEntry({ text, source: "text" }));
+    onSave(createLocalEntry({ text, source: "text", recentVerseIds }));
     setDraft("");
     setWriting(false);
   }
@@ -154,7 +156,7 @@ export function TodayScreen({
         <Pressable
           key={sample.id}
           style={styles.row}
-          onPress={() => onSave(createLocalEntry({ text: SAMPLE_MINUTES.find((item) => item.id === sample.id)!.text, source: "sample" }))}
+          onPress={() => onSave(createLocalEntry({ text: SAMPLE_MINUTES.find((item) => item.id === sample.id)!.text, source: "sample", recentVerseIds }))}
         >
           <Text style={styles.rowTitle}>{sample.title}</Text>
           <Text style={styles.rowKicker}>{sample.kicker}</Text>

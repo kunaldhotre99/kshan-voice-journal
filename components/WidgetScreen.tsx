@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { downloadShareCard } from "@/components/shareImage";
 import { formatLongDate } from "@/lib/format";
 import { getShloka } from "@/lib/shlokas";
@@ -19,10 +19,21 @@ export function WidgetScreen({
   onRecord: () => void;
 }) {
   const [platform, setPlatform] = useState<"ios" | "android">("ios");
+  const [cursor, setCursor] = useState(0);
   const latest = entries[0];
-  const verse = getShloka(latest?.verseId ?? "2.47");
-  const takeaway = latest?.takeaway ?? "One quiet minute is enough to begin.";
+  const cluster = latest?.widgetCluster?.length
+    ? latest.widgetCluster
+    : latest
+      ? [{ verseId: latest.verseId, meaning: "", takeaway: latest.takeaway }]
+      : [];
+  const shown = cluster.length > 0 ? cluster[cursor % cluster.length] : null;
+  const verse = getShloka(shown?.verseId ?? latest?.verseId ?? "2.47");
+  const takeaway = shown?.takeaway ?? latest?.takeaway ?? "One quiet minute is enough to begin.";
   const personal = Boolean(latest && verse);
+
+  useEffect(() => {
+    setCursor(0);
+  }, [latest?.id, latest?.verseId]);
 
   if (!verse) return null;
 
@@ -41,6 +52,16 @@ export function WidgetScreen({
   }
 
   const firstLine = verse.devanagari.split("\n")[0] ?? verse.devanagari;
+  const cycle = cluster.length > 1 ? (
+    <button
+      type="button"
+      className="cycle"
+      data-testid="next-relatable-verse"
+      onClick={() => setCursor((value) => value + 1)}
+    >
+      Next relatable verse ({(cursor % cluster.length) + 1}/{cluster.length})
+    </button>
+  ) : null;
 
   return (
     <section className="screen" data-screen="widget">
@@ -87,6 +108,7 @@ export function WidgetScreen({
                 </header>
                 <p className="deva clamp" lang="sa">{firstLine}</p>
                 <p className="take">{takeaway}</p>
+                {cycle}
               </article>
             </div>
           ) : (
@@ -100,6 +122,7 @@ export function WidgetScreen({
               </header>
               <p className="deva clamp" lang="sa">{firstLine}</p>
               <p className="take">{takeaway}</p>
+              {cycle}
             </article>
           )}
           <div className="dock" aria-hidden="true">

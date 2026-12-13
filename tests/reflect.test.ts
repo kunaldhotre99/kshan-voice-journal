@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { createLocalEntry } from "@/lib/entries";
-import { matchVerse } from "@/lib/match";
-import { composeReflection } from "@/lib/reflect";
+import { isVerbatimDump } from "@/lib/guard";
+import { matchVerse, selectCandidates } from "@/lib/match";
+import { composeReflection, reflectionSourceLine } from "@/lib/reflect";
 import { SAMPLE_MINUTES } from "@/lib/samples";
 import { sharePlainText } from "@/lib/share";
 import { getShloka } from "@/lib/shlokas";
 
+const DRIVING_TEST =
+  "I am a beginner learner driver and i have an exam tomorrow. The drive test in vicroads. I urgently need to get the driving licence as its a requirement for my rmo role when i move to tas in 3 weeks so need to pass...";
+
 describe("personal reflection", () => {
-  it("quotes the minute and stays with the matched verse", () => {
+  it("names the minute without pasting it, and stays with the matched verse", () => {
     for (const sample of SAMPLE_MINUTES) {
       const verse = matchVerse(sample.text).verse;
       const reflection = composeReflection(sample.text, verse);
@@ -15,10 +19,37 @@ describe("personal reflection", () => {
       expect(reflection.explanation.toLowerCase()).toContain((token ?? "minute").toLowerCase());
       expect(reflection.explanation).toContain(verse.id);
       expect(reflection.explanation).not.toMatch(/[\u0900-\u097F]/);
+      expect(reflection.explanation).not.toMatch(/This minute was specific/i);
+      expect(reflection.explanation).not.toContain(sample.text.slice(0, 48));
+      expect(isVerbatimDump(reflection.explanation, sample.text)).toBe(false);
+      expect(isVerbatimDump(reflection.takeaway, sample.text)).toBe(false);
       expect(reflection.takeaway).not.toMatch(/[\r\n]/);
       expect(reflection.takeaway.length).toBeLessThanOrEqual(140);
       expect(reflection.takeaway.length).toBeGreaterThan(12);
     }
+  });
+
+  it("writes Kunal's driving test without quoting the raw minute", () => {
+    const verse = matchVerse(DRIVING_TEST).verse;
+    const reflection = composeReflection(DRIVING_TEST, verse);
+    const entry = createLocalEntry({ text: DRIVING_TEST, source: "text", id: "driving-test" });
+    expect(verse.id).toBe("2.47");
+    expect(entry.verseId).toBe("2.47");
+    expect(entry.mood).toBe("Anxious");
+    expect(entry.reflectionSource).toBe("local");
+    expect(reflection.explanation).toContain("2.47");
+    expect(reflection.explanation.toLowerCase()).toMatch(/driving/);
+    expect(reflection.explanation.toLowerCase()).toMatch(/licen[cs]e/);
+    expect(reflection.explanation).not.toMatch(/This minute was specific/i);
+    expect(reflection.explanation.toLowerCase()).not.toContain("beginner learner driver and i have an exam tomorrow");
+    expect(reflection.takeaway.toLowerCase()).not.toContain("beginner learner");
+    expect(reflection.takeaway.toLowerCase()).toContain("driving test");
+    expect(isVerbatimDump(reflection.explanation, DRIVING_TEST)).toBe(false);
+    expect(selectCandidates(DRIVING_TEST).map((item) => item.id)).toEqual(
+      expect.arrayContaining(["2.47", "2.48", "6.5"]),
+    );
+    expect(reflectionSourceLine("local")).toMatch(/written on this phone/);
+    expect(reflectionSourceLine("model")).toMatch(/live AI/);
   });
 
   it("names the review in the work-day takeaway", () => {

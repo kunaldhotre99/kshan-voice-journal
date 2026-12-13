@@ -52,7 +52,12 @@ function withKshanWidgets(config) {
     if (!present) {
       app.receiver.push({
         $: { "android:name": PROVIDER, "android:exported": "true" },
-        "intent-filter": [{ action: [{ $: { "android:name": "android.appwidget.action.APPWIDGET_UPDATE" } }] }],
+        "intent-filter": [{
+          action: [
+            { $: { "android:name": "android.appwidget.action.APPWIDGET_UPDATE" } },
+            { $: { "android:name": "com.kshan.journal.NEXT_VERSE" } },
+          ],
+        }],
         "meta-data": [{ $: { "android:name": "android.appwidget.provider", "android:resource": "@xml/kshan_widget_info" } }],
       });
     }

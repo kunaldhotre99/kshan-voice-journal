@@ -2,9 +2,15 @@ import type { Mood } from "./types";
 import { MOODS } from "./types";
 import { normalize } from "./normalize";
 
+export function parseMood(value: unknown): Mood | null {
+  if (typeof value !== "string") return null;
+  const found = MOODS.find((mood) => mood.toLowerCase() === value.trim().toLowerCase());
+  return found ?? null;
+}
+
 const RULES: Array<{ mood: Mood; weight: number; pattern: RegExp }> = [
   { mood: "Overwhelmed", weight: 6, pattern: /overwhelm|everything landed|where to start|too much on the list/ },
-  { mood: "Anxious", weight: 6, pattern: /anxious|anxiety|what ifs|chest is tight|chest feels tight|mind racing|3am|3 am|afraid|scared|terrified/ },
+  { mood: "Anxious", weight: 6, pattern: /anxious|anxiety|what ifs|chest is tight|chest feels tight|mind racing|3am|3 am|afraid|scared|terrified|\bexam\b|\btest\b|drive test|driving test|\binterview\b|need to pass|\burgently\b|learner driver|performance anxiety/ },
   { mood: "Anxious", weight: 5, pattern: /fraud|impostor|imposter/ },
   { mood: "Frustrated", weight: 6, pattern: /frustrat|snapped|furious|so angry|\brage\b|temper/ },
   { mood: "Grateful", weight: 6, pattern: /grateful|gratitude|thankful/ },
