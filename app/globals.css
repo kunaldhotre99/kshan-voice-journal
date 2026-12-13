@@ -14,7 +14,11 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-html { height: 100%; background: #eadccb; }
+html {
+  height: 100%;
+  background: #eadccb;
+  scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+}
 body {
   min-height: 100%;
   color: var(--ink);
@@ -46,7 +50,7 @@ textarea { resize: none; }
   color: var(--saffron-deep);
 }
 .main {
-  padding: calc(18px + env(safe-area-inset-top)) 20px calc(108px + env(safe-area-inset-bottom));
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(9.5rem + env(safe-area-inset-bottom));
 }
 .screen { animation: rise 0.42s ease; }
 @keyframes rise {
@@ -265,7 +269,7 @@ textarea { resize: none; }
 .btn.wide { width: 100%; margin-top: 18px; }
 .btn.primary.pro-cta { background: var(--saffron-deep); }
 .btn:disabled { opacity: 0.45; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; margin-bottom: 0.5rem; }
 .history-actions { margin-top: 22px; }
 .text-btn {
   border: 0;

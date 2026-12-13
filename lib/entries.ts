@@ -3,7 +3,8 @@ import { detectMood, parseMood } from "./mood";
 import { matchNeighbourhood } from "./match";
 import { composeReflection } from "./reflect";
 import { getShloka } from "./shlokas";
-import { acceptModelReflection } from "./guard";
+import { acceptModelReflection, containsVerbatimPassage } from "./guard";
+import { normalize } from "./normalize";
 import { SAMPLE_HISTORY } from "./samples";
 import { entriesInRange } from "./trends";
 
@@ -15,10 +16,10 @@ function shortMeaning(translation: string): string {
   return `${(space > 80 ? cut.slice(0, space) : cut).trim()}…`;
 }
 
-function noteFor(text: string, verseId: string): AlternateVerse | null {
+function noteFor(text: string, verseId: string, slot = 0): AlternateVerse | null {
   const verse = getShloka(verseId);
   if (!verse || verse.kind !== "guidance") return null;
-  const reflection = composeReflection(text, verse);
+  const reflection = composeReflection(text, verse, slot);
   return {
     verseId: verse.id,
     explanation: reflection.explanation,
@@ -42,18 +43,18 @@ export function createLocalEntry(input: {
 }): Entry {
   const text = input.text.trim();
   const neighbourhood = matchNeighbourhood(text, { recentVerseIds: input.recentVerseIds });
-  const primary = noteFor(text, neighbourhood.primary.id);
+  const primary = noteFor(text, neighbourhood.primary.id, 0);
   if (!primary) throw new Error(`Missing guidance verse ${neighbourhood.primary.id}`);
   const alternates = neighbourhood.alternates
-    .map((verse) => noteFor(text, verse.id))
+    .map((verse, index) => noteFor(text, verse.id, index + 1))
     .filter((note): note is AlternateVerse => note !== null)
     .slice(0, 2);
-  const widgetCluster: WidgetClusterItem[] = neighbourhood.cluster.map((verse) => {
+  const widgetCluster: WidgetClusterItem[] = neighbourhood.cluster.map((verse, index) => {
     const note = verse.id === primary.verseId ? primary : alternates.find((item) => item.verseId === verse.id);
     return {
       verseId: verse.id,
       meaning: shortMeaning(verse.translation),
-      takeaway: note?.takeaway ?? composeReflection(text, verse).takeaway,
+      takeaway: note?.takeaway ?? composeReflection(text, verse, index).takeaway,
     };
   });
   return {
@@ -190,6 +191,7 @@ export function applyModelReflection(
     mood?: unknown;
     retrievalEngine?: unknown;
     clusterIds?: unknown;
+    alternates?: unknown;
   },
 ): Entry | null {
   const verseId = typeof data.verseId === "string" ? data.verseId.trim() : "";
@@ -214,6 +216,35 @@ export function applyModelReflection(
   const mood = parseMood(data.mood);
   const retrievalEngine: RetrievalEngine | undefined =
     data.retrievalEngine === "openai-embeddings" || data.retrievalEngine === "tfidf" ? data.retrievalEngine : undefined;
+  const written = readWrittenAlternates(data.alternates, local.text, verse.id);
+  if (written) {
+    const primary: AlternateVerse = { verseId: verse.id, explanation, takeaway, themes: verse.themes };
+    if (sameOpening([primary.explanation, written[0].explanation, written[1].explanation])) return null;
+    const clusterIds = guidanceIds(data.clusterIds, 6);
+    const ordered = [verse.id, written[0].verseId, written[1].verseId, ...clusterIds.filter((id) => id !== verse.id && id !== written[0].verseId && id !== written[1].verseId)].slice(0, 6);
+    const notes = [primary, ...written];
+    const widgetCluster: WidgetClusterItem[] = ordered.map((id, index) => {
+      const note = notes.find((item) => item.verseId === id);
+      const shloka = getShloka(id);
+      return {
+        verseId: id,
+        meaning: shortMeaning(shloka?.translation ?? ""),
+        takeaway: note?.takeaway ?? (shloka ? composeReflection(local.text, shloka, index).takeaway : takeaway),
+      };
+    });
+    return {
+      ...local,
+      verseId: verse.id,
+      explanation,
+      takeaway,
+      themes: verse.themes,
+      alternates: written,
+      widgetCluster,
+      reflectionSource: "model",
+      ...(mood ? { mood } : {}),
+      ...(retrievalEngine ? { retrievalEngine } : {}),
+    };
+  }
   const clusterIds = retrievalEngine === "openai-embeddings" ? guidanceIds(data.clusterIds, 6) : [];
   const base = clusterIds.length >= 3 ? entryFromCluster(local, clusterIds) : local;
   const focused = focusVerse(
@@ -224,6 +255,46 @@ export function applyModelReflection(
   );
   if (!focused) return null;
   return retrievalEngine ? { ...focused, retrievalEngine } : focused;
+}
+
+function sameOpening(notes: string[]): boolean {
+  const openings = notes.map((note) => normalize(note).slice(0, 48));
+  return new Set(openings).size !== notes.length;
+}
+
+function readWrittenAlternates(value: unknown, userText: string, primaryId: string): [AlternateVerse, AlternateVerse] | null {
+  if (!Array.isArray(value)) return null;
+  const notes: AlternateVerse[] = [];
+  const seen = new Set<string>([primaryId]);
+  for (const item of value) {
+    if (!item || typeof item !== "object") return null;
+    const record = item as Record<string, unknown>;
+    const verseId = typeof record.verseId === "string" ? record.verseId.trim() : "";
+    const explanation = (typeof record.explanation === "string"
+      ? record.explanation
+      : typeof record.reflection === "string"
+        ? record.reflection
+        : ""
+    ).trim();
+    const takeaway = typeof record.takeaway === "string" ? record.takeaway.trim() : "";
+    if (!verseId || !explanation || !takeaway || seen.has(verseId)) return null;
+    const verse = getShloka(verseId);
+    if (!verse || verse.kind !== "guidance") return null;
+    if (containsVerbatimPassage(explanation, verse.translation) || containsVerbatimPassage(takeaway, verse.translation)) return null;
+    const verdict = acceptModelReflection({
+      explanation,
+      takeaway,
+      verseId: verse.id,
+      devanagari: verse.devanagari,
+      userText,
+    });
+    if (!verdict.ok) return null;
+    seen.add(verse.id);
+    notes.push({ verseId: verse.id, explanation, takeaway, themes: verse.themes });
+    if (notes.length === 2) break;
+  }
+  if (notes.length !== 2) return null;
+  return [notes[0], notes[1]];
 }
 
 export async function createEntry(input: {
@@ -252,6 +323,7 @@ export async function createEntry(input: {
       mood?: unknown;
       retrievalEngine?: unknown;
       clusterIds?: unknown;
+      alternates?: unknown;
     };
     return applyModelReflection(local, data) ?? local;
   } catch {

@@ -61,6 +61,19 @@ export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: f
   return { ok: true };
 }
 
+/** True when `text` contains a long unbroken stretch of `source`. */
+export function containsVerbatimPassage(text: string, source: string, span = 40): boolean {
+  const hay = normalize(text);
+  const needle = normalize(source);
+  if (needle.length < 24) return needle.length >= 12 && hay.includes(needle);
+  const width = Math.min(span, needle.length);
+  if (needle.length <= width) return hay.includes(needle);
+  for (let i = 0; i + width <= needle.length; i += 1) {
+    if (hay.includes(needle.slice(i, i + width))) return true;
+  }
+  return false;
+}
+
 export function isVerbatimDump(explanation: string, userText: string): boolean {
   if (/this minute was specific/i.test(explanation)) return true;
   if (/you said,\s*[“"']/i.test(explanation)) return true;

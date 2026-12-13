@@ -1,6 +1,7 @@
-import { acceptModelReflection } from "./guard";
+import { acceptModelReflection, containsVerbatimPassage } from "./guard";
 import type { CandidateBrief } from "./match";
 import { parseMood } from "./mood";
+import { normalize } from "./normalize";
 import { getShloka } from "./shlokas";
 import type { Mood } from "./types";
 
@@ -12,16 +13,20 @@ export type ProviderConfig = {
   apiKey: string;
 };
 
-export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose exactly one verseId from that list. Never invent a verse, a chapter, or Sanskrit. Do not output Devanagari.
+export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Do not output Devanagari.
 
-Choose the verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed.
+Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same advice, across the three notes.
 
 Return JSON only, with this shape:
-{"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious"}
+{"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
 
+For the primary and for each alternate:
 takeaway: one line, under 140 characters, no line break, specific to their situation, the line they can carry.
-reflection: 3 or 4 warm, grounded sentences. Weave their concrete situation into the verse in your own words. Never paste their raw text, and never begin with "This minute was specific". No greeting. Do not say you are a model.
-mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful.`;
+reflection: 3 or 4 warm, grounded sentences. Weave their concrete situation into that verse in your own words.
+Never paste their raw text, and never begin with "This minute was specific".
+Never copy, quote, or paraphrase the verse translation inside reflection. The translation is already shown above the note.
+No greeting. Do not say you are a model.
+mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful. Put mood only on the primary.`;
 
 /** Tried in order when the preferred OpenAI model is missing or rejects the request. */
 export const OPENAI_REFLECTION_FALLBACKS = ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-4o-mini"] as const;
@@ -121,7 +126,7 @@ export function providerRequest(
     ],
   };
   if (provider.id === "openai") {
-    body.max_completion_tokens = isReasoningChatModel(provider.model) ? 4096 : 800;
+    body.max_completion_tokens = isReasoningChatModel(provider.model) ? 4096 : 1600;
     if (!isReasoningChatModel(provider.model)) body.temperature = 0.4;
   } else {
     body.temperature = 0.4;
@@ -190,12 +195,54 @@ export function parseModelJson(content: string): Record<string, unknown> | null 
   return null;
 }
 
+export type VerseNote = {
+  verseId: string;
+  explanation: string;
+  takeaway: string;
+};
+
 export type ChosenReflection = {
   verseId: string;
   explanation: string;
   takeaway: string;
   mood: Mood | null;
+  alternates: [VerseNote, VerseNote];
 };
+
+function readNote(value: unknown): { verseId: string; explanation: string; takeaway: string } | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const rawId = typeof record.verseId === "string" ? record.verseId : typeof record.verse_id === "string" ? record.verse_id : "";
+  const verseId = rawId.replace(/^["']|["']$/g, "").trim();
+  const explanationSource = typeof record.reflection === "string" ? record.reflection : record.explanation;
+  const explanation = typeof explanationSource === "string" ? explanationSource.trim() : "";
+  const takeaway = typeof record.takeaway === "string" ? record.takeaway.trim() : "";
+  if (!verseId || !explanation || !takeaway) return null;
+  return { verseId, explanation, takeaway };
+}
+
+function acceptVerseNote(
+  note: { verseId: string; explanation: string; takeaway: string },
+  candidateIds: string[],
+  userText: string,
+): { ok: true; verseId: string; explanation: string; takeaway: string } | { ok: false; reason: string } {
+  const verse = getShloka(note.verseId);
+  if (!verse) return { ok: false, reason: "not_in_corpus" };
+  if (verse.kind !== "guidance") return { ok: false, reason: "not_guidance" };
+  if (!candidateIds.includes(verse.id)) return { ok: false, reason: "not_candidate" };
+  if (containsVerbatimPassage(note.explanation, verse.translation) || containsVerbatimPassage(note.takeaway, verse.translation)) {
+    return { ok: false, reason: "verbatim_translation" };
+  }
+  const verdict = acceptModelReflection({
+    explanation: note.explanation,
+    takeaway: note.takeaway,
+    verseId: verse.id,
+    devanagari: verse.devanagari,
+    userText,
+  });
+  if (!verdict.ok) return verdict;
+  return { ok: true, verseId: verse.id, explanation: note.explanation, takeaway: note.takeaway };
+}
 
 export function acceptChosenReflection(input: {
   content: string;
@@ -205,34 +252,45 @@ export function acceptChosenReflection(input: {
   const parsed = parseModelJson(input.content);
   if (!parsed) return { ok: false, reason: "shape" };
 
-  const rawId = typeof parsed.verseId === "string" ? parsed.verseId : typeof parsed.verse_id === "string" ? parsed.verse_id : "";
-  const verseId = rawId.replace(/^["']|["']$/g, "").trim();
-  const explanationSource = typeof parsed.reflection === "string" ? parsed.reflection : parsed.explanation;
-  const explanation = typeof explanationSource === "string" ? explanationSource.trim() : "";
-  const takeaway = typeof parsed.takeaway === "string" ? parsed.takeaway.trim() : "";
-  if (!verseId || !explanation || !takeaway) return { ok: false, reason: "shape" };
+  const primary = readNote(parsed);
+  if (!primary) return { ok: false, reason: "shape" };
+  const acceptedPrimary = acceptVerseNote(primary, input.candidateIds, input.userText);
+  if (!acceptedPrimary.ok) return acceptedPrimary;
 
-  const verse = getShloka(verseId);
-  if (!verse) return { ok: false, reason: "not_in_corpus" };
-  if (verse.kind !== "guidance") return { ok: false, reason: "not_guidance" };
-  if (!input.candidateIds.includes(verse.id)) return { ok: false, reason: "not_candidate" };
+  const rawAlternates = Array.isArray(parsed.alternates) ? parsed.alternates : [];
+  const alternates: VerseNote[] = [];
+  const seen = new Set<string>([acceptedPrimary.verseId]);
+  for (const item of rawAlternates) {
+    const note = readNote(item);
+    if (!note) return { ok: false, reason: "alternates" };
+    if (seen.has(note.verseId)) return { ok: false, reason: "duplicate" };
+    const accepted = acceptVerseNote(note, input.candidateIds, input.userText);
+    if (!accepted.ok) return accepted;
+    seen.add(accepted.verseId);
+    alternates.push(accepted);
+    if (alternates.length === 2) break;
+  }
+  if (alternates.length !== 2) return { ok: false, reason: "alternates" };
 
-  const verdict = acceptModelReflection({
-    explanation,
-    takeaway,
-    verseId: verse.id,
-    devanagari: verse.devanagari,
-    userText: input.userText,
-  });
-  if (!verdict.ok) return verdict;
+  const notes = [acceptedPrimary, ...alternates];
+  const openings = notes.map((note) => normalize(note.explanation).slice(0, 48));
+  if (new Set(openings).size !== notes.length) return { ok: false, reason: "repetitive" };
+  for (let i = 0; i < notes.length; i += 1) {
+    for (let j = i + 1; j < notes.length; j += 1) {
+      if (containsVerbatimPassage(notes[i].explanation, notes[j].explanation, 48)) {
+        return { ok: false, reason: "repetitive" };
+      }
+    }
+  }
 
   return {
     ok: true,
     reflection: {
-      verseId: verse.id,
-      explanation,
-      takeaway,
+      verseId: acceptedPrimary.verseId,
+      explanation: acceptedPrimary.explanation,
+      takeaway: acceptedPrimary.takeaway,
       mood: parseMood(parsed.mood),
+      alternates: [alternates[0], alternates[1]],
     },
   };
 }

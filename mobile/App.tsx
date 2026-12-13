@@ -56,6 +56,7 @@ export default function App() {
             mood?: unknown;
             retrievalEngine?: unknown;
             clusterIds?: unknown;
+            alternates?: unknown;
           };
           saved = applyModelReflection(entry, data) ?? entry;
         }

@@ -13,6 +13,7 @@ import {
   packEmbeddingFile,
   resetEmbeddingCache,
 } from "@/lib/embeddings";
+import { containsVerbatimPassage } from "@/lib/guard";
 import { applyModelReflection, createLocalEntry } from "@/lib/entries";
 import { selectCandidates } from "@/lib/match";
 import { reflectionSourceLine } from "@/lib/reflect";
@@ -71,7 +72,7 @@ function embeddingResponse(inputs: string[], model: string) {
   });
 }
 
-function chatResponse(verseId: string) {
+function chatResponse(verseId: string, alternateIds: string[]) {
   return Response.json({
     choices: [
       {
@@ -81,6 +82,20 @@ function chatResponse(verseId: string) {
             reflection: EXPLANATION,
             takeaway: TAKEAWAY,
             mood: "Anxious",
+            alternates: [
+              {
+                verseId: alternateIds[0],
+                reflection:
+                  "Restlessness in the garden can be met without turning sunrise into a task list. The mind may keep moving. You can still choose one small act and let the rest of the morning arrive on its own.",
+                takeaway: "Let the garden stay a garden, and pick only one next act.",
+              },
+              {
+                verseId: alternateIds[1],
+                reflection:
+                  "Before sunrise the garden does not need a verdict. Settling is not the same as finishing every worry. Stand with the minute you have, and leave the fear of an unfinished day outside it.",
+                takeaway: "The garden before sunrise only asks for this one minute.",
+              },
+            ],
           }),
         },
       },
@@ -147,7 +162,9 @@ describe("openai neural neighbours", () => {
       expect(candidates.length).toBeGreaterThanOrEqual(12);
       expect(candidates.length).toBeLessThanOrEqual(15);
       expect(candidates.every((item) => getShloka(item.id)?.kind === "guidance")).toBe(true);
-      return chatResponse(candidates[0]?.id ?? "2.47");
+      const primary = candidates[0]?.id ?? "2.47";
+      const alternateIds = candidates.map((item) => item.id).filter((id) => id !== primary).slice(0, 2);
+      return chatResponse(primary, alternateIds);
     });
 
     const first = await POST(request(JOURNAL));
@@ -161,14 +178,31 @@ describe("openai neural neighbours", () => {
       retrievalEngine: string;
       model: string;
       verseId: string;
+      explanation: string;
+      takeaway: string;
       alternateIds: string[];
+      alternates: Array<{ verseId: string; explanation: string; takeaway: string }>;
       clusterIds: string[];
     };
     expect(fresh.retrievalEngine).toBe("openai-embeddings");
     expect(fresh.model).toBe("gpt-6.1-sol");
     expect(fresh.verseId).toBe("2.47");
-    expect(fresh.alternateIds).toEqual(["2.48", "6.5"]);
-    expect(fresh.clusterIds).toEqual(["2.47", "2.48", "6.5", "3.8", "6.26", "12.13"]);
+    expect(fresh.alternates).toHaveLength(2);
+    expect(fresh.alternateIds).toEqual(fresh.alternates.map((note) => note.verseId));
+    expect(new Set([fresh.verseId, ...fresh.alternateIds]).size).toBe(3);
+    const trio = [
+      { verseId: fresh.verseId, explanation: fresh.explanation, takeaway: fresh.takeaway },
+      ...fresh.alternates,
+    ];
+    expect(new Set(trio.map((note) => note.explanation.slice(0, 40))).size).toBe(3);
+    expect(new Set(trio.map((note) => note.takeaway)).size).toBe(3);
+    for (const note of trio) {
+      const verse = getShloka(note.verseId)!;
+      expect(verse.kind).toBe("guidance");
+      expect(containsVerbatimPassage(note.explanation, verse.translation)).toBe(false);
+    }
+    expect(fresh.clusterIds[0]).toBe(fresh.verseId);
+    expect(fresh.clusterIds).toEqual(expect.arrayContaining(fresh.alternateIds));
     expect(new Set(fresh.clusterIds).size).toBe(6);
     expect(new Set(fresh.clusterIds.map((id) => getShloka(id)?.chapter)).size).toBeGreaterThanOrEqual(3);
     expect(fresh.alternateIds.every((id) => id !== fresh.verseId)).toBe(true);
@@ -187,8 +221,8 @@ describe("openai neural neighbours", () => {
       expect(skipped.alternateIds).not.toContain(id);
       expect(skipped.verseId).not.toBe(id);
     }
-    expect(skipped.clusterIds[0]).toBe("3.8");
-    expect(skipped.alternateIds).toEqual(["6.26", "12.13"]);
+    expect(skipped.clusterIds[0]).toBe(skipped.verseId);
+    expect(new Set([skipped.verseId, ...skipped.alternateIds]).size).toBe(3);
   });
 
   it("deduplicates an in-flight corpus embed", async () => {
@@ -284,7 +318,8 @@ describe("openai neural neighbours", () => {
       }
       const user = JSON.parse(body.messages?.[1]?.content ?? "{}") as { candidates?: Array<{ id: string }> };
       chatCandidates = (user.candidates ?? []).map((item) => item.id);
-      return chatResponse(chatCandidates[0] ?? "2.47");
+      const primary = chatCandidates[0] ?? "2.47";
+      return chatResponse(primary, chatCandidates.filter((id) => id !== primary).slice(0, 2));
     });
     const failed = await POST(request(JOURNAL));
     expect(failed.status).toBe(200);
@@ -317,5 +352,38 @@ describe("openai neural neighbours", () => {
       "Verified verse from the Gita library · live AI + neural match",
     );
     expect(reflectionSourceLine("local")).toMatch(/written on this phone/);
+
+    const written = applyModelReflection(local, {
+      verseId: "2.47",
+      explanation: EXPLANATION,
+      takeaway: TAKEAWAY,
+      mood: "Anxious",
+      retrievalEngine: "openai-embeddings",
+      clusterIds: ["2.47", "2.48", "6.5", "3.8", "6.26", "12.13"],
+      alternates: [
+        {
+          verseId: "2.48",
+          explanation:
+            "Restlessness in the garden can be met without turning sunrise into a task list. The mind may keep moving. You can still choose one small act and let the rest of the morning arrive on its own.",
+          takeaway: "Let the garden stay a garden, and pick only one next act.",
+        },
+        {
+          verseId: "6.5",
+          explanation:
+            "Before sunrise the garden does not need a verdict. Settling is not the same as finishing every worry. Stand with the minute you have, and leave the fear of an unfinished day outside it.",
+          takeaway: "The garden before sunrise only asks for this one minute.",
+        },
+      ],
+    });
+    expect(written?.verseId).toBe("2.47");
+    expect(written?.alternates?.map((item) => item.verseId)).toEqual(["2.48", "6.5"]);
+    expect(written?.alternates?.[0]?.explanation).toMatch(/garden/);
+    expect(written?.alternates?.[0]?.explanation).not.toMatch(/is the line for this minute/i);
+    expect(written?.alternates?.[1]?.explanation).not.toBe(written?.explanation);
+    expect(written?.alternates?.[1]?.explanation).not.toBe(written?.alternates?.[0]?.explanation);
+    expect(new Set([written?.explanation, ...((written?.alternates ?? []).map((item) => item.explanation))].map((note) => note?.slice(0, 40))).size).toBe(3);
+    for (const note of written?.alternates ?? []) {
+      expect(containsVerbatimPassage(note.explanation, getShloka(note.verseId)!.translation)).toBe(false);
+    }
   });
 });

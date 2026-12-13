@@ -50,7 +50,12 @@ export async function POST(request: Request) {
     if (!verdict.ok) {
       return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine }, { status: 422 });
     }
-    const { verseId, explanation, takeaway, mood } = verdict.reflection;
+    const { verseId, explanation, takeaway, mood, alternates } = verdict.reflection;
+    const chosen = [verseId, ...alternates.map((note) => note.verseId)];
+    const clusterIds = [
+      ...chosen,
+      ...retrieved.neighbourhood.cluster.map((verse) => verse.id).filter((id) => !chosen.includes(id)),
+    ].slice(0, 6);
     return Response.json({
       verseId,
       takeaway,
@@ -60,8 +65,14 @@ export async function POST(request: Request) {
       provider: provider.id,
       model: completion.model,
       retrievalEngine: retrieved.engine,
-      alternateIds: retrieved.neighbourhood.alternates.map((verse) => verse.id),
-      clusterIds: retrieved.neighbourhood.cluster.map((verse) => verse.id),
+      alternates: alternates.map((note) => ({
+        verseId: note.verseId,
+        takeaway: note.takeaway,
+        explanation: note.explanation,
+        reflection: note.explanation,
+      })),
+      alternateIds: alternates.map((note) => note.verseId),
+      clusterIds,
     });
   } catch {
     return Response.json({ fallback: true, reason: "error", retrievalEngine: "tfidf" }, { status: 502 });

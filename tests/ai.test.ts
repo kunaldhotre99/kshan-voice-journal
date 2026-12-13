@@ -21,14 +21,29 @@ const GOOD_REFLECTION =
 
 const GOOD_TAKEAWAY = "Do the drive in front of you, and let the result sit outside your worth.";
 
+const ALT_A_REFLECTION =
+  "The licence and the move can sit beside the driving test without becoming the same task. Evenness means the examiner's result does not get to rewrite the drive you are about to take. Stay with the next honest action, and let both outcomes be allowed.";
+
+const ALT_A_TAKEAWAY = "Let the driving test stay a drive, not a verdict on the move.";
+
+const ALT_B_REFLECTION =
+  "A beginner can hear a voice that says the driving test will expose them. That voice is not the one to follow into the car. Lift the next small action of practice, and leave the fear of failing the licence outside the minute.";
+
+const ALT_B_TAKEAWAY = "Do not follow the voice that says the drive will undo you.";
+
 const ENV_KEYS = ["OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY", "OPENAI_MODEL", "GEMINI_MODEL", "XAI_MODEL"] as const;
 
 function goodJson(verseId: string, mood = "Anxious") {
+  const pool = ["2.47", "2.48", "6.5"].filter((id) => id !== verseId);
   return JSON.stringify({
     verseId,
     reflection: GOOD_REFLECTION,
     takeaway: GOOD_TAKEAWAY,
     mood,
+    alternates: [
+      { verseId: pool[0] ?? "2.48", reflection: ALT_A_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+      { verseId: pool[1] ?? "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+    ],
   });
 }
 
@@ -107,7 +122,7 @@ describe("multi-provider reflection", () => {
     const openaiBody = JSON.parse(String(openai.init.body)) as { model: string; temperature: number; max_completion_tokens: number; max_tokens?: number };
     expect(openaiBody.model).toBe("gpt-4o-mini");
     expect(openaiBody.temperature).toBe(0.4);
-    expect(openaiBody.max_completion_tokens).toBe(800);
+    expect(openaiBody.max_completion_tokens).toBe(1600);
     expect(openaiBody.max_tokens).toBeUndefined();
     expect((openai.init.headers as Record<string, string>).Authorization).toBe("Bearer sk-test");
 
@@ -147,7 +162,70 @@ describe("multi-provider reflection", () => {
       expect(accepted.reflection.verseId).toBe("2.48");
       expect(accepted.reflection.mood).toBe("Stressed");
       expect(getShloka(accepted.reflection.verseId)?.kind).toBe("guidance");
+      expect(accepted.reflection.alternates.map((note) => note.verseId)).toEqual(["2.47", "6.5"]);
+      const notes = [accepted.reflection.explanation, ...accepted.reflection.alternates.map((note) => note.explanation)];
+      const takeaways = [accepted.reflection.takeaway, ...accepted.reflection.alternates.map((note) => note.takeaway)];
+      expect(new Set(notes).size).toBe(3);
+      expect(new Set(takeaways).size).toBe(3);
+      expect(new Set(notes.map((note) => note.slice(0, 40))).size).toBe(3);
+      for (const note of accepted.reflection.alternates) {
+        const verse = getShloka(note.verseId)!;
+        expect(note.explanation.includes(verse.translation)).toBe(false);
+        expect(note.explanation.toLowerCase()).toMatch(/driving/);
+      }
     }
+
+    const dumpedTranslation = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          {
+            verseId: "2.48",
+            reflection: `Stay even in the driving test. ${getShloka("2.48")!.translation} The licence can wait outside the minute while you take the next honest action.`,
+            takeaway: ALT_A_TAKEAWAY,
+          },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(dumpedTranslation).toEqual({ ok: false, reason: "verbatim_translation" });
+
+    const repeated = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.48", reflection: GOOD_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(repeated).toEqual({ ok: false, reason: "repetitive" });
+
+    const duplicated = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.47", reflection: ALT_A_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(duplicated).toEqual({ ok: false, reason: "duplicate" });
 
     const missing = acceptChosenReflection({
       content: goodJson("19.1"),
@@ -296,7 +374,7 @@ describe("multi-provider reflection", () => {
       if (body.model === "gpt-4o-mini") {
         const parsed = JSON.parse(String(init?.body ?? "{}")) as { temperature?: number; max_completion_tokens?: number };
         expect(parsed.temperature).toBe(0.4);
-        expect(parsed.max_completion_tokens).toBe(800);
+        expect(parsed.max_completion_tokens).toBe(1600);
         return Response.json(openaiPayload(goodJson("2.47")));
       }
       return new Response("nope", { status: 500 });

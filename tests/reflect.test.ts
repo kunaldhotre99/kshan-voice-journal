@@ -5,6 +5,7 @@ import { matchVerse, selectCandidates } from "@/lib/match";
 import { composeReflection, reflectionSourceLine } from "@/lib/reflect";
 import { SAMPLE_MINUTES } from "@/lib/samples";
 import { sharePlainText } from "@/lib/share";
+import { containsVerbatimPassage } from "@/lib/guard";
 import { getShloka } from "@/lib/shlokas";
 
 const DRIVING_TEST =
@@ -67,5 +68,32 @@ describe("personal reflection", () => {
     expect(card).toContain("2.47");
     expect(card).toContain(entry.takeaway);
     expect(card).not.toContain("निश्चरति");
+  });
+
+  it("writes three offline notes without pasting a translation or the same opening", () => {
+    const entry = createLocalEntry({ text: DRIVING_TEST, source: "text", id: "alts" });
+    expect(entry.alternates).toHaveLength(2);
+    const notes = [entry.explanation, ...(entry.alternates ?? []).map((item) => item.explanation)];
+    const takeaways = [entry.takeaway, ...(entry.alternates ?? []).map((item) => item.takeaway)];
+    expect(new Set(notes.map((note) => note.slice(0, 40))).size).toBe(3);
+    expect(new Set(takeaways).size).toBe(3);
+    for (const note of [entry, ...(entry.alternates ?? [])]) {
+      const verse = getShloka(note.verseId)!;
+      expect(containsVerbatimPassage(note.explanation, verse.translation)).toBe(false);
+      expect(note.explanation.toLowerCase()).not.toContain("is the line for this minute");
+      expect(note.explanation.toLowerCase()).toMatch(/driving/);
+    }
+
+    const plain = getShloka("7.16");
+    expect(plain?.kind).toBe("guidance");
+    expect(plain!.bridge).toContain(plain!.translation);
+    for (const slot of [0, 1, 2]) {
+      const note = composeReflection(DRIVING_TEST, plain!, slot);
+      expect(containsVerbatimPassage(note.explanation, plain!.translation)).toBe(false);
+      expect(note.explanation.toLowerCase()).not.toContain("is the line for this minute");
+      expect(note.explanation).toContain("7.16");
+    }
+    const framed = [0, 1, 2].map((slot) => composeReflection(DRIVING_TEST, plain!, slot).explanation.slice(0, 40));
+    expect(new Set(framed).size).toBe(3);
   });
 });
