@@ -17,8 +17,8 @@ export type VerseCopy = {
 
 export const VERSE_COPY: Record<string, VerseCopy> = {
   "2.3": {
-    reading: `klaibyaṁ mā sma gamaḥ pārtha naitat tvayy upapadyate ।
-kṣudraṁ hṛdaya-daurbalyaṁ tyaktvottiṣṭha parantapa ॥`,
+    reading: `klaibyam ma sma gamah partha naitat tvayy upapadyate |
+kshudram hridaya-daurbalyam tyaktvottishtha parantapa ||`,
     translation: `Do not give in to this weakness, Arjuna. It does not become you. Cast off this small faintness of heart, and stand up.`,
     themes: ["self-doubt", "fear"],
     keywords: ["6:faint of heart", "6:too weak to", "5:cannot face it", "4:give up on myself"],
@@ -28,8 +28,8 @@ kṣudraṁ hṛdaya-daurbalyaṁ tyaktvottiṣṭha parantapa ॥`,
     topicFallback: `this`,
   },
   "2.11": {
-    reading: `aśocyān anvaśocas tvaṁ prajñā-vādāṁś ca bhāṣase ।
-gatāsūn agatāsūṁś ca nānuśocanti paṇḍitāḥ ॥`,
+    reading: `ashochyan anvashochas tvam prajna-vadamsh cha bhashase |
+gatasun agatasumsh cha nanushochanti panditah ||`,
     translation: `You grieve for what should not be grieved, and you speak words that sound like wisdom. The wise do not grieve for the dead or for the living.`,
     themes: ["grief"],
     keywords: ["6:should not be this sad", "6:why am i grieving", "5:grieving for"],
@@ -39,8 +39,8 @@ gatāsūn agatāsūṁś ca nānuśocanti paṇḍitāḥ ॥`,
     topicFallback: `this loss`,
   },
   "2.13": {
-    reading: `dehino 'smin yathā dehe kaumāraṁ yauvanaṁ jarā ।
-tathā dehāntara-prāptir dhīras tatra na muhyati ॥`,
+    reading: `dehino 'smin yatha dehe kaumaram yauvanam jara |
+tatha dehantara-praptir dhiras tatra na muhyati ||`,
     translation: `As the embodied one passes through childhood, youth, and old age in this body, so it passes to another body. A steady person is not confused by that.`,
     themes: ["grief", "change"],
     keywords: ["5:growing older", "5:seasons of a life", "4:another chapter"],
@@ -50,8 +50,8 @@ tathā dehāntara-prāptir dhīras tatra na muhyati ॥`,
     topicFallback: `this season`,
   },
   "2.14": {
-    reading: `mātrā-sparśās tu kaunteya śītoṣṇa-sukha-duḥkha-dāḥ ।
-āgamāpāyino 'nityās tāṁs titikṣasva bhārata ॥`,
+    reading: `matra-sparshas tu kaunteya shitoshna-sukha-duhkha-dah |
+agamapayino 'nityas tams titikshasva bharata ||`,
     translation: `Contact with the world, Arjuna, brings cold and heat, pleasure and pain. These come and go. They do not last. Endure them.`,
     themes: ["anxiety", "change"],
     keywords: ["6:come and go", "5:will not last", "4:chest feels tight", "4:these sensations"],
@@ -61,8 +61,8 @@ tathā dehāntara-prāptir dhīras tatra na muhyati ॥`,
     topicFallback: `this feeling`,
   },
   "2.15": {
-    reading: `yaṁ hi na vyathayanty ete puruṣaṁ puruṣarṣabha ।
-sama-duḥkha-sukhaṁ dhīraṁ so 'mṛtatvāya kalpate ॥`,
+    reading: `yam hi na vyathayanty ete purusham purusharshabha |
+sama-duhkha-sukham dhiram so 'mritatvaya kalpate ||`,
     translation: `The person whom these do not shake, who stays even in pain and in pleasure, is fit for what does not die.`,
     themes: ["equanimity"],
     keywords: ["6:ups and downs", "6:joy and sorrow", "5:unshaken"],
@@ -72,11 +72,11 @@ sama-duḥkha-sukhaṁ dhīraṁ so 'mṛtatvāya kalpate ॥`,
     topicFallback: `the swing of this`,
   },
   "2.20": {
-    reading: `na jāyate mriyate vā kadācin
-nāyaṁ bhūtvā bhavitā vā na bhūyaḥ ।
-ajo nityaḥ śāśvato 'yaṁ purāṇo
-na hanyate hanyamāne śarīre ॥`,
-    translation: `It is never born and never dies. It has not come to be, and it will not come to be again. Unborn, lasting, eternal, and ancient, it is not slain when the body is slain.`,
+    reading: `na jayate mriyate va kadachin
+nayam bhutva bhavita va na bhuyah |
+ajo nityah shashvato 'yam purano
+na hanyate hanyamane sharire ||`,
+    translation: `It is never born and it never dies. It is not something that comes into being and then comes to be again. Unborn, eternal, everlasting, and ancient, it does not die when the body dies.`,
     themes: ["grief"],
     keywords: ["6:not really gone", "5:still here somehow", "4:the soul"],
     bridge: `Bhagavad Gita 2.20 speaks to the part of a person that a funeral cannot reach. The body ends. The verse says the self does not.`,
@@ -85,10 +85,10 @@ na hanyate hanyamāne śarīre ॥`,
     topicFallback: `this ending`,
   },
   "2.22": {
-    reading: `vāsāṁsi jīrṇāni yathā vihāya
-navāni gṛhṇāti naro 'parāṇi ।
-tathā śarīrāṇi vihāya jīrṇāny
-anyāni saṁyāti navāni dehī ॥`,
+    reading: `vasamsi jirnani yatha vihaya
+navani grihnati naro 'parani |
+tatha sharirani vihaya jirnany
+anyani samyati navani dehi ||`,
     translation: `As a person leaves worn-out clothes and takes other, new ones, so the embodied one leaves worn-out bodies and enters other new ones.`,
     themes: ["grief", "change"],
     keywords: ["5:worn out", "5:like old clothes", "4:cast off"],
@@ -98,8 +98,8 @@ anyāni saṁyāti navāni dehī ॥`,
     topicFallback: `what wore out`,
   },
   "2.27": {
-    reading: `jātasya hi dhruvo mṛtyur dhruvaṁ janma mṛtasya ca ।
-tasmād aparihārye 'rthe na tvaṁ śocitum arhasi ॥`,
+    reading: `jatasya hi dhruvo mrityur dhruvam janma mritasya cha |
+tasmad apariharye 'rthe na tvam shochitum arhasi ||`,
     translation: `For one who is born, death is certain, and for one who has died, birth is certain. So you should not grieve over what cannot be turned aside.`,
     themes: ["grief"],
     keywords: ["10:funeral", "8:expecting him", "8:expecting her", "8:miss dad", "6:passed away"],
@@ -109,9 +109,9 @@ tasmād aparihārye 'rthe na tvaṁ śocitum arhasi ॥`,
     topicFallback: `them`,
   },
   "2.38": {
-    reading: `sukha-duḥkhe same kṛtvā lābhālābhau jayājayau ।
-tato yuddhāya yujyasva naivaṁ pāpam avāpsyasi ॥`,
-    translation: `Holding pleasure and pain, gain and loss, victory and defeat as the same, join the fight. You will not incur harm in this way.`,
+    reading: `sukha-duhkhe same kritva labhalabhau jayajayau |
+tato yuddhaya yujyasva naivam papam avapsyasi ||`,
+    translation: `Seeing victory and defeat, profit and loss, joy and sorrow as one and the same, give yourself to the fight. Fighting this way, you will not incur sin.`,
     themes: ["equanimity", "decisions"],
     keywords: ["8:victory and defeat", "6:gain and loss", "5:win or lose"],
     bridge: `Bhagavad Gita 2.38 asks you to enter the hard thing while refusing to let winning or losing become the meaning of the day.`,
@@ -120,8 +120,8 @@ tato yuddhāya yujyasva naivaṁ pāpam avāpsyasi ॥`,
     topicFallback: `the effort`,
   },
   "2.40": {
-    reading: `nehābhikrama-nāśo 'sti pratyavāyo na vidyate ।
-sv-alpam apy asya dharmasya trāyate mahato bhayāt ॥`,
+    reading: `nehabhikrama-nasho 'sti pratyavayo na vidyate |
+sv-alpam apy asya dharmasya trayate mahato bhayat ||`,
     translation: `In this, no undertaking is lost, and no reverse is found. Even a little of this dharma protects a person from great fear.`,
     themes: ["fear", "discipline"],
     keywords: ["7:afraid to start", "6:no use starting", "4:small step"],
@@ -131,8 +131,8 @@ sv-alpam apy asya dharmasya trāyate mahato bhayāt ॥`,
     topicFallback: `this`,
   },
   "2.41": {
-    reading: `vyavasāyātmikā buddhir ekeha kuru-nandana ।
-bahu-śākhā hy anantāś ca buddhayo 'vyavasāyinām ॥`,
+    reading: `vyavasayatmika buddhir ekeha kuru-nandana |
+bahu-shakha hy anantash cha buddhayo 'vyavasayinam ||`,
     translation: `Here the resolute understanding is single, Arjuna. The understandings of the unresolved branch without end.`,
     themes: ["overwhelm", "discipline"],
     keywords: ["8:everything landed", "8:a hundred directions", "7:one thing at a time", "6:scattered", "4:priorities"],
@@ -142,8 +142,8 @@ bahu-śākhā hy anantāś ca buddhayo 'vyavasāyinām ॥`,
     topicFallback: `the pile`,
   },
   "2.47": {
-    reading: `karmaṇy-evādhikāras te mā phaleṣu kadācana ।
-mā karma-phala-hetur bhūr mā te saṅgo 'stv akarmaṇi ॥`,
+    reading: `karmany-evadhikaras te ma phaleshu kadachana |
+ma karma-phala-hetur bhur ma te sango 'stv akarmani ||`,
     translation: `Your right is to action alone, never to its fruits. Do not let the fruit of action be your motive, and do not cling to inaction.`,
     themes: ["work", "attachment"],
     keywords: [
@@ -171,8 +171,8 @@ mā karma-phala-hetur bhūr mā te saṅgo 'stv akarmaṇi ॥`,
     topicFallback: `the result`,
   },
   "2.48": {
-    reading: `yoga-sthaḥ kuru karmāṇi saṅgaṁ tyaktvā dhanañjaya ।
-siddhy-asiddhyoḥ samo bhūtvā samatvaṁ yoga ucyate ॥`,
+    reading: `yoga-sthah kuru karmani sangam tyaktva dhananjaya |
+siddhy-asiddhyoh samo bhutva samatvam yoga uchyate ||`,
     translation: `Established in yoga, do your actions, having given up attachment, Arjuna. Stay the same in success and in failure. Evenness is called yoga.`,
     themes: ["equanimity", "work"],
     keywords: ["7:urgently", "7:success and failure", "6:under pressure", "6:high stakes", "6:deadline", "6:performance", "5:interview", "5:shoulders"],
@@ -182,9 +182,9 @@ siddhy-asiddhyoḥ samo bhūtvā samatvaṁ yoga ucyate ॥`,
     topicFallback: `the work`,
   },
   "2.50": {
-    reading: `buddhi-yukto jahātīha ubhe sukṛta-duṣkṛte ।
-tasmād yogāya yujyasva yogaḥ karmasu kauśalam ॥`,
-    translation: `One whose understanding is yoked lets go, here, of both good deeds and bad. So join yourself to yoga. Yoga is skill in action.`,
+    reading: `buddhi-yukto jahatiha ubhe sukrita-dushkrite |
+tasmad yogaya yujyasva yogah karmasu kaushalam ||`,
+    translation: `One whose understanding is yoked lets go, here in this life, of both merit and sin. So join yourself to yoga. Yoga is skill in action.`,
     themes: ["work", "discipline"],
     keywords: ["5:skill in the work", "4:do it cleanly", "4:the craft"],
     bridge: `Bhagavad Gita 2.50 calls yoga skill in action. The point is not a dramatic vow. It is the quality of attention inside the work itself.`,
@@ -193,9 +193,9 @@ tasmād yogāya yujyasva yogaḥ karmasu kauśalam ॥`,
     topicFallback: `the work`,
   },
   "2.56": {
-    reading: `duḥkheṣv anudvigna-manāḥ sukheṣu vigata-spṛhaḥ ।
-vīta-rāga-bhaya-krodhaḥ sthita-dhīr munir ucyate ॥`,
-    translation: `One whose mind is unshaken in sorrows, who is free of craving in joys, and who has gone beyond attachment, fear, and anger — that one is called a sage of steady wisdom.`,
+    reading: `duhkheshv anudvigna-manah sukheshu vigata-sprihah |
+vita-raga-bhaya-krodhah sthita-dhir munir uchyate ||`,
+    translation: `One whose mind is unshaken in sorrows, who is free of craving in joys, and who has gone beyond attachment, fear, and anger: that one is called a sage of steady wisdom.`,
     themes: ["equanimity", "anxiety"],
     keywords: ["6:not shaken", "5:steady in the middle", "4:free of fear"],
     bridge: `Bhagavad Gita 2.56 describes a mind that can be in sorrow without being agitated, and in joy without grasping. Fear and anger are named as what fall away, not as what you must never feel.`,
@@ -204,8 +204,8 @@ vīta-rāga-bhaya-krodhaḥ sthita-dhīr munir ucyate ॥`,
     topicFallback: `this`,
   },
   "2.62": {
-    reading: `dhyāyato viṣayān puṁsaḥ saṅgas teṣūpajāyate ।
-saṅgāt sañjāyate kāmaḥ kāmāt krodho 'bhijāyate ॥`,
+    reading: `dhyayato vishayan pumsah sangas teshupajayate |
+sangat sanjayate kamah kamat krodho 'bhijayate ||`,
     translation: `When a person dwells on objects of the senses, attachment to them is born. From attachment comes desire, and from desire anger is born.`,
     themes: ["anger"],
     keywords: ["7:kept replaying", "6:the more i think about it", "5:dwelling on", "4:cannot stop picturing"],
@@ -215,8 +215,8 @@ saṅgāt sañjāyate kāmaḥ kāmāt krodho 'bhijāyate ॥`,
     topicFallback: `that scene`,
   },
   "2.63": {
-    reading: `krodhād bhavati sammohaḥ sammohāt smṛti-vibhramaḥ ।
-smṛti-bhraṁśād buddhi-nāśo buddhi-nāśāt praṇaśyati ॥`,
+    reading: `krodhad bhavati sammohah sammohat smriti-vibhramah |
+smriti-bhramshad buddhi-nasho buddhi-nashat pranashyati ||`,
     translation: `From anger comes bewilderment; from bewilderment, a wandering of memory; from the break in memory, the ruin of understanding; and from that, a person is lost.`,
     themes: ["anger"],
     keywords: ["10:message i regret", "8:furious", "7:lost my temper", "6:so angry", "4:judgment"],
@@ -226,9 +226,9 @@ smṛti-bhraṁśād buddhi-nāśo buddhi-nāśāt praṇaśyati ॥`,
     topicFallback: `the heat`,
   },
   "2.64": {
-    reading: `rāga-dveṣa-vimuktais tu viṣayān indriyaiś caran ।
-ātma-vaśyair vidheyātmā prasādam adhigacchati ॥`,
-    translation: `One who moves among the sense objects with the senses under their own control, free of attraction and aversion, and who is self-governed, comes to clarity.`,
+    reading: `raga-dvesha-vimuktais tu vishayan indriyaish charan |
+atma-vashyair vidheyatma prasadam adhigachchhati ||`,
+    translation: `One who is self-governed, moving among the objects of the senses with senses under control and free of attraction and aversion, reaches purity of mind.`,
     themes: ["anger", "peace"],
     keywords: ["7:not taking the bait", "6:less reactive", "5:the bait"],
     bridge: `Bhagavad Gita 2.64 does not ask you to leave the world. It asks you to move through it without being yanked by attraction or aversion, and it says clarity is what follows.`,
@@ -237,22 +237,22 @@ smṛti-bhraṁśād buddhi-nāśo buddhi-nāśāt praṇaśyati ॥`,
     topicFallback: `this`,
   },
   "2.65": {
-    reading: `prasāde sarva-duḥkhānāṁ hānir asyopajāyate ।
-prasanna-cetaso hy āśu buddhiḥ paryavatiṣṭhate ॥`,
-    translation: `In that clarity, all one's sorrows come to an end. The understanding of a clear mind quickly becomes steady.`,
+    reading: `prasade sarva-duhkhanam hanir asyopajayate |
+prasanna-chetaso hy ashu buddhih paryavatishthate ||`,
+    translation: `In that purity of mind, all sorrows come to an end, and the understanding of one whose mind is pure soon becomes firmly settled.`,
     themes: ["peace"],
     keywords: ["5:mind cleared", "4:after the tears", "4:a clear head"],
     bridge: `Bhagavad Gita 2.65 says sorrow loosens when the mind actually clears, and that a clear mind steadies quickly. It is a sequence, not a command to cheer up.`,
     practice: `Do not demand a conclusion about {topic} while the mind is still muddy. Steadiness arrives after the clearing, not before.`,
-    takeaway: `Let the mind clear before you decide what the day meant.`,
+    takeaway: `Let the mind become clear and pure before you decide what the day meant.`,
     topicFallback: `this`,
   },
   "2.70": {
-    reading: `āpūryamāṇam acala-pratiṣṭhaṁ
-samudram āpaḥ praviśanti yadvat ।
-tadvat kāmā yaṁ praviśanti sarve
-sa śāntim āpnoti na kāma-kāmī ॥`,
-    translation: `As waters enter the sea, full and yet unmoved, so do all desires enter the person who finds peace — not the one who is busy desiring.`,
+    reading: `apuryamanam achala-pratishtham
+samudram apah pravishanti yadvat |
+tadvat kama yam pravishanti sarve
+sa shantim apnoti na kama-kami ||`,
+    translation: `As rivers flow into the ocean, which stays full and unmoved, so all desires flow into the person who stays unmoved. That person finds peace, not the one who keeps desiring.`,
     themes: ["peace", "attachment"],
     keywords: ["6:everyone wants something", "5:pulled in every direction", "4:chasing"],
     bridge: `Bhagavad Gita 2.70 pictures an ocean that keeps receiving rivers and does not lose its level. Peace here is not an empty life. It is a life that can be entered without being tipped.`,
@@ -261,8 +261,8 @@ sa śāntim āpnoti na kāma-kāmī ॥`,
     topicFallback: `what people want`,
   },
   "2.71": {
-    reading: `vihāya kāmān yaḥ sarvān pumāṁś carati niḥspṛhaḥ ।
-nirmamo nirahaṅkāraḥ sa śāntim adhigacchati ॥`,
+    reading: `vihaya kaman yah sarvan pumamsh charati nihsprihah |
+nirmamo nirahankarah sa shantim adhigachchhati ||`,
     translation: `The person who walks on, having left all desires, free of craving, free of "mine," and free of "I," reaches peace.`,
     themes: ["peace"],
     keywords: ["7:at dusk", "6:wanting less", "5:done wanting", "4:without needing it"],
@@ -272,8 +272,8 @@ nirmamo nirahaṅkāraḥ sa śāntim adhigacchati ॥`,
     topicFallback: `the day`,
   },
   "3.8": {
-    reading: `niyataṁ kuru karma tvaṁ karma jyāyo hy akarmaṇaḥ ।
-śarīra-yātrāpi ca te na prasidhyed akarmaṇaḥ ॥`,
+    reading: `niyatam kuru karma tvam karma jyayo hy akarmanah |
+sharira-yatrapi cha te na prasidhyed akarmanah ||`,
     translation: `Do the action that is yours to do. Action is better than inaction. Even keeping the body going cannot be done by refusing to act.`,
     themes: ["overwhelm", "work"],
     keywords: ["10:where to start", "8:too much on the list", "7:doing nothing", "5:keep doing nothing"],
@@ -283,8 +283,8 @@ nirmamo nirahaṅkāraḥ sa śāntim adhigacchati ॥`,
     topicFallback: `the list`,
   },
   "3.19": {
-    reading: `tasmād asaktaḥ satataṁ kāryaṁ karma samācara ।
-asakto hy ācaran karma param āpnoti pūruṣaḥ ॥`,
+    reading: `tasmad asaktah satatam karyam karma samachara |
+asakto hy acharan karma param apnoti purushah ||`,
     translation: `Therefore, unattached, always do the work that ought to be done. Doing work without attachment, a person reaches the highest.`,
     themes: ["work"],
     keywords: ["6:without clinging", "5:have to get it done", "4:unattached"],
@@ -294,8 +294,8 @@ asakto hy ācaran karma param āpnoti pūruṣaḥ ॥`,
     topicFallback: `the work`,
   },
   "3.27": {
-    reading: `prakṛteḥ kriyamāṇāni guṇaiḥ karmāṇi sarvaśaḥ ।
-ahaṅkāra-vimūḍhātmā kartāham iti manyate ॥`,
+    reading: `prakriteh kriyamanani gunaih karmani sarvashah |
+ahankara-vimudhatma kartaham iti manyate ||`,
     translation: `Actions are performed, everywhere, by the qualities of nature. A self bewildered by ego thinks, "I am the doer."`,
     themes: ["ego"],
     keywords: ["8:if i do not do it no one will", "7:i am the only one", "6:all on me"],
@@ -305,9 +305,9 @@ ahaṅkāra-vimūḍhātmā kartāham iti manyate ॥`,
     topicFallback: `this`,
   },
   "3.30": {
-    reading: `mayi sarvāṇi karmāṇi sannyasyādhyātma-cetasā ।
-nirāśīr nirmamo bhūtvā yudhyasva vigata-jvaraḥ ॥`,
-    translation: `Place all actions in me, with your mind on the self. Become free of hope and of "mine," and fight, with the fever gone.`,
+    reading: `mayi sarvani karmani sannyasyadhyatma-chetasa |
+nirashir nirmamo bhutva yudhyasva vigata-jvarah ||`,
+    translation: `With a discerning mind, offer all your actions to me. Free of desire, free of the sense of 'mine', and free of inner fever, fight.`,
     themes: ["work", "ego"],
     keywords: ["6:not mine to finish", "5:lay it down", "4:the fever of it"],
     bridge: `Bhagavad Gita 3.30 tells you to act with the fever taken out: no private claim, no anxious hope riding on the outcome. The fight remains. The temperature drops.`,
@@ -316,9 +316,9 @@ nirāśīr nirmamo bhūtvā yudhyasva vigata-jvaraḥ ॥`,
     topicFallback: `the work`,
   },
   "3.35": {
-    reading: `śreyān sva-dharmo viguṇaḥ para-dharmāt sv-anuṣṭhitāt ।
-sva-dharme nidhanaṁ śreyaḥ para-dharmo bhayāvahaḥ ॥`,
-    translation: `Better is one's own dharma, even imperfect, than another's dharma done well. Better to fail inside one's own dharma. Another's dharma brings danger.`,
+    reading: `shreyan sva-dharmo vigunah para-dharmat sv-anushthitat |
+sva-dharme nidhanam shreyah para-dharmo bhayavahah ||`,
+    translation: `Your own dharma, even with its shortcomings, is better than another's dharma done well. Even death while following your own dharma is better. Another's dharma is full of fear.`,
     themes: ["decisions", "self-doubt"],
     keywords: ["10:friend's career", "8:comparing my path", "6:what they are doing", "5:someone else's path"],
     bridge: `Bhagavad Gita 3.35 is the verse for comparison. An imperfect life that is actually yours is safer, it says, than a polished life copied from someone else.`,
@@ -327,9 +327,9 @@ sva-dharme nidhanaṁ śreyaḥ para-dharmo bhayāvahaḥ ॥`,
     topicFallback: `their path`,
   },
   "3.37": {
-    reading: `kāma eṣa krodha eṣa rajo-guṇa-samudbhavaḥ ।
-mahāśano mahā-pāpmā viddhy enam iha vairiṇam ॥`,
-    translation: `This is desire, this is anger, born of the quality of passion — all-devouring, a great harm. Know it here as the enemy.`,
+    reading: `kama esha krodha esha rajo-guna-samudbhavah |
+mahashano maha-papma viddhy enam iha vairinam ||`,
+    translation: `It is desire, it is anger, born of the quality of passion. It devours everything and is greatly sinful. Know it as the enemy here.`,
     themes: ["anger"],
     keywords: ["6:jealous", "5:envy", "5:it is desire"],
     bridge: `Bhagavad Gita 3.37 refuses to romanticise the heat. Desire and anger are named as one force, born of restlessness, and as the thing that eats a person from the inside.`,
@@ -338,8 +338,8 @@ mahāśano mahā-pāpmā viddhy enam iha vairiṇam ॥`,
     topicFallback: `this heat`,
   },
   "4.7": {
-    reading: `yadā yadā hi dharmasya glānir bhavati bhārata ।
-abhyutthānam adharmasya tadātmānaṁ sṛjāmy aham ॥`,
+    reading: `yada yada hi dharmasya glanir bhavati bharata |
+abhyutthanam adharmasya tadatmanam srijamy aham ||`,
     translation: `Whenever dharma fades, Arjuna, and its opposite rises, then I send myself forth.`,
     themes: ["hope"],
     keywords: ["7:things fall apart", "5:the world is unjust", "4:everything is breaking"],
@@ -349,9 +349,9 @@ abhyutthānam adharmasya tadātmānaṁ sṛjāmy aham ॥`,
     topicFallback: `this decline`,
   },
   "4.8": {
-    reading: `paritrāṇāya sādhūnāṁ vināśāya ca duṣkṛtām ।
-dharma-saṁsthāpanārthāya sambhavāmi yuge yuge ॥`,
-    translation: `For the protection of the good, for the ending of those who do harm, and to establish dharma, I am born from age to age.`,
+    reading: `paritranaya sadhunam vinashaya cha dushkritam |
+dharma-samsthapanarthaya sambhavami yuge yuge ||`,
+    translation: `To protect the good, to destroy evildoers, and to establish dharma, I am born from age to age.`,
     themes: ["hope"],
     keywords: ["5:someone has to help", "4:protect the good"],
     bridge: `Bhagavad Gita 4.8 gives the reason for showing up: to protect what is good, to stop what harms, and to set things right again. It is a verse about purpose inside a damaged time.`,
@@ -360,8 +360,8 @@ dharma-saṁsthāpanārthāya sambhavāmi yuge yuge ॥`,
     topicFallback: `this`,
   },
   "4.10": {
-    reading: `vīta-rāga-bhaya-krodhā man-mayā mām upāśritāḥ ।
-bahavo jñāna-tapasā pūtā mad-bhāvam āgatāḥ ॥`,
+    reading: `vita-raga-bhaya-krodha man-maya mam upashritah |
+bahavo jnana-tapasa puta mad-bhavam agatah ||`,
     translation: `Free of attachment, fear, and anger, filled with me and taking refuge in me, many have been purified by the austerity of knowledge and have come to my state.`,
     themes: ["fear"],
     keywords: ["10:diagnosis", "8:i am afraid", "7:scared of", "7:terrified"],
@@ -371,9 +371,9 @@ bahavo jñāna-tapasā pūtā mad-bhāvam āgatāḥ ॥`,
     topicFallback: `what frightens you`,
   },
   "4.39": {
-    reading: `śraddhāvāṁl labhate jñānaṁ tat-paraḥ saṁyatendriyaḥ ।
-jñānaṁ labdhvā parāṁ śāntim acireṇādhigacchati ॥`,
-    translation: `A person of trust attains knowledge — devoted to it, with the senses held in check. Having attained knowledge, they soon reach the highest peace.`,
+    reading: `shraddhavaml labhate jnanam tat-parah samyatendriyah |
+jnanam labdhva param shantim achirenadhigachchhati ||`,
+    translation: `A person of faith attains knowledge, devoted to it and with the senses held in check. Having attained knowledge, they soon reach the highest peace.`,
     themes: ["self-doubt", "peace"],
     keywords: ["6:if i could trust", "5:i want to trust", "3:a little faith"],
     bridge: `Bhagavad Gita 4.39 ties peace to trust plus a gathered mind. Knowledge here is not more information. It is what arrives when you stay with the practice instead of scattering.`,
@@ -382,9 +382,9 @@ jñānaṁ labdhvā parāṁ śāntim acireṇādhigacchati ॥`,
     topicFallback: `this`,
   },
   "5.10": {
-    reading: `brahmaṇy ādhāya karmāṇi saṅgaṁ tyaktvā karoti yaḥ ।
-lipyate na sa pāpena padma-patram ivāmbhasā ॥`,
-    translation: `One who acts, placing actions in Brahman and letting go of attachment, is not stained by wrong — as a lotus leaf is not stained by water.`,
+    reading: `brahmany adhaya karmani sangam tyaktva karoti yah |
+lipyate na sa papena padma-patram ivambhasa ||`,
+    translation: `One who acts, offering all actions to Brahman and letting go of attachment, is not touched by sin, just as a lotus leaf is not touched by water.`,
     themes: ["work", "equanimity"],
     keywords: ["6:not stained", "5:untouched by the outcome", "4:like a lotus"],
     bridge: `Bhagavad Gita 5.10 offers the lotus leaf: the water is real, the work is real, and still the leaf does not keep the stain. Attachment is what would have soaked in.`,
@@ -393,9 +393,9 @@ lipyate na sa pāpena padma-patram ivāmbhasā ॥`,
     topicFallback: `the work`,
   },
   "5.23": {
-    reading: `śaknotīhaiva yaḥ soḍhuṁ prāk śarīra-vimokṣaṇāt ।
-kāma-krodhodbhavaṁ vegaṁ sa yuktaḥ sa sukhī naraḥ ॥`,
-    translation: `One who can bear, here in this life, before leaving the body, the surge born of desire and anger — that person is yoked, and that person is happy.`,
+    reading: `shaknotihaiva yah sodhum prak sharira-vimokshanat |
+kama-krodhodbhavam vegam sa yuktah sa sukhi narah ||`,
+    translation: `One who can bear the surge born of desire and anger here in this life, before leaving the body, is yoked, and that person is happy.`,
     themes: ["anger", "discipline"],
     keywords: ["6:did not send", "6:the urge to snap", "5:held it in", "4:the surge"],
     bridge: `Bhagavad Gita 5.23 locates happiness in a very practical power: the ability to bear the surge of desire or anger before it becomes an action. The victory is in this life, not after it.`,
@@ -404,19 +404,19 @@ kāma-krodhodbhavaṁ vegaṁ sa yuktaḥ sa sukhī naraḥ ॥`,
     topicFallback: `this`,
   },
   "5.29": {
-    reading: `bhoktāraṁ yajña-tapasāṁ sarva-loka-maheśvaram ।
-suhṛdaṁ sarva-bhūtānāṁ jñātvā māṁ śāntim ṛcchati ॥`,
+    reading: `bhoktaram yajna-tapasam sarva-loka-maheshvaram |
+suhridam sarva-bhutanam jnatva mam shantim richchhati ||`,
     translation: `Knowing me as the enjoyer of sacrifice and austerity, the great lord of all worlds, and the friend of every being, one reaches peace.`,
     themes: ["peace", "relationships"],
     keywords: ["5:not alone in this", "4:a friend to all"],
-    bridge: `Bhagavad Gita 5.29 ends on friendship. Peace comes from knowing the divine as the friend of every being — including the people in your day, and you.`,
+    bridge: `Bhagavad Gita 5.29 ends on friendship. Peace comes from knowing the divine as the friend of every being, including the people in your day, and you.`,
     practice: `Hold {topic} inside that larger friendship for a moment. You are not managing the world alone.`,
     takeaway: `You are not the only one keeping the world from tipping.`,
     topicFallback: `this`,
   },
   "6.5": {
-    reading: `uddhared ātmanātmānaṁ nātmānam avasādayet ।
-ātmaiva hy ātmano bandhur ātmaiva ripur ātmanaḥ ॥`,
+    reading: `uddhared atmanatmanam natmanam avasadayet |
+atmaiva hy atmano bandhur atmaiva ripur atmanah ||`,
     translation: `Lift yourself by yourself. Do not let yourself sink. You alone are your friend, and you alone are your enemy.`,
     themes: ["self-doubt"],
     keywords: ["10:fraud", "10:impostor", "10:imposter", "8:everyone else seems", "7:doubt myself", "7:not cut out", "6:beginner", "5:learner", "5:not ready", "5:performance anxiety"],
@@ -426,8 +426,8 @@ suhṛdaṁ sarva-bhūtānāṁ jñātvā māṁ śāntim ṛcchati ॥`,
     topicFallback: `this`,
   },
   "6.6": {
-    reading: `bandhur ātmātmanas tasya yenātmaivātmanā jitaḥ ।
-anātmanas tu śatrutve vartetātmaiva śatru-vat ॥`,
+    reading: `bandhur atmatmanas tasya yenatmaivatmana jitah |
+anatmanas tu shatrutve vartetatmaiva shatru-vat ||`,
     translation: `The self is a friend to the self of one who has mastered the self. For one who has not, the self behaves as an enemy.`,
     themes: ["self-doubt"],
     keywords: ["10:my own worst enemy", "7:i sabotage", "6:against myself"],
@@ -437,19 +437,19 @@ anātmanas tu śatrutve vartetātmaiva śatru-vat ॥`,
     topicFallback: `this`,
   },
   "6.16": {
-    reading: `nāty-aśnatas tu yogo 'sti na caikāntam anaśnataḥ ।
-na cāti-svapna-śīlasya jāgrato naiva cārjuna ॥`,
-    translation: `Yoga is not for one who eats too much, nor for one who does not eat; not for one who sleeps too much, nor for one who never sleeps, Arjuna.`,
+    reading: `naty-ashnatas tu yogo 'sti na chaikantam anashnatah |
+na chati-svapna-shilasya jagrato naiva charjuna ||`,
+    translation: `Arjuna, yoga does not come to someone who overeats or who fasts too far, nor to someone who oversleeps or who stays awake too long.`,
     themes: ["discipline"],
     keywords: ["6:no sleep and too much", "5:have not eaten", "4:too much coffee", "4:binge"],
-    bridge: `Bhagavad Gita 6.16 refuses both extremes. Too much and too little — food, sleep, waking — are the same obstacle. The verse is about a body that can actually practice.`,
+    bridge: `Bhagavad Gita 6.16 refuses both extremes. Too much and too little of food, sleep, or waking are the same obstacle. The verse is about a body that can actually practice.`,
     practice: `Before you renovate {topic}, check the plain things: food, sleep, and the hour you are asking your mind to be wise.`,
     takeaway: `A steady day needs a fed, rested body. Extremes can wait.`,
     topicFallback: `the day`,
   },
   "6.17": {
-    reading: `yuktāhāra-vihārasya yukta-ceṣṭasya karmasu ।
-yukta-svapnāvabodhasya yogo bhavati duḥkha-hā ॥`,
+    reading: `yuktahara-viharasya yukta-cheshtasya karmasu |
+yukta-svapnavabodhasya yogo bhavati duhkha-ha ||`,
     translation: `For one who is measured in food and in movement, measured in effort at work, and measured in sleep and waking, yoga becomes the end of sorrow.`,
     themes: ["discipline", "overwhelm"],
     keywords: ["7:out of balance", "6:burnout", "6:went for a run", "5:real energy", "5:sleep and work"],
@@ -459,9 +459,9 @@ yukta-svapnāvabodhasya yogo bhavati duḥkha-hā ॥`,
     topicFallback: `the work`,
   },
   "6.19": {
-    reading: `yathā dīpo nivāta-stho neṅgate sopamā smṛtā ।
-yogino yata-cittasya yuñjato yogam ātmanaḥ ॥`,
-    translation: `As a lamp in a windless place does not flicker — that image is remembered for the yogi whose mind is held, practicing the yoga of the self.`,
+    reading: `yatha dipo nivata-stho nengate sopama smrita |
+yogino yata-chittasya yunjato yogam atmanah ||`,
+    translation: `A lamp in a windless place does not flicker. That is the image used for the yogi whose mind is held steady in the practice of the yoga of the self.`,
     themes: ["peace"],
     keywords: ["10:nothing is wrong", "6:peaceful and steady", "6:contentment", "5:quiet contentment", "4:tea", "4:flickering", "4:at ease"],
     bridge: `Bhagavad Gita 6.19 does not ask for a dramatic silence. It offers a lamp that is simply out of the wind. Steadiness looks like that: a small flame that is not being blown about.`,
@@ -470,9 +470,9 @@ yogino yata-cittasya yuñjato yogam ātmanaḥ ॥`,
     topicFallback: `this quiet`,
   },
   "6.26": {
-    reading: `yato yato niścarati manaś cañcalam asthiram ।
-tatas tato niyamyaitad ātmany eva vaśaṁ nayet ॥`,
-    translation: `Wherever the restless, unsteady mind wanders off, from there bring it back, and lead it under the guidance of the self alone.`,
+    reading: `yato yato nishcharati manash chanchalam asthiram |
+tatas tato niyamyaitad atmany eva vasham nayet ||`,
+    translation: `Wherever the restless, unsteady mind wanders, draw it back from there and settle it in the Self alone.`,
     themes: ["anxiety"],
     keywords: ["10:mind racing", "8:3am", "8:3 am", "7:cannot sleep", "6:have not done", "6:what ifs", "5:woke up at"],
     bridge: `Bhagavad Gita 6.26 assumes the mind will wander. The practice is not a mind that never leaves. It is the gentle, repeated act of bringing it back from wherever it ran.`,
@@ -481,9 +481,9 @@ tatas tato niyamyaitad ātmany eva vaśaṁ nayet ॥`,
     topicFallback: `what is unfinished`,
   },
   "6.32": {
-    reading: `ātmaupamyena sarvatra samaṁ paśyati yo 'rjuna ।
-sukhaṁ vā yadi vā duḥkhaṁ sa yogī paramo mataḥ ॥`,
-    translation: `One who sees the same everywhere by likeness with oneself, in joy or in sorrow, Arjuna — that yogi is considered the highest.`,
+    reading: `atmaupamyena sarvatra samam pashyati yo 'rjuna |
+sukham va yadi va duhkham sa yogi paramo matah ||`,
+    translation: `Arjuna, the yogi who sees with an equal eye everywhere, by likeness with oneself, in joy or in sorrow, is considered the highest.`,
     themes: ["relationships"],
     keywords: ["6:their side", "6:how they feel", "5:put myself in"],
     bridge: `Bhagavad Gita 6.32 measures wisdom by a simple comparison: their joy and sorrow are like yours. The highest yoga here is not distance. It is accurate fellow-feeling.`,
@@ -492,8 +492,8 @@ sukhaṁ vā yadi vā duḥkhaṁ sa yogī paramo mataḥ ॥`,
     topicFallback: `them`,
   },
   "6.35": {
-    reading: `asaṁśayaṁ mahā-bāho mano durnigrahaṁ calam ।
-abhyāsena tu kaunteya vairāgyeṇa ca gṛhyate ॥`,
+    reading: `asamshayam maha-baho mano durnigraham chalam |
+abhyasena tu kaunteya vairagyena cha grihyate ||`,
     translation: `Without doubt, mighty-armed one, the mind is hard to grasp and restless. But by practice, and by letting go, it is held, Arjuna.`,
     themes: ["discipline", "anxiety"],
     keywords: ["10:day three", "8:keep breaking", "6:habit", "5:discipline", "4:cannot focus"],
@@ -503,20 +503,20 @@ abhyāsena tu kaunteya vairāgyeṇa ca gṛhyate ॥`,
     topicFallback: `the practice`,
   },
   "9.22": {
-    reading: `ananyāś cintayanto māṁ ye janāḥ paryupāsate ।
-teṣāṁ nityābhiyuktānāṁ yoga-kṣemaṁ vahāmy aham ॥`,
-    translation: `Those who worship me, thinking of me with no other aim, always devoted — I carry what they lack, and I preserve what they have.`,
+    reading: `ananyash chintayanto mam ye janah paryupasate |
+tesham nityabhiyuktanam yoga-kshemam vahamy aham ||`,
+    translation: `Those who worship me, thinking of me with no other aim and always devoted: I carry what they lack, and I preserve what they have.`,
     themes: ["fear", "anxiety"],
     keywords: ["10:invoice", "7:cannot afford", "6:money", "6:rent", "6:bills", "5:provide for"],
     bridge: `Bhagavad Gita 9.22 is about provision. Yoga and kshema, in this verse, mean carrying what is missing and guarding what is already there. The promise is not a fortune. It is that you are not the only one holding the account.`,
-    practice: `Name what is actually short in {topic}, and also what is still intact. The verse says both are carried — the gap and the keeping.`,
+    practice: `Name what is actually short in {topic}, and also what is still intact. The verse says both are carried: the gap and the keeping.`,
     takeaway: `You are not the only one carrying what is missing.`,
     topicFallback: `the bills`,
   },
   "9.26": {
-    reading: `patraṁ puṣpaṁ phalaṁ toyaṁ yo me bhaktyā prayacchati ।
-tad ahaṁ bhakty-upahṛtam aśnāmi prayatātmanaḥ ॥`,
-    translation: `A leaf, a flower, a fruit, or water — whoever offers that to me with devotion, I accept that offering of love from the one whose heart is sincere.`,
+    reading: `patram pushpam phalam toyam yo me bhaktya prayachchhati |
+tad aham bhakty-upahritam ashnami prayatatmanah ||`,
+    translation: `A leaf, a flower, a fruit, or water: whoever offers it to me with love, I gladly partake of that loving gift from one whose heart is given to me.`,
     themes: ["gratitude"],
     keywords: ["10:evening walk", "8:quiet and good", "6:mango", "5:small thing", "5:last piece", "4:grateful"],
     bridge: `Bhagavad Gita 9.26 makes the smallest sincere thing enough: a leaf, a flower, water. What is accepted is not the size of the offering. It is the heart it was carried in.`,
@@ -525,20 +525,20 @@ tad ahaṁ bhakty-upahṛtam aśnāmi prayatātmanaḥ ॥`,
     topicFallback: `the small good thing`,
   },
   "9.27": {
-    reading: `yat karoṣi yad aśnāsi yaj juhoṣi dadāsi yat ।
-yat tapasyasi kaunteya tat kuruṣva mad-arpaṇam ॥`,
-    translation: `Whatever you do, whatever you eat, whatever you offer, whatever you give, whatever austerity you take up, Arjuna — make that an offering to me.`,
+    reading: `yat karoshi yad ashnasi yaj juhoshi dadasi yat |
+yat tapasyasi kaunteya tat kurushva mad-arpanam ||`,
+    translation: `Whatever you do, whatever you eat, whatever you offer, whatever you give, whatever austerity you take up, Arjuna, make it an offering to me.`,
     themes: ["gratitude", "work"],
     keywords: ["8:offer my work", "5:dedicate the day", "4:as an offering"],
-    bridge: `Bhagavad Gita 9.27 folds ordinary acts — working, eating, giving — into one gesture: offer it. Nothing in the day is too plain to be placed somewhere other than your own anxiety.`,
+    bridge: `Bhagavad Gita 9.27 folds ordinary acts like working, eating, and giving into one gesture: offer it. Nothing in the day is too plain to be placed somewhere other than your own anxiety.`,
     practice: `Let the next hour of {topic} be offered rather than clutched. The action stays the same. The owner of the result changes.`,
     takeaway: `Do the next hour as an offering, not as a test you must pass.`,
     topicFallback: `the work`,
   },
   "12.13": {
-    reading: `adveṣṭā sarva-bhūtānāṁ maitraḥ karuṇa eva ca ।
-nirmamo nirahaṅkāraḥ sama-duḥkha-sukhaḥ kṣamī ॥`,
-    translation: `One who hates no being, who is friendly and compassionate, free of "mine" and of ego, even in sorrow and in joy, and patient —`,
+    reading: `adveshta sarva-bhutanam maitrah karuna eva cha |
+nirmamo nirahankarah sama-duhkha-sukhah kshami ||`,
+    translation: `Dear to me is the one who bears ill will toward no being, who is friendly and compassionate, free of 'mine' and of ego, even-minded in pain and pleasure, and forgiving.`,
     themes: ["relationships"],
     keywords: ["10:snapped at each other", "6:let it go", "6:how easy we", "5:used to be", "5:my wife", "5:my husband", "4:each other"],
     bridge: `Bhagavad Gita 12.13 describes a person who is friendly and compassionate without needing to be above the quarrel. Patience here sits next to honesty, not instead of it.`,
@@ -547,9 +547,9 @@ nirmamo nirahaṅkāraḥ sama-duḥkha-sukhaḥ kṣamī ॥`,
     topicFallback: `the moment between you`,
   },
   "12.14": {
-    reading: `santuṣṭaḥ satataṁ yogī yatātmā dṛḍha-niścayaḥ ।
-mayy arpita-mano-buddhir yo mad-bhaktaḥ sa me priyaḥ ॥`,
-    translation: `The yogi who is always content, self-controlled, firm in resolve, with mind and understanding offered to me — that devotee is dear to me.`,
+    reading: `santushtah satatam yogi yatatma dridha-nishchayah |
+mayy arpita-mano-buddhir yo mad-bhaktah sa me priyah ||`,
+    translation: `The yogi who is always content, self-controlled, firm in resolve, with mind and understanding offered to me: that devotee is dear to me.`,
     themes: ["peace", "gratitude"],
     keywords: ["7:contentment", "6:i have enough", "6:family", "5:content", "5:grateful", "5:i love", "4:enough as it is", "4:closeness"],
     bridge: `Bhagavad Gita 12.14 pairs contentment with a firm mind. It is not drift. It is a settled "this is enough" that still knows what it is devoted to.`,
@@ -558,9 +558,9 @@ mayy arpita-mano-buddhir yo mad-bhaktaḥ sa me priyaḥ ॥`,
     topicFallback: `this hour`,
   },
   "12.15": {
-    reading: `yasmān nodvijate loko lokān nodvijate ca yaḥ ।
-harṣāmarṣa-bhayodvegair mukto yaḥ sa ca me priyaḥ ॥`,
-    translation: `One by whom the world is not disturbed, and who is not disturbed by the world, free of excitement, irritation, fear, and agitation — that one is dear to me.`,
+    reading: `yasman nodvijate loko lokan nodvijate cha yah |
+harshamarsha-bhayodvegair mukto yah sa cha me priyah ||`,
+    translation: `One whom the world does not trouble, and who does not trouble the world, who is free of elation, resentment, fear, and anxiety, is dear to me.`,
     themes: ["relationships", "anxiety"],
     keywords: ["8:walking on eggshells", "6:their mood", "5:agitated by them"],
     bridge: `Bhagavad Gita 12.15 is about a two-way quiet: you do not throw the room into alarm, and the room does not get to throw you. Freedom here is from agitation, not from love.`,
@@ -569,8 +569,8 @@ harṣāmarṣa-bhayodvegair mukto yaḥ sa ca me priyaḥ ॥`,
     topicFallback: `them`,
   },
   "14.24": {
-    reading: `sama-duḥkha-sukhaḥ sva-sthaḥ sama-loṣṭāśma-kāñcanaḥ ।
-tulya-priyāpriyo dhīras tulya-nindātma-saṁstutiḥ ॥`,
+    reading: `sama-duhkha-sukhah sva-sthah sama-loshtashma-kanchanah |
+tulya-priyapriyo dhiras tulya-nindatma-samstutih ||`,
     translation: `The same in sorrow and joy, established in the self, seeing a clod, a stone, and gold as alike, equal toward the dear and the unwelcome, steady, the same in blame and in praise.`,
     themes: ["equanimity"],
     keywords: ["10:praise and blame", "5:they criticised", "5:they criticized", "4:applause"],
@@ -580,8 +580,8 @@ tulya-priyāpriyo dhīras tulya-nindātma-saṁstutiḥ ॥`,
     topicFallback: `what they said`,
   },
   "16.21": {
-    reading: `tri-vidhaṁ narakasyedaṁ dvāraṁ nāśanam ātmanaḥ ।
-kāmaḥ krodhas tathā lobhas tasmād etat trayaṁ tyajet ॥`,
+    reading: `tri-vidham narakasyedam dvaram nashanam atmanah |
+kamah krodhas tatha lobhas tasmad etat trayam tyajet ||`,
     translation: `Threefold is this gate of ruin, which destroys the self: desire, anger, and greed. Therefore let these three be given up.`,
     themes: ["anger"],
     keywords: ["6:greed", "5:cannot stop wanting", "4:the three of them"],
@@ -591,9 +591,9 @@ kāmaḥ krodhas tathā lobhas tasmād etat trayaṁ tyajet ॥`,
     topicFallback: `this pull`,
   },
   "18.37": {
-    reading: `yat tad agre viṣam iva pariṇāme 'mṛtopamam ।
-tat sukhaṁ sāttvikaṁ proktam ātma-buddhi-prasāda-jam ॥`,
-    translation: `That happiness which is like poison at first and like nectar at the end, born from the clarity of one's own understanding — that is called sattvic happiness.`,
+    reading: `yat tad agre visham iva pariname 'mritopamam |
+tat sukham sattvikam proktam atma-buddhi-prasada-jam ||`,
+    translation: `The happiness that feels like poison at first and like nectar in the end, born of the serenity of an understanding turned toward the Self, is called sattvic happiness.`,
     themes: ["discipline", "peace"],
     keywords: ["7:hard at first", "6:worth it later", "5:bitter at the start"],
     bridge: `Bhagavad Gita 18.37 distinguishes a happiness that tastes bitter at the start and sweet later. It comes from a clear mind, not from a quick reward.`,
@@ -602,9 +602,9 @@ tat sukhaṁ sāttvikaṁ proktam ātma-buddhi-prasāda-jam ॥`,
     topicFallback: `this effort`,
   },
   "18.47": {
-    reading: `śreyān sva-dharmo viguṇaḥ para-dharmāt sv-anuṣṭhitāt ।
-svabhāva-niyataṁ karma kurvan nāpnoti kilbiṣam ॥`,
-    translation: `Better is one's own dharma, though imperfect, than another's done well. Doing the work set by one's own nature, a person does not incur fault.`,
+    reading: `shreyan sva-dharmo vigunah para-dharmat sv-anushthitat |
+svabhava-niyatam karma kurvan napnoti kilbisham ||`,
+    translation: `Better is one's own dharma, though imperfect, than another's done well. Doing the work set by one's own nature, a person incurs no sin.`,
     themes: ["decisions", "work"],
     keywords: ["6:imperfect at it", "5:my own work", "4:not their job"],
     bridge: `Bhagavad Gita 18.47 repeats a hard mercy: your own work, done with its flaws, is cleaner than someone else's work performed beautifully. Fault does not come from being unfinished at what is yours.`,
@@ -613,8 +613,8 @@ svabhāva-niyataṁ karma kurvan nāpnoti kilbiṣam ॥`,
     topicFallback: `your own work`,
   },
   "18.48": {
-    reading: `saha-jaṁ karma kaunteya sa-doṣam api na tyajet ।
-sarvārambhā hi doṣeṇa dhūmenāgnir ivāvṛtāḥ ॥`,
+    reading: `saha-jam karma kaunteya sa-dosham api na tyajet |
+sarvarambha hi doshena dhumenagnir ivavritah ||`,
     translation: `One should not give up the work born with oneself, Arjuna, even if it has a flaw. Every undertaking is covered by some flaw, as fire is covered by smoke.`,
     themes: ["self-doubt", "work"],
     keywords: ["7:every attempt has a flaw", "6:give up on my work", "4:flawed"],
@@ -624,9 +624,9 @@ sarvārambhā hi doṣeṇa dhūmenāgnir ivāvṛtāḥ ॥`,
     topicFallback: `the work`,
   },
   "18.61": {
-    reading: `īśvaraḥ sarva-bhūtānāṁ hṛd-deśe 'rjuna tiṣṭhati ।
-bhrāmayan sarva-bhūtāni yantrārūḍhāni māyayā ॥`,
-    translation: `The Lord dwells in the heart of every being, Arjuna, turning all beings as if they were mounted on a machine, by māyā.`,
+    reading: `ishvarah sarva-bhutanam hrid-deshe 'rjuna tishthati |
+bhramayan sarva-bhutani yantrarudhani mayaya ||`,
+    translation: `The Lord dwells in the heart of every being, Arjuna, turning all beings as if they were mounted on a machine, by his maya.`,
     themes: ["ego", "anxiety"],
     keywords: ["8:cannot control everything", "8:not the sole controller", "4:like a machine"],
     bridge: `Bhagavad Gita 18.61 is a hard comfort: you are not the sole turner of events. Something sits in the heart of every being, and the day is not a machine you alone are driving.`,
@@ -635,8 +635,8 @@ bhrāmayan sarva-bhūtāni yantrārūḍhāni māyayā ॥`,
     topicFallback: `the outcome`,
   },
   "18.62": {
-    reading: `tam eva śaraṇaṁ gaccha sarva-bhāvena bhārata ।
-tat-prasādāt parāṁ śāntiṁ sthānaṁ prāpsyasi śāśvatam ॥`,
+    reading: `tam eva sharanam gachchha sarva-bhavena bharata |
+tat-prasadat param shantim sthanam prapsyasi shashvatam ||`,
     translation: `Go to that one alone for refuge with your whole being, Arjuna. By that grace you will reach the highest peace, an everlasting place.`,
     themes: ["fear", "peace"],
     keywords: ["7:i need refuge", "6:hand it over", "4:when i pray"],
@@ -646,8 +646,8 @@ tat-prasādāt parāṁ śāntiṁ sthānaṁ prāpsyasi śāśvatam ॥`,
     topicFallback: `this`,
   },
   "18.63": {
-    reading: `iti te jñānam ākhyātaṁ guhyād guhyataraṁ mayā ।
-vimṛśyaitad aśeṣeṇa yathecchasi tathā kuru ॥`,
+    reading: `iti te jnanam akhyatam guhyad guhyataram maya |
+vimrishyaitad asheshena yathechchhasi tatha kuru ||`,
     translation: `Thus I have explained to you the knowledge more secret than what is secret. Reflect on it fully, and then do as you wish.`,
     themes: ["decisions"],
     keywords: ["10:think it through", "8:turning the decision", "8:waiting for certainty", "5:then choose"],
@@ -657,9 +657,9 @@ vimṛśyaitad aśeṣeṇa yathecchasi tathā kuru ॥`,
     topicFallback: `the choice`,
   },
   "18.66": {
-    reading: `sarva-dharmān parityajya mām ekaṁ śaraṇaṁ vraja ।
-ahaṁ tvā sarva-pāpebhyo mokṣayiṣyāmi mā śucaḥ ॥`,
-    translation: `Leaving aside all other dharmas, come to me alone for refuge. I will free you from all that binds. Do not grieve.`,
+    reading: `sarva-dharman parityajya mam ekam sharanam vraja |
+aham tva sarva-papebhyo mokshayishyami ma shuchah ||`,
+    translation: `Let go of every other support of dharma and come to me alone for refuge. I will free you from all sins. Do not grieve.`,
     themes: ["fear", "overwhelm"],
     keywords: ["8:cannot carry", "6:i give up holding", "5:too many duties", "4:do not grieve"],
     bridge: `Bhagavad Gita 18.66 is the verse for a person who cannot carry every duty at once. It offers a single refuge, and it ends with a plain sentence: do not grieve.`,
@@ -668,8 +668,8 @@ ahaṁ tvā sarva-pāpebhyo mokṣayiṣyāmi mā śucaḥ ॥`,
     topicFallback: `all of it`,
   },
   "18.78": {
-    reading: `yatra yogeśvaraḥ kṛṣṇo yatra pārtho dhanur-dharaḥ ।
-tatra śrīr vijayo bhūtir dhruvā nītir matir mama ॥`,
+    reading: `yatra yogeshvarah krishno yatra partho dhanur-dharah |
+tatra shrir vijayo bhutir dhruva nitir matir mama ||`,
     translation: `Where Krishna is, the lord of yoga, and where Arjuna the archer stands, there are fortune, victory, well-being, and steady rightness. That is my conviction.`,
     themes: ["hope"],
     keywords: ["8:we can do this together", "6:not alone in it", "6:a small hope", "5:kinder than"],

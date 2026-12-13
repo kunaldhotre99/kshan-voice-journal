@@ -83,7 +83,7 @@ Each person can only read and write their own rows. The SQL enables row level se
 
 ## The 700 verses
 
-`data/corpus.json` holds all 700 shlokas. Sanskrit and the continuous transliteration are the public-domain verse text from the [vedicscriptures corpus](https://vedicscriptures.github.io). Chapter-end colophons are omitted. Chapter 13 uses the 34-verse count of the 700-verse canon, so `13.1` is *idaṃ śarīraṃ* and there is no `13.35`. Every other chapter keeps the standard verse numbers. A household Gita Press copy prints an extra opening question as 13.1, and from there that chapter is one number higher.
+`data/corpus.json` holds all 700 shlokas. The Sanskrit is the public-domain verse text from the [vedicscriptures corpus](https://vedicscriptures.github.io), and the transliteration is a plain English spelling (no diacritics) generated from its IAST by `scripts/simple_translit.py`. Chapter-end colophons are omitted. Chapter 13 uses the 34-verse count of the 700-verse canon, so `13.1` is *idaṃ śarīraṃ* and there is no `13.35`. Every other chapter keeps the standard verse numbers. A household Gita Press copy prints an extra opening question as 13.1, and from there that chapter is one number higher.
 
 Speaker lines and editorial variant notes were removed. In 3.8 the corpus typo `प्रसिद्ध्येद` is corrected to `प्रसिध्येद`. English is an original plain-language rendering.
 

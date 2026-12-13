@@ -147,7 +147,7 @@ export type Shloka = {
   /** Guidance verses can be matched to a minute. Narrative verses stay in the reader. */
   kind: VerseKind;
   devanagari: string;
-  /** Continuous IAST from the source corpus, lightly punctuated. */
+  /** Plain English spelling (ASCII, no diacritics) generated from the source IAST. */
   transliteration: string;
   /** Word-divided reading for display. */
   reading: string;
