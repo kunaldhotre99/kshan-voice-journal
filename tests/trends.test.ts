@@ -44,7 +44,9 @@ describe("mood trends", () => {
   });
 
   it("writes a weekly insight from the dominant mood and the direction of the week", () => {
-    expect(weeklyInsight([], now, 7)).toMatch(/next entry/i);
+    expect(weeklyInsight([], now, 7)).toMatch(/still open/i);
+    expect(weeklyInsight([], now, 7)).not.toMatch(/[—–]/);
+    expect(weeklyInsight([entry(0, "Hopeful")], now, 7)).not.toMatch(/[—–]/);
     expect(weeklyInsight([entry(0, "Hopeful")], now, 7)).toMatch(/hopeful/i);
 
     const heavierThenLighter = [entry(6, "Anxious"), entry(5, "Anxious"), entry(1, "Calm"), entry(0, "Peaceful")];

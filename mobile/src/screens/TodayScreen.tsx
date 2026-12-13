@@ -4,16 +4,8 @@ import { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
 import { createLocalEntry } from "../../../lib/entries";
 import type { RecentHero } from "../../../lib/match";
 import { formatLongDate, greeting } from "../../../lib/format";
-import { SAMPLE_MINUTES } from "../../../lib/samples";
 import type { Entry, EntrySource } from "../../../lib/types";
 import { colors, serif } from "../theme";
-
-const SAMPLES = [
-  { id: "work", title: "The review moved", kicker: "Work, and the result" },
-  { id: "night", title: "Awake at 3am", kicker: "A racing mind" },
-  { id: "snap", title: "We snapped", kicker: "A small quarrel" },
-  { id: "walk", title: "The evening walk", kicker: "A quiet good thing" },
-] as const;
 
 export function TodayScreen({
   now,
@@ -75,7 +67,7 @@ export function TodayScreen({
       return;
     }
     setWriting(true);
-    setNote("Type the minute, or tap one of the sample days.");
+    setNote("Type the minute in your own words.");
   }
 
   async function begin() {
@@ -97,10 +89,10 @@ export function TodayScreen({
         ExpoSpeechRecognitionModule.start({ lang: "en-US", interimResults: true, continuous: true, addsPunctuation: true });
         hearing.current = true;
       } else {
-        setNote("Speech recognition is unavailable here. Hold the minute, then type it, or use a sample.");
+        setNote("Speech recognition is unavailable here. Hold the minute, then type it.");
       }
     } catch {
-      setNote("The microphone stayed quiet. Type the minute, or use a sample.");
+      setNote("The microphone stayed quiet. You can type the minute instead.");
     }
     timer.current = setInterval(() => {
       const remain = Math.max(0, 60 - Math.floor((Date.now() - started) / 1000));
@@ -152,17 +144,6 @@ export function TodayScreen({
           </Pressable>
         </View>
       )}
-      <Text style={styles.section}>Try a minute immediately</Text>
-      {SAMPLES.map((sample) => (
-        <Pressable
-          key={sample.id}
-          style={styles.row}
-          onPress={() => onSave(createLocalEntry({ text: SAMPLE_MINUTES.find((item) => item.id === sample.id)!.text, source: "sample", recent }))}
-        >
-          <Text style={styles.rowTitle}>{sample.title}</Text>
-          <Text style={styles.rowKicker}>{sample.kicker}</Text>
-        </Pressable>
-      ))}
     </View>
   );
 }
@@ -202,8 +183,4 @@ const styles = StyleSheet.create({
   },
   save: { marginTop: 10, backgroundColor: colors.ink, borderRadius: 999, paddingVertical: 12, alignItems: "center" },
   saveLabel: { color: "#f8f1e8" },
-  section: { marginTop: 28, letterSpacing: 1.2, textTransform: "uppercase", color: colors.muted, fontSize: 12 },
-  row: { marginTop: 10, backgroundColor: colors.paper, borderRadius: 16, padding: 14 },
-  rowTitle: { color: colors.ink, fontSize: 16 },
-  rowKicker: { color: colors.muted, marginTop: 2 },
 });

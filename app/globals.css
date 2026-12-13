@@ -210,8 +210,6 @@ textarea { resize: none; }
 .row-kicker { font-size: 0.78rem; }
 .chev { color: var(--muted); font-size: 1.3rem; line-height: 1; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.recent-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.recent-head .section-label { margin-bottom: 0; }
 
 .compose textarea {
   width: 100%;
@@ -271,13 +269,6 @@ textarea { resize: none; }
 .btn:disabled { opacity: 0.45; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; margin-bottom: 0.5rem; }
 .history-actions { margin-top: 22px; }
-.text-btn {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--saffron-deep);
-  font-size: 0.86rem;
-}
 .back {
   border: 0;
   background: none;
@@ -432,8 +423,24 @@ textarea { resize: none; }
 .bar-row i { height: 8px; border-radius: 99px; background: rgba(42, 33, 24, 0.08); display: block; }
 .bar-row b { display: block; height: 8px; border-radius: 99px; }
 .bar-row em { font-style: normal; color: var(--muted); font-size: 0.8rem; }
-.empty-card { padding: 18px; display: grid; gap: 14px; }
-.empty-card p { margin: 0; line-height: 1.45; }
+.empty-card { padding: 20px 18px 18px; display: grid; gap: 8px; }
+.empty-card p { margin: 0; line-height: 1.5; }
+.empty-card .kicker { margin: 0; }
+.empty-title {
+  font-family: var(--font-fraunces), Palatino, Georgia, serif;
+  font-weight: 520;
+  letter-spacing: -0.03em;
+  font-size: 1.55rem;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0;
+}
+.chart-caption {
+  margin: 0 10px 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
 
 .bezel {
   margin: 16px auto 0;

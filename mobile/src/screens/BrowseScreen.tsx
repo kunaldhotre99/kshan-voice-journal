@@ -42,7 +42,10 @@ export function BrowseScreen() {
           </Pressable>
         ))}
       </ScrollView>
-      <Text style={styles.count}>{results.length} verses</Text>
+      <Text style={styles.count}>{results.length} {results.length === 1 ? "verse" : "verses"}</Text>
+      {results.length === 0 && !open ? (
+        <Text style={styles.body}>No verse matches that. Try another word, or a number like 2.47.</Text>
+      ) : null}
       {open ? <Reading verse={open} onBack={() => setOpenId(null)} /> : results.slice(0, 30).map((verse) => (
         <Pressable key={verse.id} style={styles.row} onPress={() => setOpenId(verse.id)}>
           <Text style={styles.kicker}>{verse.id} · {verse.kind}</Text>

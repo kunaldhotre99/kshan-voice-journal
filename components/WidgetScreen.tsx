@@ -51,7 +51,7 @@ export function WidgetScreen({
     }
     await navigator.clipboard.writeText(text);
     trackVerseShared("share", verse!.id);
-    notify("Copied — ready for WhatsApp");
+    notify("Copied. Ready for WhatsApp.");
   }
 
   const firstLine = verse.devanagari.split("\n")[0] ?? verse.devanagari;
@@ -67,7 +67,7 @@ export function WidgetScreen({
         if (item) trackWidgetCycled(item.verseId, next);
       }}
     >
-      Next relatable verse ({(cursor % cluster.length) + 1}/{cluster.length})
+      Next verse · {(cursor % cluster.length) + 1} of {cluster.length}
     </button>
   ) : null;
 
@@ -76,7 +76,7 @@ export function WidgetScreen({
       <p className="eyebrow">Home screen</p>
       <h1 className="display">Today’s line, on the glass.</h1>
       <p className="lede">
-        {personal ? "This is the widget a home screen would show after this minute." : "A real verse is waiting here until the first minute is saved."}
+        {personal ? "This is today’s line, the way a home screen holds it." : "Save a minute, and today’s line will be waiting here."}
       </p>
       <div className="seg" role="tablist">
         <button type="button" className={platform === "ios" ? "on" : ""} onClick={() => setPlatform("ios")}>iOS</button>

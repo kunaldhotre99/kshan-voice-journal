@@ -3,6 +3,8 @@ import { POST } from "@/app/api/reflect/route";
 import {
   acceptChosenReflection,
   extractCompletion,
+  REFLECTION_SYSTEM_PROMPT,
+  reflectionUserPayload,
   isReasoningChatModel,
   openaiModelChain,
   parseModelJson,
@@ -145,6 +147,48 @@ describe("multi-provider reflection", () => {
     const xai = providerRequest({ id: "xai", model: "grok-3-mini", apiKey: "x-test" }, "system", "{}");
     expect(xai.url).toBe("https://api.x.ai/v1/chat/completions");
     expect(String(xai.init.body)).toContain("grok-3-mini");
+  });
+
+  it("tells the model to avoid editorial dashes and strips any that slip through", () => {
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/never use an em dash/i);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/en dash/i);
+    expect(reflectionUserPayload("a quiet walk", [])).toMatch(/never use an em dash/i);
+    expect(reflectionUserPayload("a quiet walk", [])).toMatch(/en dash/i);
+
+    const candidates = selectCandidates(DRIVING_TEST);
+    const ids = candidates.map((verse) => verse.id);
+    const accepted = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: "A driving test is tomorrow — and the licence is part of a move for work. Your claim is on the drive itself, not on whether the examiner passes you. Take the next honest action as a beginner, and let the result arrive without becoming your worth.",
+        takeaway: "Do the drive in front of you — and let the result sit outside your worth.",
+        mood: "Anxious",
+        alternates: [
+          {
+            verseId: "2.48",
+            reflection: "The licence and the move can sit beside the driving test — without becoming the same task. Evenness means the examiner's result does not get to rewrite the drive you are about to take. Stay with the next honest action, and let both outcomes be allowed.",
+            takeaway: "Let the driving test stay a drive – not a verdict on the move.",
+          },
+          {
+            verseId: "6.5",
+            reflection: ALT_B_REFLECTION,
+            takeaway: ALT_B_TAKEAWAY,
+          },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(accepted.ok).toBe(true);
+    if (!accepted.ok) return;
+    const notes = [accepted.reflection, ...accepted.reflection.alternates];
+    for (const note of notes) {
+      expect(note.explanation).not.toMatch(/[—–]/);
+      expect(note.takeaway).not.toMatch(/[—–]/);
+    }
+    expect(accepted.reflection.explanation).toContain("tomorrow, and the licence");
+    expect(accepted.reflection.takeaway).toContain("you, and let");
+    expect(accepted.reflection.alternates[0]?.takeaway).toBe("Let the driving test stay a drive, not a verdict on the move.");
   });
 
   it("accepts one candidate verse and rejects anything outside the corpus", () => {
