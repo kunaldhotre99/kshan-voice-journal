@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { buildSampleHistory } from "../lib/entries";
-import { acceptModelReflection } from "../lib/guard";
+import { applyModelReflection, buildSampleHistory } from "../lib/entries";
 import { citation, getShloka } from "../lib/shlokas";
 import type { Entry, Mood } from "../lib/types";
 import { BrowseScreen } from "./src/screens/BrowseScreen";
@@ -38,33 +37,33 @@ export default function App() {
   async function openEntry(entry: Entry) {
     let saved = entry;
     const url = process.env.EXPO_PUBLIC_REFLECT_URL;
-    const verse = getShloka(entry.verseId);
-    if (url && verse) {
+    if (url) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
       try {
         const response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: entry.text, verseId: entry.verseId }),
+          body: JSON.stringify({ text: entry.text }),
+          signal: controller.signal,
         });
         if (response.ok) {
-          const data = (await response.json()) as { explanation?: string; takeaway?: string };
-          if (typeof data.explanation === "string" && typeof data.takeaway === "string") {
-            const verdict = acceptModelReflection({
-              explanation: data.explanation,
-              takeaway: data.takeaway,
-              verseId: verse.id,
-              devanagari: verse.devanagari,
-              userText: entry.text,
-            });
-            if (verdict.ok) {
-              saved = { ...entry, explanation: data.explanation.trim(), takeaway: data.takeaway.trim(), reflectionSource: "model" };
-            }
-          }
+          const data = (await response.json()) as {
+            verseId?: unknown;
+            explanation?: unknown;
+            reflection?: unknown;
+            takeaway?: unknown;
+            mood?: unknown;
+          };
+          saved = applyModelReflection(entry, data) ?? entry;
         }
       } catch {
         saved = entry;
+      } finally {
+        clearTimeout(timer);
       }
     }
+    const verse = getShloka(saved.verseId);
     if (verse) {
       const today: WidgetToday = {
         verseId: verse.id,

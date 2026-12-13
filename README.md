@@ -19,15 +19,27 @@ npm run typecheck
 npm run build
 ```
 
+## Reflection
+
+With no API key, the phone writes the reflection from the verse library. It names the situation in its own words. It does not paste the raw minute back.
+
+To let a small model choose the verse and write the note, set one variable on Vercel (Project → Settings → Environment Variables). If several are set, the first match in this order is used:
+
+```bash
+OPENAI_API_KEY=...   # gpt-4o-mini
+GEMINI_API_KEY=...   # gemini-2.0-flash — free tier at https://aistudio.google.com/apikey
+XAI_API_KEY=...      # grok-3-mini
+```
+
+`POST /api/reflect` sends the minute and about twelve verified guidance verses. The model must return one of those ids. Any other id is rejected. Under the verse, the screen says whether the note came from live AI or was written on the phone.
+
 ## The 700 verses
 
 `data/corpus.json` holds all 700 shlokas. Sanskrit and the continuous transliteration are the public-domain verse text from the [vedicscriptures corpus](https://vedicscriptures.github.io). Chapter-end colophons are omitted. Chapter 13 uses the 34-verse count of the 700-verse canon, so `13.1` is *idaṃ śarīraṃ* and there is no `13.35`. Every other chapter keeps the standard verse numbers. A household Gita Press copy prints an extra opening question as 13.1, and from there that chapter is one number higher.
 
 Speaker lines and editorial variant notes were removed. In 3.8 the corpus typo `प्रसिद्ध्येद` is corrected to `प्रसिध्येद`. English is an original plain-language rendering.
 
-Each verse is tagged `guidance` or `narrative`. The daily matcher only recommends guidance. Battlefield setup, questions, and the vision’s stage directions stay in the reader. Sanjaya’s closing line, 18.78, is guidance.
-
-Without `OPENAI_API_KEY`, the reflection is written on the device from that library and quotes the minute. If the key is set, `POST /api/reflect` may rephrase the reflection. It cannot choose or invent a verse.
+Each verse is tagged `guidance` or `narrative`. The daily matcher only recommends guidance. Battlefield setup, questions, and the vision’s stage directions stay in the reader. Sanjaya’s closing line, 18.78, is guidance. When a key is set, the model may choose among the verified candidates for that minute. It cannot invent a shloka. With no key, the same library is used on the phone.
 
 To rebuild the file after a fresh download of the Sanskrit:
 
@@ -98,7 +110,7 @@ An optional reflection server, same contract as the web route:
 EXPO_PUBLIC_REFLECT_URL=https://your-host/api/reflect
 ```
 
-The phone still chooses the verse. The server may only rephrase that verse.
+The phone still writes a full reflection on its own. When this URL is set, the server may choose one verified guidance verse from the candidates and replace the note. It cannot invent a shloka.
 
 Check the native project before a store build:
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { downloadShareCard } from "@/components/shareImage";
 import { dayLabel, formatTime } from "@/lib/format";
+import { reflectionSourceLine } from "@/lib/reflect";
 import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry, Mood } from "@/lib/types";
@@ -99,10 +100,7 @@ export function ReflectScreen({
         <p>{entry.explanation}</p>
       </div>
 
-      <p className="badge">
-        Verified verse from the Gita library
-        {entry.reflectionSource === "model" ? " · wording from the reflection model" : " · written on this phone"}
-      </p>
+      <p className="badge">{reflectionSourceLine(entry.reflectionSource)}</p>
 
       <div className="row-actions">
         <button type="button" className="btn primary" onClick={() => void share()}>

@@ -1,5 +1,5 @@
 import type { Entry, EntrySource } from "./types";
-import { detectMood } from "./mood";
+import { detectMood, parseMood } from "./mood";
 import { matchVerse } from "./match";
 import { composeReflection } from "./reflect";
 import { getShloka } from "./shlokas";
@@ -50,41 +50,72 @@ export function buildSampleHistory(now = new Date()): Entry[] {
   });
 }
 
+export function applyModelReflection(
+  local: Entry,
+  data: {
+    verseId?: unknown;
+    explanation?: unknown;
+    reflection?: unknown;
+    takeaway?: unknown;
+    mood?: unknown;
+  },
+): Entry | null {
+  const verseId = typeof data.verseId === "string" ? data.verseId.trim() : "";
+  const explanation = (typeof data.explanation === "string"
+    ? data.explanation
+    : typeof data.reflection === "string"
+      ? data.reflection
+      : ""
+  ).trim();
+  const takeaway = (typeof data.takeaway === "string" ? data.takeaway : "").trim();
+  if (!verseId || !explanation || !takeaway) return null;
+  const verse = getShloka(verseId);
+  if (!verse || verse.kind !== "guidance") return null;
+  const verdict = acceptModelReflection({
+    explanation,
+    takeaway,
+    verseId: verse.id,
+    devanagari: verse.devanagari,
+    userText: local.text,
+  });
+  if (!verdict.ok) return null;
+  const mood = parseMood(data.mood);
+  return {
+    ...local,
+    verseId: verse.id,
+    themes: verse.themes,
+    explanation,
+    takeaway,
+    mood: mood ?? local.mood,
+    reflectionSource: "model",
+  };
+}
+
 export async function createEntry(input: {
   text: string;
   source: EntrySource;
   durationSec?: number;
 }): Promise<Entry> {
   const local = createLocalEntry(input);
-  const verse = getShloka(local.verseId);
-  if (!verse) return local;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), 15000);
     const response = await fetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: local.text, verseId: local.verseId }),
+      body: JSON.stringify({ text: local.text }),
       signal: controller.signal,
     });
     clearTimeout(timer);
     if (!response.ok) return local;
-    const data = (await response.json()) as { explanation?: string; takeaway?: string };
-    if (typeof data.explanation !== "string" || typeof data.takeaway !== "string") return local;
-    const verdict = acceptModelReflection({
-      explanation: data.explanation,
-      takeaway: data.takeaway,
-      verseId: verse.id,
-      devanagari: verse.devanagari,
-      userText: local.text,
-    });
-    if (!verdict.ok) return local;
-    return {
-      ...local,
-      explanation: data.explanation.trim(),
-      takeaway: data.takeaway.trim(),
-      reflectionSource: "model",
+    const data = (await response.json()) as {
+      verseId?: unknown;
+      explanation?: unknown;
+      reflection?: unknown;
+      takeaway?: unknown;
+      mood?: unknown;
     };
+    return applyModelReflection(local, data) ?? local;
   } catch {
     return local;
   }

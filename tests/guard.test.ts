@@ -40,4 +40,14 @@ describe("model reflection guard", () => {
     ).toBe(false);
     expect(check("Short.", "Too short really.")).toEqual({ ok: false, reason: "explanation_length" });
   });
+
+  it("rejects a reflection that pastes the raw minute", () => {
+    const raw = "I am a beginner learner driver and i have an exam tomorrow. The drive test in vicroads. I urgently need the licence.";
+    const dumped = `This minute was specific: "${raw}" Bhagavad Gita 2.47 says to stay with the action rather than the outcome of the driving test.`;
+    expect(check(dumped, "Do the drive in front of you, and let the result sit outside your worth.", raw).ok).toBe(false);
+    expect(check(dumped, "Do the drive in front of you, and let the result sit outside your worth.", raw)).toEqual({
+      ok: false,
+      reason: "verbatim",
+    });
+  });
 });

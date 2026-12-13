@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { reflectionSourceLine } from "../../../lib/reflect";
 import { getShloka } from "../../../lib/shlokas";
 import type { Entry, Mood } from "../../../lib/types";
 import { MOODS } from "../../../lib/types";
@@ -41,6 +42,7 @@ export function ReflectScreen({
         <Text style={styles.kicker}>For this minute</Text>
         <Text style={styles.body}>{entry.explanation}</Text>
       </View>
+      <Text style={styles.note}>{reflectionSourceLine(entry.reflectionSource)}</Text>
     </View>
   );
 }
@@ -59,4 +61,5 @@ const styles = StyleSheet.create({
   body: { marginTop: 12, color: colors.ink, lineHeight: 22, fontSize: 16 },
   carry: { marginTop: 14, backgroundColor: colors.paper, borderRadius: 22, padding: 16, borderLeftWidth: 3, borderLeftColor: colors.saffron },
   takeaway: { fontFamily: serif, fontSize: 24, lineHeight: 30, color: colors.ink, marginTop: 6 },
+  note: { marginTop: 14, color: colors.muted, fontSize: 13, lineHeight: 18 },
 });

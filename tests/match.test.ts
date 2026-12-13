@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { matchVerse } from "@/lib/match";
+import { matchVerse, selectCandidates } from "@/lib/match";
 import { SAMPLE_MINUTES } from "@/lib/samples";
-import { getShloka } from "@/lib/shlokas";
+import { getShloka, GUIDANCE } from "@/lib/shlokas";
+
+const DRIVING_TEST =
+  "I am a beginner learner driver and i have an exam tomorrow. The drive test in vicroads. I urgently need to get the driving licence as its a requirement for my rmo role when i move to tas in 3 weeks so need to pass...";
 
 function expectVerse(text: string, id: string) {
   const result = matchVerse(text);
@@ -29,6 +32,29 @@ describe("verse matching", () => {
     expectVerse(SAMPLE_MINUTES.find((sample) => sample.id === "night")!.text, "6.26");
     expectVerse(SAMPLE_MINUTES.find((sample) => sample.id === "snap")!.text, "12.13");
     expectVerse(SAMPLE_MINUTES.find((sample) => sample.id === "walk")!.text, "9.26");
+  });
+
+  it("matches a high-stakes driving test to action, not to passing weather", () => {
+    const result = matchVerse(DRIVING_TEST);
+    expect(result.verse.id).toBe("2.47");
+    expect(result.verse.id).not.toBe("2.14");
+    expect(result.ranked[0]?.id).toBe("2.47");
+    expectVerse("I have a job interview tomorrow and I need to pass. I keep rehearsing the outcome.", "2.47");
+
+    const candidates = selectCandidates(DRIVING_TEST);
+    expect(candidates.length).toBeGreaterThanOrEqual(12);
+    expect(candidates.length).toBeLessThanOrEqual(15);
+    expect(new Set(candidates.map((verse) => verse.id)).size).toBe(candidates.length);
+    const themes = new Set(candidates.map((verse) => verse.themes[0]));
+    expect(themes.size).toBeGreaterThanOrEqual(4);
+    for (const verse of candidates) {
+      expect(verse.kind).toBe("guidance");
+      expect(getShloka(verse.id)?.kind).toBe("guidance");
+      expect(GUIDANCE.some((item) => item.id === verse.id)).toBe(true);
+    }
+    expect(candidates.map((verse) => verse.id)).toEqual(expect.arrayContaining(["2.47", "2.48", "6.5"]));
+    expect(selectCandidates("asdf qwerty zzz").every((verse) => verse.kind === "guidance")).toBe(true);
+    expect(selectCandidates("asdf qwerty zzz").length).toBeGreaterThanOrEqual(12);
   });
 
   it("matches other everyday situations to a single verified verse", () => {
