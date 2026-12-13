@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptModelReflection } from "@/lib/guard";
+import { acceptModelReflection, mentionsUser } from "@/lib/guard";
 import { getShloka } from "@/lib/shlokas";
 
 const verse = getShloka("2.47")!;
@@ -39,6 +39,18 @@ describe("model reflection guard", () => {
       ).ok,
     ).toBe(false);
     expect(check("Short.", "Too short really.")).toEqual({ ok: false, reason: "explanation_length" });
+  });
+
+  it("matches study against studying, exam against exams, and a word that is only in the takeaway", () => {
+    expect(mentionsUser("You can return to the study in front of you today.", "I keep putting off studying")).toBe(true);
+    expect(mentionsUser("The exam is close, and the result is not your worth.", "I have exams tomorrow and I cannot sleep.")).toBe(true);
+    const explanation =
+      "Everyone should remember to breathe and trust a calm path through ordinary life, staying present with whatever arises in a general way today.";
+    expect(mentionsUser(explanation, "I keep studying for the exam tomorrow and I cannot sleep.")).toBe(false);
+    expect(mentionsUser(explanation, "I keep studying for the exam tomorrow and I cannot sleep.", "Come back to the study once.")).toBe(true);
+    expect(
+      check(explanation, "Come back to the study once.", "I keep studying for the exam tomorrow and I cannot sleep.").ok,
+    ).toBe(true);
   });
 
   it("rejects a reflection that pastes the raw minute", () => {

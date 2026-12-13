@@ -29,7 +29,7 @@ type Concept = {
 const CONCEPTS: Concept[] = [
   {
     id: "exam",
-    pattern: /\bexam\b|\btest\b|\binterview\b|vicroads|licen[cs]e|learner driver|need to pass|driving test|drive test|\bperformance\b|deadline|\burgent/,
+    pattern: /\bexams?\b|\btests?\b|\binterviews?\b|vicroads|licen[cs]e|learner driver|need to pass|driving test|drive test|\bperformance\b|deadlines?|\burgent|\bstudying\b|\bstudies\b|\bstudy\b/,
     themes: ["work", "attachment", "equanimity", "anxiety"],
     lexicon: ["exam", "test", "interview", "outcome", "fruit", "action", "result", "duty", "licence", "license", "pressure", "success", "failure"],
   },
@@ -59,7 +59,7 @@ const CONCEPTS: Concept[] = [
   },
   {
     id: "relationship",
-    pattern: /each other|\bwife\b|\bhusband\b|marriage|snapped at|\bpartner\b/,
+    pattern: /each other|\bwife\b|\bhusband\b|marriage|\bpartner\b/,
     themes: ["relationships"],
     lexicon: ["friend", "love", "quarrel", "kindness"],
   },
@@ -77,9 +77,9 @@ const CONCEPTS: Concept[] = [
   },
   {
     id: "gratitude",
-    pattern: /grateful|gratitude|thankful|evening walk/,
+    pattern: /grateful|gratitude|thankful|evening walk|contentment|contented|\bfamily\b|\bi love\b|closeness/,
     themes: ["gratitude", "peace"],
-    lexicon: ["grateful", "offering", "gift", "peace"],
+    lexicon: ["grateful", "offering", "gift", "peace", "content", "contentment"],
   },
   {
     id: "anxiety",

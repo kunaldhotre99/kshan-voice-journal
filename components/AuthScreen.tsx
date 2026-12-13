@@ -156,10 +156,10 @@ export function AuthScreen({
       ) : (
         <>
           <p className="eyebrow">{creating ? "Create account" : "Welcome back"}</p>
-          <h1 className="display">{creating ? "A place with your name." : "Sign in to your minutes."}</h1>
+          <h1 className="display">{creating ? "A place with your name." : "Sign in to your journal."}</h1>
           <p className="lede">
             {creating
-              ? "Add your name and email. Your minutes can then meet you on the next phone."
+              ? "Add your name and email. Your journal can then meet you on the next phone."
               : "The same account opens your week on any phone."}
           </p>
 

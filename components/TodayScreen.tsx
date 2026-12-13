@@ -58,7 +58,7 @@ export function TodayScreen({
 
       {compose ? (
         <div className="compose">
-          <p className="eyebrow">Write this minute</p>
+          <p className="eyebrow">Write this moment</p>
           <h1 className="display">Ordinary words are enough.</h1>
           {note && <p className="note">{note}</p>}
           <textarea
@@ -117,7 +117,7 @@ export function TodayScreen({
               className={recorder.recording ? "record is-on" : "record"}
               data-testid="record"
               aria-pressed={recorder.recording}
-              aria-label={recorder.recording ? "Finish the minute" : "Begin a 60 second recording"}
+              aria-label={recorder.recording ? "Finish the moment" : "Begin a 60 second recording"}
               disabled={saving}
               onClick={() => (recorder.recording ? recorder.stop() : void recorder.start())}
             >
@@ -134,7 +134,7 @@ export function TodayScreen({
               )}
             </button>
           </div>
-          <p className="hint">{recorder.recording ? "Tap to finish" : recorder.speechSupported ? "Tap once. Speak as you would to someone who loves you." : "Tap for the minute, or write it below."}</p>
+          <p className="hint">{recorder.recording ? "Tap to finish" : recorder.speechSupported ? "Tap once. Speak as you would to someone who loves you." : "Tap for the moment, or write it below."}</p>
 
           {recorder.recording && (
             <div className="live ph-no-capture" data-ph-no-capture="true" aria-live="polite">
@@ -161,7 +161,7 @@ export function TodayScreen({
             <div className="card empty-card">
               <p className="kicker">{signedIn ? "With you" : "On this phone"}</p>
               <p className="empty-title">Nothing saved yet.</p>
-              <p>When you speak or write a minute, it will wait here for you.</p>
+              <p>When you speak or write a moment, it will wait here for you.</p>
             </div>
           ) : (
             <div className="stack">

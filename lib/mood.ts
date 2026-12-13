@@ -10,15 +10,15 @@ export function parseMood(value: unknown): Mood | null {
 
 const RULES: Array<{ mood: Mood; weight: number; pattern: RegExp }> = [
   { mood: "Overwhelmed", weight: 6, pattern: /overwhelm|everything landed|where to start|too much on the list/ },
-  { mood: "Anxious", weight: 6, pattern: /anxious|anxiety|what ifs|chest is tight|chest feels tight|mind racing|3am|3 am|afraid|scared|terrified|\bexam\b|\btest\b|drive test|driving test|\binterview\b|need to pass|\burgently\b|learner driver|performance anxiety/ },
+  { mood: "Anxious", weight: 6, pattern: /anxious|anxiety|what ifs|chest is tight|chest feels tight|mind racing|3am|3 am|afraid|scared|terrified|\bexams?\b|\btests?\b|\bstudying\b|\bstudies\b|\bstudy\b|drive test|driving test|\binterviews?\b|need to pass|\burgently\b|learner driver|performance anxiety/ },
   { mood: "Anxious", weight: 5, pattern: /fraud|impostor|imposter/ },
-  { mood: "Frustrated", weight: 6, pattern: /frustrat|snapped|furious|so angry|\brage\b|temper/ },
+  { mood: "Frustrated", weight: 6, pattern: /frustrat|snapped|furious|so angry|\brage\b|temper|procrastinat|putting off|\bput off\b/ },
   { mood: "Grateful", weight: 6, pattern: /grateful|gratitude|thankful/ },
   { mood: "Hopeful", weight: 6, pattern: /hopeful|a small hope/ },
   { mood: "Energised", weight: 6, pattern: /\benergy\b|energised|energized|went for a run/ },
   { mood: "Peaceful", weight: 6, pattern: /peaceful|at dusk|at peace|nothing is wrong/ },
   { mood: "Sad", weight: 5, pattern: /funeral|\bgrief\b|passed away|\bmiss\b|feels empty|empty chair/ },
-  { mood: "Stressed", weight: 5, pattern: /stayed late|\bmanager\b|\bboss\b|deadline|shoulders|\bstressed\b|invoice/ },
+  { mood: "Stressed", weight: 5, pattern: /stayed late|\bmanager\b|\bboss\b|deadlines?|shoulders|\bstressed\b|invoice/ },
   { mood: "Calm", weight: 5, pattern: /\bcalm\b|slow start/ },
 ];
 

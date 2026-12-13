@@ -362,7 +362,7 @@ describe("openai neural neighbours", () => {
     expect(new Set(applied?.widgetCluster?.map((item) => item.verseId)).size).toBe(6);
     expect(applied?.alternates?.every((item) => item.explanation.length > 60)).toBe(true);
     expect(reflectionSourceLine(applied!.reflectionSource, applied!.retrievalEngine)).toBe(
-      "A verse from the Gita, written for this minute.",
+      "A verse from the Gita, written for this moment.",
     );
     expect(reflectionSourceLine("local")).toMatch(/kept on this phone/);
 

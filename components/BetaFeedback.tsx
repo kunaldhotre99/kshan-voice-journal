@@ -26,7 +26,7 @@ export function BetaFeedback() {
     <section className="feedback" aria-labelledby="beta-feedback-title" data-testid="beta-feedback">
       <p className="eyebrow">For this week together</p>
       <h2 id="beta-feedback-title" className="feedback-title">How is Kshan feeling?</h2>
-      <p className="feedback-lede">Only if you feel like saying. The minute itself stays uninterrupted.</p>
+      <p className="feedback-lede">Only if you feel like saying. The moment itself stays uninterrupted.</p>
 
       <fieldset>
         <legend>What felt most helpful?</legend>

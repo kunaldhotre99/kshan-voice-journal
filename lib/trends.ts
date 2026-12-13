@@ -81,10 +81,10 @@ function valenceShift(entries: Entry[], now: Date, days: number): "lighter" | "h
 export function weeklyInsight(entries: Entry[], now: Date, days: 7 | 30): string {
   const ranged = entriesInRange(entries, now, days);
   if (ranged.length === 0) {
-    return "The week is still open. One honest minute is enough for the first mark.";
+    return "The week is still open. One honest moment is enough for the first mark.";
   }
   if (ranged.length === 1) {
-    return `One minute is already a true start. It landed as ${ranged[0].mood.toLowerCase()}, and the other days will fill in as you return.`;
+    return `One moment is already a true start. It landed as ${ranged[0].mood.toLowerCase()}, and the other days will fill in as you return.`;
   }
   const moods = topMoods(ranged);
   const themes = topThemes(ranged);

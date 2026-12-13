@@ -29,7 +29,7 @@ export function WidgetScreen({
       : [];
   const shown = cluster.length > 0 ? cluster[cursor % cluster.length] : null;
   const verse = getShloka(shown?.verseId ?? latest?.verseId ?? "2.47");
-  const takeaway = shown?.takeaway ?? latest?.takeaway ?? "One quiet minute is enough to begin.";
+  const takeaway = shown?.takeaway ?? latest?.takeaway ?? "One quiet moment is enough to begin.";
   const personal = Boolean(latest && verse);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export function WidgetScreen({
       <p className="lede widget-note">
         This is a live preview of how today’s verse will look on a phone’s home screen. Real home-screen widgets will be available soon in the iOS and Android apps.
       </p>
-      {!personal && <p className="fine">Save a minute, and today’s line will be waiting here.</p>}
+      {!personal && <p className="fine">Save a moment, and today’s line will be waiting here.</p>}
       <div className="seg" role="tablist">
         <button type="button" className={platform === "ios" ? "on" : ""} onClick={() => setPlatform("ios")}>iOS</button>
         <button type="button" className={platform === "android" ? "on" : ""} onClick={() => setPlatform("android")}>Android</button>
@@ -148,7 +148,7 @@ export function WidgetScreen({
 
       {!personal && (
         <button type="button" className="btn ghost wide" onClick={onRecord}>
-          Record today’s minute
+          Record today’s moment
         </button>
       )}
 

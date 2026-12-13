@@ -1,4 +1,4 @@
-import { acceptChosenReflection, completeReflection, resolveProvider } from "@/lib/ai";
+import { acceptChosenReflection, completeReflection, GUARD_RETRY_HINT, resolveProvider } from "@/lib/ai";
 import { neuralMatch } from "@/lib/embeddings";
 import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates, type RecentHero } from "@/lib/match";
 import type { Neighbourhood } from "@/lib/match";
@@ -50,11 +50,20 @@ export async function POST(request: Request) {
   try {
     const retrieved = await retrieve(text, recent);
     const ids = retrieved.candidates.map((verse) => verse.id);
-    const completion = await completeReflection(provider, text, briefCandidates(retrieved.candidates), controller.signal, recent);
+    const briefs = briefCandidates(retrieved.candidates);
+    let completion = await completeReflection(provider, text, briefs, controller.signal, recent);
     if (!completion.ok) {
       return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
     }
-    const verdict = acceptChosenReflection({ content: completion.content, candidateIds: ids, userText: text });
+    let verdict = acceptChosenReflection({ content: completion.content, candidateIds: ids, userText: text });
+    if (!verdict.ok && !controller.signal.aborted) {
+      const retry = await completeReflection(provider, text, briefs, controller.signal, recent, GUARD_RETRY_HINT);
+      if (!retry.ok) {
+        return Response.json({ fallback: true, reason: retry.reason, retrievalEngine: retrieved.engine }, { status: 502 });
+      }
+      completion = retry;
+      verdict = acceptChosenReflection({ content: retry.content, candidateIds: ids, userText: text });
+    }
     if (!verdict.ok) {
       return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine }, { status: 422 });
     }

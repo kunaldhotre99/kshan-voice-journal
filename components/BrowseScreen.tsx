@@ -40,7 +40,7 @@ export function BrowseScreen() {
       <p className="eyebrow">All 700</p>
       <h1 className="display">Read the Gita.</h1>
       <p className="lede">
-        Every verse is here. A minute of the day is matched only to a guidance verse. The battlefield and the questions stay in the book.
+        Every verse is here. A moment from the day is matched only to a guidance verse. The battlefield and the questions stay in the book.
       </p>
       {!open && (
       <label className="search">

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createLocalEntry } from "@/lib/entries";
 import { isVerbatimDump } from "@/lib/guard";
 import { matchVerse, selectCandidates } from "@/lib/match";
-import { composeReflection, humanizeDashes, reflectionSourceLine } from "@/lib/reflect";
+import { composeReflection, describeSituation, humanizeDashes, reflectionSourceLine } from "@/lib/reflect";
 import { SAMPLE_MINUTES } from "@/lib/samples";
 import { sharePlainText } from "@/lib/share";
 import { containsVerbatimPassage } from "@/lib/guard";
@@ -52,9 +52,9 @@ describe("personal reflection", () => {
       expect.arrayContaining(["2.47", "2.48", "6.5"]),
     );
     expect(reflectionSourceLine("local")).toMatch(/kept on this phone/);
-    expect(reflectionSourceLine("model")).toBe("A verse from the Gita, written for this minute.");
+    expect(reflectionSourceLine("model")).toBe("A verse from the Gita, written for this moment.");
     expect(reflectionSourceLine("model", "openai-embeddings")).toBe(
-      "A verse from the Gita, written for this minute.",
+      "A verse from the Gita, written for this moment.",
     );
     expect(reflection.explanation).not.toMatch(/[—–]/);
     expect(reflection.takeaway).not.toMatch(/[—–]/);
@@ -102,6 +102,15 @@ describe("personal reflection", () => {
     for (const note of [entry.explanation, entry.takeaway, ...(entry.alternates ?? []).flatMap((item) => [item.explanation, item.takeaway]), ...(entry.widgetCluster ?? []).map((item) => item.takeaway)]) {
       expect(note).not.toMatch(/[—–]/);
     }
+  });
+
+  it("does not treat a snap as a couple's argument", () => {
+    const text = "I snapped at my colleague in the standup and I am still hot about it.";
+    const situation = describeSituation(text);
+    expect(situation.toLowerCase()).toContain("snapped");
+    expect(situation.toLowerCase()).not.toMatch(/couple|wife|husband|partner|the two of you/);
+    const reflection = composeReflection(text, matchVerse(text).verse);
+    expect(reflection.explanation.toLowerCase()).not.toMatch(/couple|wife|husband|partner|the two of you/);
   });
 
   it("turns editorial dashes into ordinary punctuation and keeps them out of reflections", () => {

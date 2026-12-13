@@ -47,10 +47,10 @@ export function TrendsScreen({
           <p className="empty-title">{entries.length === 0 ? "The week is still open." : "Nothing from these days yet."}</p>
           <p>
             {entries.length === 0
-              ? "Speak or write one minute, and the first mark will land here. A few days together is enough to see how the time has felt."
+              ? "Speak or write one moment, and the first mark will land here. A few days together is enough to see how the time has felt."
               : signedIn
-                ? "A minute today would start the line again. The days you already kept are still with your account."
-                : "A minute today would start the line again. The days you already kept are still on this phone."}
+                ? "A moment today would start the line again. The days you already kept are still with your account."
+                : "A moment today would start the line again. The days you already kept are still on this phone."}
           </p>
         </div>
       ) : (

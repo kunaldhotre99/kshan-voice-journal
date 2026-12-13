@@ -3,10 +3,10 @@ import type { ReflectionSource, RetrievalEngine, Shloka, Theme } from "./types";
 
 const TOPIC_CUES: Array<{ label: string; pattern: RegExp }> = [
   { label: "the driving test", pattern: /vicroads|drive test|driving test|learner driver|driving licen/ },
-  { label: "the exam", pattern: /\bexam\b|\binterview\b|need to pass|\btest\b/ },
+  { label: "the exam", pattern: /\bexams?\b|\binterviews?\b|need to pass|\btests?\b|\bstudying\b|\bstudies\b|\bstudy\b/ },
   { label: "the review", pattern: /the review|\breview\b/ },
   { label: "your manager", pattern: /\bmanager\b|\bboss\b/ },
-  { label: "the deadline", pattern: /deadline/ },
+  { label: "the deadline", pattern: /deadlines?/ },
   { label: "the diagnosis", pattern: /diagnosis/ },
   { label: "money", pattern: /invoice|\brent\b|\bmoney\b|\bbills\b/ },
   { label: "your father", pattern: /miss dad|\bfather\b/ },
@@ -90,7 +90,7 @@ export function describeSituation(text: string): string {
   if (/vicroads|drive test|driving test|learner driver|driving licen/.test(norm)) {
     return "A driving test is close, and the licence is tied to a move and to work that depends on passing. The pressure is real. The result is being asked to carry more than the drive in front of you.";
   }
-  if (/\bexam\b|\binterview\b|need to pass/.test(norm)) {
+  if (/\bexams?\b|\binterviews?\b|need to pass|\bstudying\b|\bstudies\b|\bstudy\b/.test(norm)) {
     return "An exam is close, and passing has started to feel like the only door. What you can actually do is smaller, and more yours, than the outcome you are holding.";
   }
   if (/\bmanager\b/.test(norm) && /review/.test(norm)) {
@@ -106,7 +106,7 @@ export function describeSituation(text: string): string {
     return "You are awake when you meant to be asleep, and it is hard to tell which unfinished thing is actually urgent.";
   }
   if (/\bsnapped\b/.test(norm)) {
-    return "The two of you snapped over something small, and it is still between you. You miss the ease that used to be ordinary.";
+    return "You snapped, and it is still with you. The words came out hotter than the moment called for.";
   }
   if (/\bwalk\b/.test(norm) && /evening|grateful/.test(norm)) {
     return "The evening was quiet and good, and the walk did not need to solve anything. Gratitude is already enough for this minute.";
@@ -141,8 +141,11 @@ export function describeSituation(text: string): string {
   if (/decision|\bchoose\b|\bchoice\b|waiting for certainty/.test(norm)) {
     return "A choice has been turning over, and certainty is not arriving on its own. It can be made with the light you already have.";
   }
-  if (/deadline/.test(norm)) {
+  if (/deadlines?/.test(norm)) {
     return "A deadline moved, and the rush is still in the body. The work is real. The panic does not have to set the standard.";
+  }
+  if (/procrastinat|putting off|\bput off\b/.test(norm)) {
+    return "You have been putting this off, and the delay is starting to weigh more than the task itself.";
   }
 
   const topic = pickTopic(text);
@@ -179,7 +182,7 @@ function practiceLine(text: string, verse: Shloka, topic: string): string {
   if (verse.id === "2.47" && /vicroads|drive test|driving test|learner driver|driving licen/.test(norm)) {
     return "The drive in front of you only has to be honest. It does not have to secure the licence, the move, or how the result comes back.";
   }
-  if (verse.id === "2.47" && /\bexam\b|\binterview\b|need to pass/.test(norm)) {
+  if (verse.id === "2.47" && /\bexams?\b|\binterviews?\b|need to pass|\bstudying\b|\bstudies\b/.test(norm)) {
     return "The action in front of you only has to be honest. It does not have to secure the outcome, or how it will be received.";
   }
   if (verse.id === "6.5" && !/fraud|impostor|imposter|not cut out/.test(norm)) {
@@ -212,6 +215,6 @@ export const RATE_LIMIT_NOTE =
   "Today's reflections are full, so this one was written on this phone.";
 
 export function reflectionSourceLine(source: ReflectionSource, _retrieval?: RetrievalEngine | null): string {
-  if (source === "model") return "A verse from the Gita, written for this minute.";
+  if (source === "model") return "A verse from the Gita, written for this moment.";
   return "A verse from the Gita, kept on this phone.";
 }

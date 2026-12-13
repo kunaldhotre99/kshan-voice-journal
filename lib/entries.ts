@@ -230,11 +230,12 @@ export function applyModelReflection(
   const retrievalEngine: RetrievalEngine | undefined =
     data.retrievalEngine === "openai-embeddings" || data.retrievalEngine === "tfidf" ? data.retrievalEngine : undefined;
   const written = readWrittenAlternates(data.alternates, local.text, verse.id);
-  if (written) {
+  if (written && written.length > 0) {
     const primary: AlternateVerse = { verseId: verse.id, explanation, takeaway, themes: verse.themes };
-    if (sameOpening([primary.explanation, written[0].explanation, written[1].explanation])) return null;
+    const writtenIds = written.map((item) => item.verseId);
+    if (sameOpening([primary.explanation, ...written.map((item) => item.explanation)])) return null;
     const clusterIds = guidanceIds(data.clusterIds, 6);
-    const ordered = [verse.id, written[0].verseId, written[1].verseId, ...clusterIds.filter((id) => id !== verse.id && id !== written[0].verseId && id !== written[1].verseId)].slice(0, 6);
+    const ordered = [verse.id, ...writtenIds, ...clusterIds.filter((id) => id !== verse.id && !writtenIds.includes(id))].slice(0, 6);
     const notes = [primary, ...written];
     const widgetCluster: WidgetClusterItem[] = ordered.map((id, index) => {
       const note = notes.find((item) => item.verseId === id);
@@ -281,7 +282,7 @@ function sameOpening(notes: string[]): boolean {
   return new Set(openings).size !== notes.length;
 }
 
-function readWrittenAlternates(value: unknown, userText: string, primaryId: string): [AlternateVerse, AlternateVerse] | null {
+function readWrittenAlternates(value: unknown, userText: string, primaryId: string): AlternateVerse[] | null {
   if (!Array.isArray(value)) return null;
   const notes: AlternateVerse[] = [];
   const seen = new Set<string>([primaryId]);
@@ -312,8 +313,8 @@ function readWrittenAlternates(value: unknown, userText: string, primaryId: stri
     notes.push({ verseId: verse.id, explanation, takeaway, themes: verse.themes });
     if (notes.length === 2) break;
   }
-  if (notes.length !== 2) return null;
-  return [notes[0], notes[1]];
+  if (notes.length === 0) return null;
+  return notes;
 }
 
 export async function createEntry(input: {

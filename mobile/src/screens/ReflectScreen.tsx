@@ -59,7 +59,7 @@ export function ReflectScreen({
         <Text style={styles.takeaway}>{entry.takeaway}</Text>
       </View>
       <View style={styles.card}>
-        <Text style={styles.kicker}>For this minute</Text>
+        <Text style={styles.kicker}>For this moment</Text>
         <Text style={styles.body}>{entry.explanation}</Text>
       </View>
       <Text style={styles.note}>{reflectionSourceLine(entry.reflectionSource, entry.retrievalEngine)}</Text>

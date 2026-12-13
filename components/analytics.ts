@@ -70,7 +70,7 @@ export function initAnalytics() {
     });
 }
 
-/** Name and email only. The minute and the reflection are not person properties. */
+/** Name and email only. The moment and the reflection are not person properties. */
 export function identifyAccount(user: { id: string; name?: string | null; email?: string | null }) {
   const payload = identifyPayload(user);
   pendingIdentity = payload;

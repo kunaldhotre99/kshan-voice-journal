@@ -121,7 +121,7 @@ export function ReflectScreen({
       </blockquote>
 
       <div className="explain">
-        <p className="kicker">For this minute</p>
+        <p className="kicker">For this moment</p>
         <p>{entry.explanation}</p>
       </div>
 

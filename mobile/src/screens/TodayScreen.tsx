@@ -35,7 +35,7 @@ export function TodayScreen({
     });
     const error = ExpoSpeechRecognitionModule.addListener("error", () => {
       hearing.current = false;
-      setNote("Live transcription stopped. The minute can still be typed.");
+      setNote("Live transcription stopped. The moment can still be typed.");
     });
     return () => {
       result.remove();
@@ -67,7 +67,7 @@ export function TodayScreen({
       return;
     }
     setWriting(true);
-    setNote("Type the minute in your own words.");
+    setNote("Type the moment in your own words.");
   }
 
   async function begin() {
@@ -89,10 +89,10 @@ export function TodayScreen({
         ExpoSpeechRecognitionModule.start({ lang: "en-US", interimResults: true, continuous: true, addsPunctuation: true });
         hearing.current = true;
       } else {
-        setNote("Speech recognition is unavailable here. Hold the minute, then type it.");
+        setNote("Speech recognition is unavailable here. Hold the moment, then type it.");
       }
     } catch {
-      setNote("The microphone stayed quiet. You can type the minute instead.");
+      setNote("The microphone stayed quiet. You can type the moment instead.");
     }
     timer.current = setInterval(() => {
       const remain = Math.max(0, 60 - Math.floor((Date.now() - started) / 1000));
@@ -111,6 +111,8 @@ export function TodayScreen({
 
   return (
     <View>
+      <Text style={styles.brand}>Kshan</Text>
+      <Text style={styles.brandSub}>A minute with the Gita</Text>
       <Text style={styles.eyebrow}>{greeting(now)}</Text>
       <Text style={styles.display}>Say the day as it was.</Text>
       <Text style={styles.lede}>Sixty seconds. One verse, chosen for what you actually said.</Text>
@@ -136,7 +138,7 @@ export function TodayScreen({
             multiline
             value={draft}
             onChangeText={setDraft}
-            placeholder="The minute, in your own words"
+            placeholder="The moment, in your own words"
             placeholderTextColor={colors.muted}
           />
           <Pressable style={styles.save} onPress={saveDraft}>
@@ -149,6 +151,8 @@ export function TodayScreen({
 }
 
 const styles = StyleSheet.create({
+  brand: { marginTop: 18, fontFamily: serif, fontSize: 22, color: colors.ink },
+  brandSub: { color: colors.muted, fontSize: 13, marginTop: 2 },
   eyebrow: { marginTop: 18, letterSpacing: 1.4, textTransform: "uppercase", color: colors.muted, fontSize: 12 },
   display: { fontFamily: serif, fontSize: 36, lineHeight: 40, color: colors.ink, marginTop: 8 },
   lede: { marginTop: 8, color: "#4e4338", fontSize: 16, lineHeight: 22 },

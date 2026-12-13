@@ -446,6 +446,77 @@ describe("multi-provider reflection", () => {
     expect(models).toEqual(["gpt-6.1-sol"]);
     expect(await stopped.json()).toEqual({ fallback: true, reason: "upstream", retrievalEngine: "tfidf" });
   });
+
+  it("keeps a valid primary when an alternate fails the guard", () => {
+    const candidates = selectCandidates(DRIVING_TEST);
+    const ids = candidates.map((verse) => verse.id);
+    const generic =
+      "Everyone should remember to breathe and trust a calm path through ordinary life, staying present with whatever arises in a general way today.";
+    const accepted = acceptChosenReflection({
+      content: JSON.stringify({
+        verseId: "2.47",
+        reflection: GOOD_REFLECTION,
+        takeaway: GOOD_TAKEAWAY,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.48", reflection: generic, takeaway: "Stay present with whatever arises." },
+          { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+        ],
+      }),
+      candidateIds: ids,
+      userText: DRIVING_TEST,
+    });
+    expect(accepted.ok).toBe(true);
+    if (!accepted.ok) return;
+    expect(accepted.reflection.verseId).toBe("2.47");
+    expect(accepted.reflection.alternates.map((note) => note.verseId)).toEqual(["6.5"]);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/12\.14/);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/2\.71/);
+  });
+
+  it("retries the reflection once when the first output fails the guard", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const generic = JSON.stringify({
+      verseId: "2.47",
+      reflection:
+        "Everyone should remember to breathe and trust a calm path through ordinary life, staying present with whatever arises in a general way today.",
+      takeaway: "Stay present with whatever arises.",
+      mood: "Calm",
+      alternates: [
+        { verseId: "2.48", reflection: ALT_A_REFLECTION, takeaway: ALT_A_TAKEAWAY },
+        { verseId: "6.5", reflection: ALT_B_REFLECTION, takeaway: ALT_B_TAKEAWAY },
+      ],
+    });
+    const bodies: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      bodies.push(String(init?.body ?? ""));
+      const content = bodies.length === 1 ? generic : goodJson("2.47");
+      return new Response(JSON.stringify(openaiPayload(content)), { status: 200 });
+    });
+
+    const response = await POST(request(DRIVING_TEST));
+    expect(response.status).toBe(200);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toMatch(/specific situation/i);
+    expect(bodies[0]).not.toMatch(/specific situation/i);
+    expect(((await response.json()) as { verseId: string }).verseId).toBe("2.47");
+
+    bodies.length = 0;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      bodies.push(String(init?.body ?? ""));
+      return new Response(JSON.stringify(openaiPayload(generic)), { status: 200 });
+    });
+    const rejected = await POST(request(DRIVING_TEST));
+    expect(rejected.status).toBe(422);
+    expect(bodies).toHaveLength(2);
+    expect(await rejected.json()).toEqual({ fallback: true, reason: "not_personal", retrievalEngine: "tfidf" });
+  });
 });
 
 function request(text: string) {
