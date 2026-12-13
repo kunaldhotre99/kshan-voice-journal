@@ -1,6 +1,22 @@
 import type { AccountProfile } from "@/lib/account";
 import { BetaFeedback } from "./BetaFeedback";
 
+const PRO_FEATURES = [
+  "A verse chosen for what you actually said",
+  "A reflection in ordinary language",
+  "Mood trends and a weekly insight",
+  "A home-screen widget with today’s line",
+] as const;
+
+function TierMark({ included }: { included: boolean }) {
+  if (included) return <span className="compare-yes" role="img" aria-label="Included" />;
+  return (
+    <span className="compare-no" aria-label="Not included">
+      -
+    </span>
+  );
+}
+
 export function ProScreen({
   onContinue,
   account,
@@ -10,42 +26,17 @@ export function ProScreen({
   account?: AccountProfile | null;
   onSignOut?: () => void;
 }) {
+  const kept = account ? "Kept with your account, on every phone" : "Kept on this phone, with no account";
+  const rows = [
+    { feature: "One 60-second voice note, every day", free: true, pro: true },
+    { feature: kept, free: true, pro: Boolean(account) },
+    ...PRO_FEATURES.map((feature) => ({ feature, free: false, pro: true })),
+  ];
+
   return (
-    <section className="screen" data-screen="pro">
-      <p className="eyebrow">Pro</p>
-      <h1 className="display">The minute stays free.</h1>
-      <p className="lede">A quiet subscription for the part that answers back. About the price of a cup of chai.</p>
+    <section className="screen" data-screen="profile" aria-labelledby="profile-title">
+      <h1 id="profile-title" className="eyebrow profile-heading">Profile</h1>
 
-      <div className="price">
-        <span>$1.99</span>
-        <em>per month</em>
-      </div>
-
-      <div className="plans">
-        <article className="plan">
-          <h2>Free</h2>
-          <ul>
-            <li>One 60-second voice note, every day</li>
-            <li>{account ? "Kept with your account, on every phone" : "Kept on this phone, with no account"}</li>
-          </ul>
-        </article>
-        <article className="plan pro">
-          <h2>Pro · $1.99 / month</h2>
-          <ul>
-            <li>A verse chosen for what you actually said</li>
-            <li>A reflection in ordinary language</li>
-            <li>Mood trends and a weekly insight</li>
-            <li>A home-screen widget with today’s line</li>
-          </ul>
-        </article>
-      </div>
-
-      <button type="button" className="btn primary wide pro-cta" onClick={onContinue}>
-        Continue journaling
-      </button>
-      <p className="fine">
-        Nothing is charged this week. The verse, the trends, and the widget stay open with the free minute, so you can live with the whole day.
-      </p>
       {account && onSignOut && (
         <section className="account" data-testid="account" aria-labelledby="account-title">
           <p className="eyebrow">Account</p>
@@ -57,6 +48,47 @@ export function ProScreen({
           </button>
         </section>
       )}
+
+      <section className="membership" aria-labelledby="membership-title">
+        <h2 id="membership-title" className="display">The minute stays free.</h2>
+        <p className="lede">A quiet subscription for the part that answers back. About the price of a cup of chai.</p>
+
+        <div className="price">
+          <span>$1.99</span>
+          <em>per month</em>
+        </div>
+
+        <div className="compare">
+          <h3 id="compare-title" className="section-label">Free vs Pro</h3>
+          <p className="compare-plan">Pro · $1.99 / month</p>
+          <table aria-labelledby="compare-title">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Free</th>
+                <th scope="col">Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.feature}>
+                  <th scope="row">{row.feature}</th>
+                  <td><TierMark included={row.free} /></td>
+                  <td><TierMark included={row.pro} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <button type="button" className="btn primary wide pro-cta" data-testid="go-pro" onClick={onContinue}>
+          Go Pro
+        </button>
+        <p className="fine">
+          Nothing is charged this week. The verse, the trends, and the widget stay open with the free minute, so you can live with the whole day.
+        </p>
+      </section>
+
       <BetaFeedback />
     </section>
   );

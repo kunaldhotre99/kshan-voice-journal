@@ -126,7 +126,7 @@ export default function App() {
           ["trends", "Trends"],
           ["gita", "Gita"],
           ["widget", "Widget"],
-          ["pro", "Pro"],
+          ["pro", "Profile"],
         ] as const).map(([id, label]) => (
           <Pressable key={id} style={styles.tab} onPress={() => setTab(id)}>
             <Text style={[styles.tabLabel, tab === id && styles.tabOn]}>{label}</Text>
