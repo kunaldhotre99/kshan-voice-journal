@@ -1,3 +1,5 @@
+import { BetaFeedback } from "./BetaFeedback";
+
 export function ProScreen({ onContinue }: { onContinue: () => void }) {
   return (
     <section className="screen" data-screen="pro">
@@ -35,6 +37,7 @@ export function ProScreen({ onContinue }: { onContinue: () => void }) {
       <p className="fine">
         Nothing is billed here, and no card is taken. On the real app the free minute would save the voice note; Pro would be the verse, the trends, and the widget. This preview leaves every door open so the full day can be felt.
       </p>
+      <BetaFeedback />
     </section>
   );
 }

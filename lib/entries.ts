@@ -270,6 +270,12 @@ export function applyModelReflection(
   return retrievalEngine ? { ...focused, retrievalEngine } : focused;
 }
 
+/** Keeps the on-phone verse when the server asks the client to fall back. */
+export function applyReflectPayload(local: Entry, data: Record<string, unknown>): Entry {
+  if (data.rateLimited === true) return { ...local, rateLimited: true };
+  return applyModelReflection(local, data) ?? local;
+}
+
 function sameOpening(notes: string[]): boolean {
   const openings = notes.map((note) => normalize(note).slice(0, 48));
   return new Set(openings).size !== notes.length;
@@ -331,6 +337,7 @@ export async function createEntry(input: {
     clearTimeout(timer);
     if (!response.ok) return local;
     const data = (await response.json()) as {
+      rateLimited?: unknown;
       verseId?: unknown;
       explanation?: unknown;
       reflection?: unknown;
@@ -340,7 +347,7 @@ export async function createEntry(input: {
       clusterIds?: unknown;
       alternates?: unknown;
     };
-    return applyModelReflection(local, data) ?? local;
+    return applyReflectPayload(local, data);
   } catch {
     return local;
   }

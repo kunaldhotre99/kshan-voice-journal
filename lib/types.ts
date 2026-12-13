@@ -127,6 +127,8 @@ export type Entry = {
   reflectionSource: ReflectionSource;
   /** Set when the server chose the verse. Neural match is called out in the footer. */
   retrievalEngine?: RetrievalEngine;
+  /** This minute stayed on the phone because the IP had used its live reflections for the day. */
+  rateLimited?: boolean;
   /** Two fresh neighbours the reader can swap into the hero card. */
   alternates?: AlternateVerse[];
   /** Five or six relatable shlokas, led by the verse on the card. */

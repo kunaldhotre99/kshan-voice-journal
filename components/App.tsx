@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { buildSampleHistory, chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
 import { clearStoredEntries, loadEntries, saveEntries } from "@/lib/storage";
 import type { Entry, EntrySource, Mood } from "@/lib/types";
+import { initAnalytics, trackAlternateSelected, trackMinuteCompleted, trackTabViewed } from "./analytics";
 import { BrowseScreen } from "./BrowseScreen";
 import { Mark } from "./Mark";
 import { ProScreen } from "./ProScreen";
@@ -28,7 +29,13 @@ export function App() {
     setEntries(sortEntries(loadEntries()));
     setNow(new Date());
     setReady(true);
+    initAnalytics();
   }, []);
+
+  useEffect(() => {
+    if (!ready || view === "reflect") return;
+    trackTabViewed(view);
+  }, [ready, view]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -52,6 +59,7 @@ export function App() {
     const begun = Date.now();
     try {
       const entry = await createEntry({ text: trimmed, source, durationSec, recent: recentHeroes(entries, now) });
+      trackMinuteCompleted(entry);
       const wait = 480 - (Date.now() - begun);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       commit([entry, ...entries.filter((item) => item.id !== entry.id)]);
@@ -67,10 +75,12 @@ export function App() {
   }
 
   function onChoose(id: string, verseId: string) {
-    commit(entries.map((entry) => {
-      if (entry.id !== id) return entry;
-      return chooseAlternate(entry, verseId) ?? entry;
-    }));
+    const current = entries.find((entry) => entry.id === id);
+    const next = current ? chooseAlternate(current, verseId) : null;
+    if (!current || !next) return;
+    const slotIndex = current.alternates?.findIndex((item) => item.verseId === verseId) ?? -1;
+    if (slotIndex === 0 || slotIndex === 1) trackAlternateSelected(current.verseId, verseId, slotIndex === 0 ? 1 : 2);
+    commit(entries.map((entry) => (entry.id === id ? next : entry)));
   }
 
   function onLoadSample() {

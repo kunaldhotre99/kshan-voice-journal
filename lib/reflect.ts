@@ -161,6 +161,10 @@ export function composeReflection(text: string, verse: Shloka, slot = 0): Reflec
   return { explanation, takeaway, topic, themes: verse.themes };
 }
 
+/** Shown under the verse when this IP has used its live reflections for the day. */
+export const RATE_LIMIT_NOTE =
+  "Live reflections for this connection are full today, so this one was written on this phone.";
+
 export function reflectionSourceLine(source: ReflectionSource, retrieval?: RetrievalEngine | null): string {
   if (source === "model" && retrieval === "openai-embeddings") {
     return "Verified verse from the Gita library · live AI + neural match";

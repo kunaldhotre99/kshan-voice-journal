@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { applyModelReflection, buildSampleHistory, chooseAlternate, recentHeroes } from "../lib/entries";
+import { applyReflectPayload, buildSampleHistory, chooseAlternate, recentHeroes } from "../lib/entries";
 import { widgetPayload } from "../lib/widgetData";
 import type { Entry, Mood } from "../lib/types";
 import { BrowseScreen } from "./src/screens/BrowseScreen";
@@ -49,6 +49,7 @@ export default function App() {
         });
         if (response.ok) {
           const data = (await response.json()) as {
+            rateLimited?: unknown;
             verseId?: unknown;
             explanation?: unknown;
             reflection?: unknown;
@@ -58,7 +59,7 @@ export default function App() {
             clusterIds?: unknown;
             alternates?: unknown;
           };
-          saved = applyModelReflection(entry, data) ?? entry;
+          saved = applyReflectPayload(entry, data);
         }
       } catch {
         saved = entry;
