@@ -17,12 +17,16 @@ export function TodayScreen({
   saving,
   onCreate,
   onOpen,
+  firstName,
+  signedIn,
 }: {
   now: Date;
   entries: Entry[];
   saving: boolean;
   onCreate: (text: string, source: EntrySource, seconds?: number) => Promise<void>;
   onOpen: (id: string) => void;
+  firstName?: string;
+  signedIn?: boolean;
 }) {
   const [compose, setCompose] = useState(false);
   const [draft, setDraft] = useState("");
@@ -85,9 +89,13 @@ export function TodayScreen({
         </div>
       ) : (
         <>
-          <p className="eyebrow">{greeting(now)}</p>
+          <p className="eyebrow">{greeting(now, signedIn ? firstName : undefined)}</p>
           <h1 className="display">Say the day as it was.</h1>
-          <p className="lede">Sixty seconds. One verse, chosen for what you actually said. No account. It stays on this phone.</p>
+          <p className="lede">
+            {signedIn
+              ? "Sixty seconds. One verse, chosen for what you actually said."
+              : "Sixty seconds. One verse, chosen for what you actually said. No account. It stays on this phone."}
+          </p>
 
           <div className={recorder.recording ? "stage is-on" : "stage"}>
             <svg className="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -151,7 +159,7 @@ export function TodayScreen({
           <p className="section-label">Recent</p>
           {recent.length === 0 ? (
             <div className="card empty-card">
-              <p className="kicker">On this phone</p>
+              <p className="kicker">{signedIn ? "With you" : "On this phone"}</p>
               <p className="empty-title">Nothing saved yet.</p>
               <p>When you speak or write a minute, it will wait here for you.</p>
             </div>

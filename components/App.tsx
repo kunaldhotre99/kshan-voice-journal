@@ -1,10 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { accountFromAuthUser, type AccountProfile } from "@/lib/account";
 import { chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
-import { clearStoredEntries, loadEntries, saveEntries } from "@/lib/storage";
+import {
+  deleteAllCloudEntries,
+  deleteCloudEntries,
+  openAccountJournal,
+  pushPendingJournal,
+  refreshAccountJournal,
+  upsertCloudEntries,
+} from "@/lib/journalCloud";
+import { applyLoadedJournal, mergeAccountEntries, syncPlan } from "@/lib/journalSync";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
+import {
+  clearAccountCache,
+  clearPendingSync,
+  loadEntries,
+  loadUserEntries,
+  markPendingSync,
+  readPendingSync,
+  saveEntries,
+  saveUserEntries,
+} from "@/lib/storage";
 import type { Entry, EntrySource, Mood } from "@/lib/types";
-import { initAnalytics, trackAlternateSelected, trackMinuteCompleted, trackTabViewed } from "./analytics";
+import { identifyAccount, initAnalytics, resetAccountAnalytics, trackAlternateSelected, trackMinuteCompleted, trackTabViewed } from "./analytics";
+import { AuthScreen } from "./AuthScreen";
 import { BrowseScreen } from "./BrowseScreen";
 import { Mark } from "./Mark";
 import { ProScreen } from "./ProScreen";
@@ -15,9 +37,12 @@ import { TrendsScreen } from "./TrendsScreen";
 import { WidgetScreen } from "./WidgetScreen";
 
 type View = Tab | "reflect";
+type Phase = "boot" | "auth" | "ready";
 
 export function App() {
-  const [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState<Phase>("boot");
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [account, setAccount] = useState<AccountProfile | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [view, setView] = useState<View>("today");
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -25,31 +50,181 @@ export function App() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  useEffect(() => {
-    setEntries(sortEntries(loadEntries()));
+  const entriesRef = useRef(entries);
+  const accountRef = useRef(account);
+  const clientRef = useRef(client);
+  const savingRef = useRef(false);
+  const persistCount = useRef(0);
+  const syncChain = useRef<Promise<void>>(Promise.resolve());
+  const loadedFor = useRef<string | null>(null);
+  const loadingFor = useRef<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  entriesRef.current = entries;
+  accountRef.current = account;
+  clientRef.current = client;
+  savingRef.current = saving;
+
+  function notify(message: string) {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
+  }
+
+  async function enterAccount(next: AccountProfile, supabase: SupabaseClient) {
+    accountRef.current = next;
+    setAccount(next);
+    identifyAccount({ id: next.id, name: next.fullName, email: next.email });
+    if (loadedFor.current === next.id) {
+      setPhase("ready");
+      return;
+    }
+    if (loadingFor.current === next.id) return;
+    loadingFor.current = next.id;
+    const pending = readPendingSync(next.id);
+    const baseline = pending === "clear" ? [] : sortEntries(mergeAccountEntries(loadUserEntries(next.id), loadEntries()));
+    entriesRef.current = baseline;
+    setEntries(baseline);
     setNow(new Date());
-    setReady(true);
+    setPhase("ready");
+    const result = await openAccountJournal(supabase, next.id);
+    if (accountRef.current?.id !== next.id) {
+      clearAccountCache(next.id);
+      return;
+    }
+    loadedFor.current = next.id;
+    loadingFor.current = null;
+    const merged = applyLoadedJournal(result.entries, baseline, entriesRef.current);
+    entriesRef.current = merged.entries;
+    setEntries(merged.entries);
+    saveUserEntries(next.id, merged.entries);
+    if (merged.upload.length > 0) {
+      if (result.offline) markPendingSync(next.id, "sync");
+      else {
+        try {
+          await upsertCloudEntries(supabase, next.id, merged.upload);
+        } catch {
+          markPendingSync(next.id, "sync");
+        }
+      }
+    }
+    if (result.offline) notify("Your account is open. Saved minutes will reach it when the connection is back.");
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = getSupabaseBrowserClient();
     initAnalytics();
+    if (!supabase) {
+      const local = sortEntries(loadEntries());
+      entriesRef.current = local;
+      setEntries(local);
+      setNow(new Date());
+      setPhase("ready");
+      return;
+    }
+    clientRef.current = supabase;
+    setClient(supabase);
+    const slowBoot = window.setTimeout(() => {
+      if (cancelled || loadingFor.current || loadedFor.current) return;
+      setPhase((current) => (current === "boot" ? "auth" : current));
+    }, 8000);
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      window.setTimeout(() => {
+        if (cancelled) return;
+        if (event === "TOKEN_REFRESHED") return;
+        const next = session?.user ? accountFromAuthUser(session.user) : null;
+        if (event === "USER_UPDATED" && next) {
+          accountRef.current = next;
+          setAccount(next);
+          identifyAccount({ id: next.id, name: next.fullName, email: next.email });
+          return;
+        }
+        if (!next) {
+          if (event === "SIGNED_OUT") {
+            const id = accountRef.current?.id;
+            if (id) clearAccountCache(id);
+            resetAccountAnalytics();
+          }
+          loadedFor.current = null;
+          loadingFor.current = null;
+          accountRef.current = null;
+          entriesRef.current = [];
+          setAccount(null);
+          setEntries([]);
+          setActiveId(null);
+          setPhase("auth");
+          return;
+        }
+        if (event === "INITIAL_SESSION" || event === "SIGNED_IN") void enterAccount(next, supabase);
+      }, 0);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(slowBoot);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (!ready || view === "reflect") return;
+    if (phase !== "ready" || !account) return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const current = clientRef.current;
+      const id = accountRef.current?.id;
+      if (!current || !id || savingRef.current || persistCount.current > 0) return;
+      void refreshAccountJournal(current, id, entriesRef.current)
+        .then((next) => {
+          if (accountRef.current?.id !== id) return;
+          entriesRef.current = next;
+          setEntries(next);
+        })
+        .catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [phase, account?.id]);
+
+  useEffect(() => {
+    if (phase !== "ready" || view === "reflect") return;
     trackTabViewed(view);
-  }, [ready, view]);
+  }, [phase, view]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view, activeId]);
 
-  function notify(message: string) {
-    setToast(message);
-    window.setTimeout(() => setToast(null), 2400);
-  }
-
   function commit(next: Entry[]) {
     const sorted = sortEntries(next);
-    saveEntries(sorted);
+    const previous = entriesRef.current;
+    entriesRef.current = sorted;
     setEntries(sorted);
+    const id = accountRef.current?.id;
+    const supabase = clientRef.current;
+    if (!id || !supabase) {
+      saveEntries(sorted);
+      return;
+    }
+    saveUserEntries(id, sorted);
+    const plan = syncPlan(previous, sorted);
+    if (!plan.clearAll && plan.upsert.length === 0 && plan.removeIds.length === 0) return;
+    persistCount.current += 1;
+    syncChain.current = syncChain.current.then(async () => {
+      try {
+        if (plan.clearAll || readPendingSync(id) === "clear") await deleteAllCloudEntries(supabase, id);
+        if (!plan.clearAll) {
+          await upsertCloudEntries(supabase, id, plan.upsert);
+          await deleteCloudEntries(supabase, id, plan.removeIds);
+        }
+        clearPendingSync(id);
+      } catch {
+        markPendingSync(id, plan.clearAll ? "clear" : "sync");
+        notify(plan.clearAll
+          ? "Cleared on this phone. The account will catch up when the connection is back."
+          : "Saved on this phone. The account will catch up when the connection is back.");
+      }
+    }).finally(() => {
+      persistCount.current -= 1;
+    });
   }
 
   async function onCreate(text: string, source: EntrySource, durationSec?: number) {
@@ -84,16 +259,45 @@ export function App() {
   }
 
   function onClear() {
-    clearStoredEntries();
-    setEntries([]);
+    commit([]);
     setActiveId(null);
     notify("History cleared");
+  }
+
+  async function onSignOut() {
+    const id = accountRef.current?.id;
+    const supabase = clientRef.current;
+    const snapshot = entriesRef.current;
+    const pending = id ? readPendingSync(id) : null;
+    loadedFor.current = null;
+    loadingFor.current = null;
+    accountRef.current = null;
+    entriesRef.current = [];
+    setAccount(null);
+    setEntries([]);
+    setActiveId(null);
+    setView("today");
+    resetAccountAnalytics();
+    if (id) clearAccountCache(id);
+    setPhase(supabase ? "auth" : "ready");
+    if (supabase && id && pending) {
+      try {
+        await pushPendingJournal(supabase, id, snapshot, pending);
+      } catch {
+        // The phone is already clear. The account keeps whatever last landed.
+      }
+    }
+    try {
+      await supabase?.auth.signOut({ scope: "local" });
+    } catch {
+      // The sign-in screen is already up, and this phone no longer holds the journal.
+    }
   }
 
   const active = entries.find((entry) => entry.id === activeId) ?? null;
   const tab: Tab = view === "reflect" ? "today" : view;
 
-  if (!ready) {
+  if (phase === "boot") {
     return (
       <div className="app boot">
         <Mark />
@@ -102,22 +306,56 @@ export function App() {
     );
   }
 
+  if (phase === "auth" && client) {
+    return (
+      <div className="app">
+        <main className="main auth-main">
+          <AuthScreen client={client} onSignedIn={(next) => void enterAccount(next, client)} />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <main className="main">
         {view === "today" && (
-          <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />
+          <TodayScreen
+            now={now}
+            entries={entries}
+            saving={saving}
+            onCreate={onCreate}
+            onOpen={(id) => { setActiveId(id); setView("reflect"); }}
+            firstName={account?.firstName}
+            signedIn={Boolean(account)}
+          />
         )}
         {view === "reflect" && active && (
           <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} />
         )}
         {view === "reflect" && !active && (
-          <TodayScreen now={now} entries={entries} saving={saving} onCreate={onCreate} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />
+          <TodayScreen
+            now={now}
+            entries={entries}
+            saving={saving}
+            onCreate={onCreate}
+            onOpen={(id) => { setActiveId(id); setView("reflect"); }}
+            firstName={account?.firstName}
+            signedIn={Boolean(account)}
+          />
         )}
-        {view === "trends" && <TrendsScreen entries={entries} now={now} onClear={onClear} onOpen={(id) => { setActiveId(id); setView("reflect"); }} />}
+        {view === "trends" && (
+          <TrendsScreen
+            entries={entries}
+            now={now}
+            onClear={onClear}
+            onOpen={(id) => { setActiveId(id); setView("reflect"); }}
+            signedIn={Boolean(account)}
+          />
+        )}
         {view === "gita" && <BrowseScreen />}
         {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} />}
-        {view === "pro" && <ProScreen onContinue={() => setView("today")} />}
+        {view === "pro" && <ProScreen onContinue={() => setView("today")} account={account} onSignOut={() => void onSignOut()} />}
       </main>
       <TabBar current={tab} onChange={setView} />
       {saving && (

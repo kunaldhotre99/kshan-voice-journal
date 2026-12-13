@@ -90,7 +90,8 @@ export function posthogHost(configured?: string): string {
 
 /**
  * Anonymous device ids need person processing, or PostHog cannot count a
- * phone that comes back later in the week. No name is attached to that person.
+ * phone that comes back later in the week. A name is attached only after
+ * sign-in, through posthog.identify, and never through this bootstrap.
  */
 export function posthogInitOptions(deviceId: string, host: string) {
   return {
@@ -120,7 +121,9 @@ export function posthogInitOptions(deviceId: string, host: string) {
       "journal",
       "explanation",
       "reflection",
+      "takeaway",
       "name",
+      "email",
       "userText",
       "$elements",
       "$el_text",
@@ -261,5 +264,113 @@ export function prepareCapture(event: {
     if (typeof value === "number" || typeof value === "boolean") properties[key] = value;
     else if (typeof value === "string" && value.length <= 180 && !/[\r\n]/.test(value)) properties[key] = value;
   }
+  const identified = event.event === "$identify" || event.event === "$set";
+  const set = sanitizePersonProperties(incoming.$set, identified);
+  const setOnce = sanitizePersonProperties(incoming.$set_once, identified);
+  if (set) properties.$set = set;
+  if (setOnce) properties.$set_once = setOnce;
   return { event: event.event, properties };
+}
+
+const JOURNAL_PERSON_KEYS = new Set([
+  "text",
+  "transcript",
+  "journal",
+  "entry",
+  "explanation",
+  "reflection",
+  "takeaway",
+  "usertext",
+  "content",
+  "prompt",
+  "message",
+  "body",
+  "input",
+  "username",
+]);
+
+/** Person properties may carry a name and email. Journal fields are removed. */
+export function sanitizePersonProperties(value: unknown, allowNameEmail: boolean): Record<string, string | number | boolean> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (JOURNAL_PERSON_KEYS.has(key.toLowerCase())) continue;
+    if (key === "name" || key === "email") {
+      if (!allowNameEmail || typeof raw !== "string") continue;
+      const cleaned = raw.trim();
+      if (!cleaned || /[\r\n]/.test(cleaned)) continue;
+      if (key === "name" && cleaned.length <= 80) out.name = cleaned;
+      if (key === "email" && cleaned.length <= 180 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) out.email = cleaned;
+      continue;
+    }
+    if (!key.startsWith("$")) continue;
+    if (typeof raw === "number" || typeof raw === "boolean") {
+      out[key] = raw;
+      continue;
+    }
+    if (typeof raw === "string" && raw.length <= 300 && !/[\r\n]/.test(raw)) out[key] = raw;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+type CaptureLike = {
+  event: string;
+  properties?: Record<string, unknown> | null;
+  $set?: unknown;
+  $set_once?: unknown;
+};
+
+/**
+ * Last step before PostHog sends. Product events stay on the allowlist.
+ * Identify may include name and email. Journal text never leaves.
+ */
+export function shapePosthogCapture<T extends CaptureLike>(event: T): T | null {
+  const incoming: Record<string, unknown> = { ...(event.properties ?? {}) };
+  if (event.$set !== undefined) incoming.$set = event.$set;
+  if (event.$set_once !== undefined) incoming.$set_once = event.$set_once;
+  const next = prepareCapture({ event: event.event, properties: incoming });
+  if (!next) return null;
+  const allowNameEmail = next.event === "$identify" || next.event === "$set";
+  const set = sanitizePersonProperties(next.properties.$set ?? event.$set, allowNameEmail);
+  const setOnce = sanitizePersonProperties(next.properties.$set_once ?? event.$set_once, allowNameEmail);
+  const properties = { ...next.properties };
+  delete properties.$set;
+  delete properties.$set_once;
+  const outgoing: Record<string, unknown> = { ...event, event: next.event, properties };
+  if (set) outgoing.$set = set;
+  else delete outgoing.$set;
+  if (setOnce) outgoing.$set_once = setOnce;
+  else delete outgoing.$set_once;
+  return outgoing as T;
+}
+
+export type PersonTraits = { name?: string; email?: string };
+
+export type AnalyticsIdentity = { distinctId: string; properties: PersonTraits } | null;
+
+/** The only person fields PostHog may store for a signed-in account. */
+export function identifyPayload(user: {
+  id?: string | null;
+  name?: string | null;
+  email?: string | null;
+}): AnalyticsIdentity {
+  const distinctId = user.id?.trim() ?? "";
+  if (!distinctId) return null;
+  const cleaned = sanitizePersonProperties({ name: user.name ?? undefined, email: user.email ?? undefined }, true);
+  if (!cleaned) return null;
+  const properties: PersonTraits = {};
+  if (typeof cleaned.name === "string") properties.name = cleaned.name;
+  if (typeof cleaned.email === "string") properties.email = cleaned.email;
+  if (!properties.name && !properties.email) return null;
+  return { distinctId, properties };
+}
+
+export function nextAnalyticsIdentity(
+  _current: AnalyticsIdentity,
+  action:
+    | { type: "identify"; user: { id?: string | null; name?: string | null; email?: string | null } }
+    | { type: "reset" },
+): AnalyticsIdentity {
+  if (action.type === "reset") return null;
+  return identifyPayload(action.user);
 }

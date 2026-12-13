@@ -2,7 +2,7 @@
 
 A phone-first journal. One minute of voice or writing is matched to a verified Bhagavad Gita verse, with a reflection written for that minute, mood trends, and a home-screen line.
 
-Nothing is billed yet. There is no account. The web app keeps entries in `localStorage`. The Expo app keeps them in AsyncStorage.
+Nothing is billed yet. With Supabase configured, each person signs in with a name and email and the journal is stored in Postgres. Without those variables, the web app keeps entries in `localStorage`. The Expo app keeps them in AsyncStorage.
 
 ## Web
 
@@ -49,7 +49,7 @@ That writes quantized `data/guidance-embeddings.json`. Commit it when you want t
 
 ## Anonymous analytics
 
-The web app can send anonymous product events to PostHog. Nothing is sent until a key is set. The minute, a name, and the reflection are never included. Autocapture and session recording stay off.
+The web app can send product events to PostHog. Nothing is sent until a key is set. The minute, the transcript, and the reflection are never included in an event. Autocapture and session recording stay off. After sign-in, PostHog receives the account id, name, and email so you can see who is using Kshan. Signing out calls `posthog.reset()`.
 
 On Vercel: Project → Settings → Environment Variables. Add the project API key from PostHog (Project Settings → Project API key), then redeploy so the client can see it:
 
@@ -59,7 +59,26 @@ NEXT_PUBLIC_POSTHOG_KEY=phc_...
 
 The host defaults to `https://us.i.posthog.com`. Set `NEXT_PUBLIC_POSTHOG_HOST` only if the project uses another PostHog host.
 
-Each phone keeps an anonymous id in `localStorage`. PostHog uses that id for 1-week returning-user retention, with no account. Friends can leave a note from the **Beta feedback** card on the Pro tab. That one optional line is the only free text analytics will accept.
+Each phone keeps an anonymous id in `localStorage` until someone signs in. PostHog uses that id for returning visitors. After sign-in it uses the account id, with the person's name and email. Friends can leave a note from the **Beta feedback** card on the Pro tab. That one optional line is the only free text analytics will accept.
+
+## Accounts
+
+Friends sign in with a name and email when Supabase is configured. Their minutes, verse, reflection, mood, and 7-day and 30-day trends then follow them across browsers and devices. With the variables unset, entries stay in `localStorage`, so local development, tests, and CI keep working.
+
+1. Create a project at https://supabase.com.
+2. Open the SQL Editor, paste the whole of `supabase/schema.sql`, and run it.
+3. In Authentication, set the Site URL to your Vercel address so a confirmation link can return to Kshan.
+4. For an instant friends beta, you can turn off email confirmation: Authentication, then Providers, then Email, then disable Confirm email. Leave it on if you want each person to open a link before the first sign-in. Kshan explains either path.
+5. On Vercel, add these variables and redeploy:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_ANON_KEY
+```
+
+Newer Supabase dashboards call the anon key a publishable key. You can set `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` instead of `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+Each person can only read and write their own rows. The SQL enables row level security and adds select, insert, update, and delete policies where `auth.uid()` must match `user_id`. Deleting the auth user removes their journal. Signing out clears the journal cached on that phone, so the next person starts clean.
 
 ## The 700 verses
 

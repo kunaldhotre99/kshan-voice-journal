@@ -11,11 +11,13 @@ export function TrendsScreen({
   now,
   onClear,
   onOpen,
+  signedIn,
 }: {
   entries: Entry[];
   now: Date;
   onClear: () => void;
   onOpen: (id: string) => void;
+  signedIn?: boolean;
 }) {
   const [days, setDays] = useState<7 | 30>(7);
   const [armedClear, setArmedClear] = useState(false);
@@ -46,7 +48,9 @@ export function TrendsScreen({
           <p>
             {entries.length === 0
               ? "Speak or write one minute, and the first mark will land here. A few days together is enough to see how the time has felt."
-              : "A minute today would start the line again. The days you already kept are still on this phone."}
+              : signedIn
+                ? "A minute today would start the line again. The days you already kept are still with your account."
+                : "A minute today would start the line again. The days you already kept are still on this phone."}
           </p>
         </div>
       ) : (

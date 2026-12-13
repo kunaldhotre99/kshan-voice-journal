@@ -31,7 +31,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
 }
-button, textarea { font: inherit; color: inherit; }
+button, textarea, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 textarea { resize: none; }
 ::selection { background: rgba(212, 101, 47, 0.22); }
@@ -704,3 +704,44 @@ textarea { resize: none; }
   outline: 2px solid var(--saffron);
   outline-offset: 3px;
 }
+
+.auth-main { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+.auth-form { margin-top: 4px; }
+.auth-switch { margin-top: 18px; }
+.field { display: grid; gap: 6px; margin-top: 14px; }
+.field span {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  color: var(--ink);
+}
+.field-hint { margin-top: 8px; }
+.account {
+  margin-top: 22px;
+  padding: 18px 16px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.account .eyebrow { margin-top: 0; }
+.account-name {
+  font-family: var(--font-fraunces), Palatino, Georgia, serif;
+  font-weight: 520;
+  letter-spacing: -0.03em;
+  font-size: 1.7rem;
+  line-height: 1.15;
+  margin: 4px 0 0;
+}
+.account-email { margin: 6px 0 0; color: var(--muted); }
+.account .fine { margin-top: 10px; }
