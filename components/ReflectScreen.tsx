@@ -1,8 +1,9 @@
 "use client";
 
+import { trackVerseShared } from "@/components/analytics";
 import { downloadShareCard } from "@/components/shareImage";
 import { dayLabel, formatTime } from "@/lib/format";
-import { reflectionSourceLine } from "@/lib/reflect";
+import { RATE_LIMIT_NOTE, reflectionSourceLine } from "@/lib/reflect";
 import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry, Mood } from "@/lib/types";
@@ -38,12 +39,14 @@ export function ReflectScreen({
     try {
       if (navigator.share) {
         await navigator.share({ title: "Kshan", text });
+        trackVerseShared("share", verse!.id);
         return;
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
     }
     await navigator.clipboard.writeText(text);
+    trackVerseShared("share", verse!.id);
     notify("Copied — ready for WhatsApp");
   }
 
@@ -123,12 +126,20 @@ export function ReflectScreen({
       </div>
 
       <p className="badge">{reflectionSourceLine(entry.reflectionSource, entry.retrievalEngine)}</p>
+      {entry.rateLimited ? <p className="fine rate-note">{RATE_LIMIT_NOTE}</p> : null}
 
       <div className="row-actions">
         <button type="button" className="btn primary" onClick={() => void share()}>
           Share verse
         </button>
-        <button type="button" className="btn ghost" onClick={() => void downloadShareCard(verse, entry.takeaway).then(() => notify("Card saved"))}>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => void downloadShareCard(verse, entry.takeaway).then(() => {
+            trackVerseShared("save_image", verse.id);
+            notify("Card saved");
+          })}
+        >
           Save image
         </button>
       </div>

@@ -61,6 +61,8 @@ export function TodayScreen({
           <h1 className="display">Ordinary words are enough.</h1>
           {note && <p className="note">{note}</p>}
           <textarea
+            className="ph-no-capture"
+            data-ph-no-capture="true"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="What happened, without polishing it."
@@ -141,7 +143,7 @@ export function TodayScreen({
           <p className="hint">{recorder.recording ? "Tap to finish" : recorder.speechSupported ? "Tap once. Speak as you would to someone who loves you." : "Tap for the minute, or write it below."}</p>
 
           {recorder.recording && (
-            <div className="live" aria-live="polite">
+            <div className="live ph-no-capture" data-ph-no-capture="true" aria-live="polite">
               <div className="wave" aria-hidden="true">
                 {recorder.bars.map((level, index) => (
                   <i key={index} style={{ transform: `scaleY(${level})` }} />

@@ -37,6 +37,8 @@ When `OPENAI_API_KEY` is set, `POST /api/reflect` ranks the 570 guidance verses 
 
 The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, a neural match says “Verified verse from the Gita library · live AI + neural match”. A minute that never left the phone says “written on this phone”.
 
+Live reflections are capped so a forwarded link cannot spend the API credit. `DAILY_REFLECT_LIMIT` defaults to 20 per IP per 24 hours, counted in memory on each server instance. When that cap is reached, `POST /api/reflect` skips the model and returns `rateLimited: true`. The phone still writes the verse, and a short note under the card says today’s live reflections for that connection are full.
+
 To bake the vectors into the deploy so a cold start does not wait on the embeddings API:
 
 ```bash
@@ -44,6 +46,20 @@ OPENAI_API_KEY=sk-... npm run build:embeddings
 ```
 
 That writes quantized `data/guidance-embeddings.json`. Commit it when you want the file in the repo. Until then the server embeds the library once and keeps the vectors in memory for later requests.
+
+## Anonymous analytics
+
+The web app can send anonymous product events to PostHog. Nothing is sent until a key is set. The minute, a name, and the reflection are never included. Autocapture and session recording stay off.
+
+On Vercel: Project → Settings → Environment Variables. Add the project API key from PostHog (Project Settings → Project API key), then redeploy so the client can see it:
+
+```bash
+NEXT_PUBLIC_POSTHOG_KEY=phc_...
+```
+
+The host defaults to `https://us.i.posthog.com`. Set `NEXT_PUBLIC_POSTHOG_HOST` only if the project uses another PostHog host.
+
+Each phone keeps an anonymous id in `localStorage`. PostHog uses that id for 1-week returning-user retention, with no account. Friends can leave a note from the **Beta feedback** card on the Pro tab. That one optional line is the only free text analytics will accept.
 
 ## The 700 verses
 

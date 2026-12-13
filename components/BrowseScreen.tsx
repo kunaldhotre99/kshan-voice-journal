@@ -46,6 +46,8 @@ export function BrowseScreen() {
       <label className="search">
         <span className="section-label">Search</span>
         <input
+          className="ph-no-capture"
+          data-ph-no-capture="true"
           value={text}
           onChange={(event) => {
             setText(event.target.value);

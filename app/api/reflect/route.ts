@@ -2,6 +2,7 @@ import { acceptChosenReflection, completeReflection, resolveProvider } from "@/l
 import { neuralMatch } from "@/lib/embeddings";
 import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates, type RecentHero } from "@/lib/match";
 import type { Neighbourhood } from "@/lib/match";
+import { clientAddress, consumeDailyReflect } from "@/lib/rateLimit";
 import type { RetrievalEngine, Shloka } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -32,6 +33,15 @@ export async function POST(request: Request) {
 
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length < 2) return Response.json({ error: "bad_request" }, { status: 400 });
+  const quota = consumeDailyReflect(clientAddress(request));
+  if (!quota.allowed) {
+    return Response.json({
+      fallback: true,
+      reason: "rate_limited",
+      rateLimited: true,
+      retrievalEngine: "tfidf",
+    });
+  }
   const recent = normalizeRecent([...(Array.isArray(body.recent) ? body.recent : []), ...(Array.isArray(body.recentVerseIds) ? body.recentVerseIds : [])]).slice(0, 80);
 
   const controller = new AbortController();

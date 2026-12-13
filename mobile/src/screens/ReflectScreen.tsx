@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { reflectionSourceLine } from "../../../lib/reflect";
+import { RATE_LIMIT_NOTE, reflectionSourceLine } from "../../../lib/reflect";
 import { getShloka } from "../../../lib/shlokas";
 import type { Entry, Mood } from "../../../lib/types";
 import { MOODS, THEME_LABEL } from "../../../lib/types";
@@ -63,6 +63,7 @@ export function ReflectScreen({
         <Text style={styles.body}>{entry.explanation}</Text>
       </View>
       <Text style={styles.note}>{reflectionSourceLine(entry.reflectionSource, entry.retrievalEngine)}</Text>
+      {entry.rateLimited ? <Text style={styles.note}>{RATE_LIMIT_NOTE}</Text> : null}
     </View>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackVerseShared, trackWidgetCycled } from "@/components/analytics";
 import { downloadShareCard } from "@/components/shareImage";
 import { formatLongDate } from "@/lib/format";
 import { getShloka } from "@/lib/shlokas";
@@ -42,12 +43,14 @@ export function WidgetScreen({
     try {
       if (navigator.share) {
         await navigator.share({ title: "Kshan", text });
+        trackVerseShared("share", verse!.id);
         return;
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
     }
     await navigator.clipboard.writeText(text);
+    trackVerseShared("share", verse!.id);
     notify("Copied — ready for WhatsApp");
   }
 
@@ -57,7 +60,12 @@ export function WidgetScreen({
       type="button"
       className="cycle"
       data-testid="next-relatable-verse"
-      onClick={() => setCursor((value) => value + 1)}
+      onClick={() => {
+        const next = (cursor + 1) % cluster.length;
+        const item = cluster[next];
+        setCursor(next);
+        if (item) trackWidgetCycled(item.verseId, next);
+      }}
     >
       Next relatable verse ({(cursor % cluster.length) + 1}/{cluster.length})
     </button>
@@ -141,7 +149,10 @@ export function WidgetScreen({
         <button type="button" className="btn primary" onClick={() => void share()}>
           Copy for WhatsApp
         </button>
-        <button type="button" className="btn ghost" onClick={() => void downloadShareCard(verse, takeaway).then(() => notify("Card saved"))}>
+        <button type="button" className="btn ghost" onClick={() => void downloadShareCard(verse, takeaway).then(() => {
+          trackVerseShared("save_image", verse.id);
+          notify("Card saved");
+        })}>
           Save image
         </button>
       </div>
