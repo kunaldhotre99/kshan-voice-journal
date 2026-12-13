@@ -59,7 +59,7 @@ NEXT_PUBLIC_POSTHOG_KEY=phc_...
 
 The host defaults to `https://us.i.posthog.com`. Set `NEXT_PUBLIC_POSTHOG_HOST` only if the project uses another PostHog host.
 
-Each phone keeps an anonymous id in `localStorage` until someone signs in. PostHog uses that id for returning visitors. After sign-in it uses the account id, with the person's name and email. Friends can leave a note from the **Beta feedback** card on the Pro tab. That one optional line is the only free text analytics will accept.
+Each phone keeps an anonymous id in `localStorage` until someone signs in. PostHog uses that id for returning visitors. After sign-in it uses the account id, with the person's name and email. Friends can leave a note from the **Beta feedback** card on the Profile tab. That one optional line is the only free text analytics will accept.
 
 ## Accounts
 
@@ -120,7 +120,7 @@ What works in Expo Go:
 - Trends for the minutes kept on the phone.
 - The Gita reader for all 700 verses.
 - The in-app iOS and Android widget preview, and share.
-- The $1.99 Pro screen. With store keys empty, **Continue with Pro** flips a local flag. Nothing is charged, and the rest of the app stays open either way.
+- The Profile tab, with the $1.99 Pro offer. With store keys empty, **Go Pro** flips a local flag. Nothing is charged, and the rest of the app stays open either way.
 
 ### Store billing and the real home-screen widgets
 

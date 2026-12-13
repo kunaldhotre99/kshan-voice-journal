@@ -1,18 +1,24 @@
 export type Tab = "today" | "trends" | "gita" | "widget" | "pro";
 
-const TABS: Array<{ id: Tab; label: string; icon: "today" | "trends" | "gita" | "widget" | "pro" }> = [
+const TABS: Array<{ id: Tab; label: string; icon: "today" | "trends" | "gita" | "widget" | "profile" }> = [
   { id: "today", label: "Today", icon: "today" },
   { id: "trends", label: "Trends", icon: "trends" },
   { id: "gita", label: "Gita", icon: "gita" },
   { id: "widget", label: "Widget", icon: "widget" },
-  { id: "pro", label: "Pro", icon: "pro" },
+  { id: "pro", label: "Profile", icon: "profile" },
 ];
 
 export function TabBar({ current, onChange }: { current: Tab; onChange: (tab: Tab) => void }) {
   return (
     <nav className="tabs" aria-label="Primary">
       {TABS.map((tab) => (
-        <button key={tab.id} type="button" className={current === tab.id ? "tab on" : "tab"} onClick={() => onChange(tab.id)}>
+        <button
+          key={tab.id}
+          type="button"
+          className={current === tab.id ? "tab on" : "tab"}
+          aria-current={current === tab.id ? "page" : undefined}
+          onClick={() => onChange(tab.id)}
+        >
           <Icon name={tab.icon} />
           <span>{tab.label}</span>
         </button>
@@ -21,7 +27,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (tab: Ta
   );
 }
 
-function Icon({ name }: { name: "today" | "trends" | "gita" | "widget" | "pro" }) {
+function Icon({ name }: { name: "today" | "trends" | "gita" | "widget" | "profile" }) {
   if (name === "today") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -57,8 +63,14 @@ function Icon({ name }: { name: "today" | "trends" | "gita" | "widget" | "pro" }
   }
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 8.5v7M8.5 12h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="12" cy="8" r="3.15" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M6.15 19.2c.95-3.1 3.05-4.6 5.85-4.6s4.9 1.5 5.85 4.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
