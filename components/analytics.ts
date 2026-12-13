@@ -2,21 +2,27 @@
 
 import {
   durationBucket,
+  identifyPayload,
   posthogHost,
   posthogInitOptions,
-  prepareCapture,
   productEvent,
   readOrCreateDeviceId,
+  shapePosthogCapture,
+  type AnalyticsIdentity,
   type ProductEvent,
 } from "@/lib/analytics";
 import type { Entry } from "@/lib/types";
 
 type CaptureClient = {
   capture: (event: string, properties?: Record<string, unknown>) => void;
+  identify: (distinctId: string, properties?: { name?: string; email?: string }) => void;
+  reset: () => void;
 };
 
 let started = false;
 let client: CaptureClient | null = null;
+let bootGeneration = 0;
+let pendingIdentity: AnalyticsIdentity = null;
 const queue: ProductEvent[] = [];
 
 function send(event: ProductEvent | null) {
@@ -38,23 +44,50 @@ export function initAnalytics() {
   started = true;
   const host = posthogHost(process.env.NEXT_PUBLIC_POSTHOG_HOST);
   const deviceId = readOrCreateDeviceId(window.localStorage, () => crypto.randomUUID());
+  const generation = bootGeneration;
   void import("posthog-js")
     .then(({ default: posthog }) => {
       posthog.init(key, {
         ...posthogInitOptions(deviceId, host),
         before_send: (event) => {
-          const next = prepareCapture(event);
+          if (!event) return null;
+          const next = shapePosthogCapture(event);
           if (!next) return null;
-          return { ...event, properties: next.properties as typeof event.properties };
+          return next as typeof event;
         },
       });
       client = posthog;
       for (const item of queue) posthog.capture(item.event, item.properties);
       queue.length = 0;
+      if (generation !== bootGeneration) {
+        posthog.reset();
+        return;
+      }
+      if (pendingIdentity) posthog.identify(pendingIdentity.distinctId, pendingIdentity.properties);
     })
     .catch(() => {
       started = false;
     });
+}
+
+/** Name and email only. The minute and the reflection are not person properties. */
+export function identifyAccount(user: { id: string; name?: string | null; email?: string | null }) {
+  const payload = identifyPayload(user);
+  pendingIdentity = payload;
+  if (!payload) return;
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
+  if (!key || typeof window === "undefined") return;
+  if (client) {
+    client.identify(payload.distinctId, payload.properties);
+    return;
+  }
+  initAnalytics();
+}
+
+export function resetAccountAnalytics() {
+  bootGeneration += 1;
+  pendingIdentity = null;
+  client?.reset();
 }
 
 export function trackMinuteCompleted(entry: Pick<Entry, "source" | "mood" | "verseId" | "retrievalEngine" | "durationSec">) {

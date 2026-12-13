@@ -1,8 +1,8 @@
-export function greeting(date: Date): string {
+export function greeting(date: Date, name?: string): string {
   const hour = date.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const first = name?.trim();
+  return first ? `${hello}, ${first}` : hello;
 }
 
 export function formatLongDate(date: Date): string {

@@ -3,11 +3,14 @@ import {
   DEFAULT_POSTHOG_HOST,
   DEVICE_ID_KEY,
   durationBucket,
+  identifyPayload,
+  nextAnalyticsIdentity,
   posthogHost,
   posthogInitOptions,
   prepareCapture,
   productEvent,
   readOrCreateDeviceId,
+  shapePosthogCapture,
   type DeviceStorage,
 } from "@/lib/analytics";
 import { parseBetaFeedback } from "@/lib/feedback";
@@ -124,6 +127,86 @@ describe("product analytics privacy", () => {
     expect(durationBucket(60)).toBe("45-60s");
     expect(durationBucket(undefined)).toBe("unknown");
     expect(durationBucket(90)).toBe("60s+");
+  });
+
+  it("identifies a person by name and email, then reset drops that identity", () => {
+    const user = {
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "Saanika Shah",
+      email: "saanika@example.com",
+      text: JOURNAL,
+      transcript: JOURNAL,
+      explanation: "Be kind to the part of you that is learning.",
+      reflection: JOURNAL,
+    };
+    let identity = nextAnalyticsIdentity(null, { type: "identify", user });
+    expect(identity).toEqual({
+      distinctId: user.id,
+      properties: { name: "Saanika Shah", email: "saanika@example.com" },
+    });
+    expect(JSON.stringify(identity)).not.toContain("vicroads");
+    expect(JSON.stringify(identifyPayload(user))).not.toContain("Be kind");
+    identity = nextAnalyticsIdentity(identity, { type: "reset" });
+    expect(identity).toBeNull();
+
+    const identified = prepareCapture({
+      event: "$identify",
+      properties: {
+        distinct_id: user.id,
+        text: JOURNAL,
+        $set: {
+          name: "Saanika Shah",
+          email: "saanika@example.com",
+          text: JOURNAL,
+          explanation: "Be kind to the part of you that is learning.",
+          reflection: JOURNAL,
+        },
+      },
+    });
+    expect(identified?.properties.$set).toEqual({ name: "Saanika Shah", email: "saanika@example.com" });
+    expect(JSON.stringify(identified)).not.toContain("vicroads");
+    expect(JSON.stringify(identified)).not.toContain("Be kind");
+
+    const shaped = shapePosthogCapture({
+      event: "$identify",
+      properties: { distinct_id: user.id, text: JOURNAL },
+      $set: {
+        name: "Kunal",
+        email: "kunal@example.com",
+        takeaway: JOURNAL,
+        $initial_referrer: "https://kshan.app",
+      },
+    });
+    expect(shaped?.$set).toEqual({
+      name: "Kunal",
+      email: "kunal@example.com",
+      $initial_referrer: "https://kshan.app",
+    });
+    expect(shaped?.properties).not.toHaveProperty("text");
+    expect(JSON.stringify(shaped)).not.toContain("vicroads");
+
+    const product = shapePosthogCapture({
+      event: "minute_completed",
+      properties: {
+        input_mode: "text",
+        mood: "Calm",
+        verse_id: "2.47",
+        retrieval_engine: "local",
+        duration_bucket: "unknown",
+        name: "Kunal",
+        text: JOURNAL,
+      },
+      $set: { name: "Kunal", email: "kunal@example.com", text: JOURNAL, $initial_referrer: "https://kshan.app" },
+    });
+    expect(JSON.stringify(product)).not.toContain("Kunal");
+    expect(JSON.stringify(product)).not.toContain("kunal@example.com");
+    expect(JSON.stringify(product)).not.toContain("vicroads");
+    expect(product?.$set).toEqual({ $initial_referrer: "https://kshan.app" });
+    expect(product?.properties).toMatchObject({
+      input_mode: "text",
+      mood: "Calm",
+      verse_id: "2.47",
+    });
   });
 });
 
