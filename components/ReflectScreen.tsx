@@ -127,7 +127,7 @@ export function ReflectScreen({
         <p>{entry.explanation}</p>
       </div>
 
-      <p className="badge">{reflectionSourceLine(entry.reflectionSource)}</p>
+      <p className="badge">{reflectionSourceLine(entry.reflectionSource, entry.retrievalEngine)}</p>
 
       <div className="row-actions">
         <button type="button" className="btn primary" onClick={() => void share()}>

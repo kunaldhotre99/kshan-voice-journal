@@ -1,5 +1,5 @@
 import { normalize } from "./normalize";
-import type { ReflectionSource, Shloka, Theme } from "./types";
+import type { ReflectionSource, RetrievalEngine, Shloka, Theme } from "./types";
 
 const TOPIC_CUES: Array<{ label: string; pattern: RegExp }> = [
   { label: "the driving test", pattern: /vicroads|drive test|driving test|learner driver|driving licen/ },
@@ -138,7 +138,10 @@ export function composeReflection(text: string, verse: Shloka): Reflection {
   return { explanation, takeaway, topic, themes: verse.themes };
 }
 
-export function reflectionSourceLine(source: ReflectionSource): string {
+export function reflectionSourceLine(source: ReflectionSource, retrieval?: RetrievalEngine | null): string {
+  if (source === "model" && retrieval === "openai-embeddings") {
+    return "Verified verse from the Gita library · live AI + neural match";
+  }
   if (source === "model") return "Verified verse from the Gita library · reflection from live AI";
   return "Verified verse from the Gita library · written on this phone";
 }

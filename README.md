@@ -26,12 +26,24 @@ With no API key, the phone writes the reflection from the verse library. It name
 To let a small model choose the verse and write the note, set one variable on Vercel (Project → Settings → Environment Variables). If several are set, the first match in this order is used:
 
 ```bash
-OPENAI_API_KEY=...   # gpt-4o-mini
+OPENAI_API_KEY=...   # gpt-6.1-sol, then the neighbours below
 GEMINI_API_KEY=...   # gemini-2.0-flash — free tier at https://aistudio.google.com/apikey
 XAI_API_KEY=...      # grok-3-mini
 ```
 
-`POST /api/reflect` sends the minute, verse ids from the last 30 days, and about twelve fresh guidance neighbours. The model must return one of those ids. Any other id is rejected. A verse shown in that window sinks below the other neighbours, so several similar days do not repeat the same shloka. The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, the screen says whether the note came from live AI or was written on the phone.
+`OPENAI_MODEL` overrides the reflection model (`gpt-6.2-sol`, `gpt-6.1-terra`, or anything else the account can call). The default is `gpt-6.1-sol`. GPT-6 requests omit a custom temperature and send `max_completion_tokens`, which those models accept. If the account answers that the model is missing or a parameter is unsupported, the server tries `gpt-6.1-terra` and then `gpt-4o-mini` before it gives the minute back to the phone.
+
+When `OPENAI_API_KEY` is set, `POST /api/reflect` ranks the 570 guidance verses with OpenAI `text-embedding-3-large` at 1024 dimensions (`OPENAI_EMBEDDING_MODEL` can name a different embeddings model). The user's minute is embedded the same way and compared with exact cosine similarity. Verses from the last 30 days sink, and a chapter and theme pass keeps the shortlist varied. The model then chooses one of about twelve candidates. The response also carries two alternates and a six-verse widget cluster. `retrievalEngine` is `openai-embeddings` or `tfidf`. If the key is missing, or the embeddings call errors or times out, the same route uses the TF-IDF and concept-vector matcher and still asks the model to write.
+
+The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, a neural match says “Verified verse from the Gita library · live AI + neural match”. A minute that never left the phone says “written on this phone”.
+
+To bake the vectors into the deploy so a cold start does not wait on the embeddings API:
+
+```bash
+OPENAI_API_KEY=sk-... npm run build:embeddings
+```
+
+That writes quantized `data/guidance-embeddings.json`. Commit it when you want the file in the repo. Until then the server embeds the library once and keeps the vectors in memory for later requests.
 
 ## The 700 verses
 

@@ -65,9 +65,16 @@ function includesTerm(textNorm: string, term: string): boolean {
   return new RegExp(`\\b${escapeReg(normalized)}\\b`, "i").test(textNorm);
 }
 
+export type ScoredVerse = { verse: Shloka; score: number; hits: string[] };
+
 export type MatchOptions = {
   /** Verse ids shown in the last 30 days. They sink below any fresh neighbour. */
   recentVerseIds?: readonly string[];
+  /**
+   * Full guidance ranking, best first. When it covers every guidance verse,
+   * the TF-IDF score is skipped and cooldown plus diversity still apply.
+   */
+  ranked?: readonly ScoredVerse[];
 };
 
 export type MatchResult = {
@@ -92,7 +99,27 @@ export type CandidateBrief = {
   themes: Theme[];
 };
 
-type Scored = { verse: Shloka; score: number; hits: string[] };
+type Scored = ScoredVerse;
+
+function rowsFor(text: string, options?: MatchOptions): Scored[] {
+  if (options?.ranked && options.ranked.length === GUIDANCE.length) return [...options.ranked];
+  return scoreGuidance(text);
+}
+
+/** Highest score first. `scores` is aligned with `GUIDANCE`. */
+export function rankGuidanceByScores(scores: ArrayLike<number>): ScoredVerse[] {
+  const rows: ScoredVerse[] = GUIDANCE.map((verse, index) => ({
+    verse,
+    score: Number.isFinite(scores[index]) ? Number(scores[index]) : 0,
+    hits: [],
+  }));
+  rows.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.verse.chapter !== b.verse.chapter) return a.verse.chapter - b.verse.chapter;
+    return a.verse.verse - b.verse.verse;
+  });
+  return rows;
+}
 
 export function hasPressureSignal(text: string): boolean {
   return PRESSURE_SIGNAL.test(normalize(text));
@@ -197,8 +224,7 @@ function buildCluster(primary: Shloka, ordered: Scored[], recent: Set<string>): 
 
 export function matchNeighbourhood(text: string, options?: MatchOptions): Neighbourhood {
   const recent = recentSet(options);
-  const scored = scoreGuidance(text);
-  const ordered = orderFresh(scored, recent);
+  const ordered = orderFresh(rowsFor(text, options), recent);
   const chosen = choosePrimary(ordered, recent);
   const cluster = buildCluster(chosen.verse, ordered, recent).filter((verse) => verse.kind === "guidance");
   const alternates = cluster.filter((verse) => verse.id !== chosen.verse.id).slice(0, 2);
@@ -232,7 +258,7 @@ function themeKey(verse: Shloka): string {
  */
 export function selectCandidates(text: string, options?: MatchOptions): Shloka[] {
   const recent = recentSet(options);
-  const ordered = orderFresh(scoreGuidance(text), recent);
+  const ordered = orderFresh(rowsFor(text, options), recent);
   const picked: Shloka[] = [];
   const themeCount = new Map<string, number>();
 

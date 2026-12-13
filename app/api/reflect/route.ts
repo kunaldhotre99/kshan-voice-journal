@@ -1,17 +1,27 @@
 import { acceptChosenReflection, completeReflection, resolveProvider } from "@/lib/ai";
-import { briefCandidates, selectCandidates } from "@/lib/match";
+import { neuralMatch } from "@/lib/embeddings";
+import { briefCandidates, matchNeighbourhood, selectCandidates } from "@/lib/match";
+import type { Neighbourhood } from "@/lib/match";
+import type { RetrievalEngine, Shloka } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+type Retrieved = {
+  engine: RetrievalEngine;
+  candidates: Shloka[];
+  neighbourhood: Neighbourhood;
+};
+
 /**
- * Optional live reflection. The model may choose one verse, and only from the
- * verified guidance candidates for this minute. A missing key, a bad id, or any
- * upstream failure leaves the phone engine in place.
+ * Optional live reflection. When `OPENAI_API_KEY` is set, neighbours come from
+ * text-embedding-3-large cosine search. Any embeddings failure falls back to
+ * the on-device TF-IDF matcher. The model may choose one verse, and only from
+ * the verified guidance candidates for this minute.
  */
 export async function POST(request: Request) {
   const provider = resolveProvider(process.env);
-  if (!provider) return Response.json({ fallback: true, reason: "no_key" });
+  if (!provider) return Response.json({ fallback: true, reason: "no_key", retrievalEngine: "tfidf" });
 
   let body: { text?: unknown; recentVerseIds?: unknown };
   try {
@@ -26,16 +36,20 @@ export async function POST(request: Request) {
     ? body.recentVerseIds.filter((id): id is string => typeof id === "string" && /^\d{1,2}\.\d{1,3}$/.test(id)).slice(0, 80)
     : [];
 
-  const candidates = selectCandidates(text, { recentVerseIds });
-  const ids = candidates.map((verse) => verse.id);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 25000);
 
   try {
-    const completion = await completeReflection(provider, text, briefCandidates(candidates), controller.signal);
-    if (!completion.ok) return Response.json({ fallback: true, reason: completion.reason }, { status: 502 });
+    const retrieved = await retrieve(text, recentVerseIds);
+    const ids = retrieved.candidates.map((verse) => verse.id);
+    const completion = await completeReflection(provider, text, briefCandidates(retrieved.candidates), controller.signal);
+    if (!completion.ok) {
+      return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
+    }
     const verdict = acceptChosenReflection({ content: completion.content, candidateIds: ids, userText: text });
-    if (!verdict.ok) return Response.json({ fallback: true, reason: verdict.reason }, { status: 422 });
+    if (!verdict.ok) {
+      return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine }, { status: 422 });
+    }
     const { verseId, explanation, takeaway, mood } = verdict.reflection;
     return Response.json({
       verseId,
@@ -44,10 +58,34 @@ export async function POST(request: Request) {
       reflection: explanation,
       ...(mood ? { mood } : {}),
       provider: provider.id,
+      model: completion.model,
+      retrievalEngine: retrieved.engine,
+      alternateIds: retrieved.neighbourhood.alternates.map((verse) => verse.id),
+      clusterIds: retrieved.neighbourhood.cluster.map((verse) => verse.id),
     });
   } catch {
-    return Response.json({ fallback: true, reason: "error" }, { status: 502 });
+    return Response.json({ fallback: true, reason: "error", retrievalEngine: "tfidf" }, { status: 502 });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function retrieve(text: string, recentVerseIds: string[]): Promise<Retrieved> {
+  const tfidf = (): Retrieved => ({
+    engine: "tfidf",
+    candidates: selectCandidates(text, { recentVerseIds }),
+    neighbourhood: matchNeighbourhood(text, { recentVerseIds }),
+  });
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return tfidf();
+  try {
+    const neural = await neuralMatch(text, {
+      apiKey,
+      recentVerseIds,
+      model: process.env.OPENAI_EMBEDDING_MODEL,
+    });
+    return { engine: neural.engine, candidates: neural.candidates, neighbourhood: neural.neighbourhood };
+  } catch {
+    return tfidf();
   }
 }

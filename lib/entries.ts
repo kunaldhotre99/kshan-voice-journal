@@ -1,4 +1,4 @@
-import type { AlternateVerse, Entry, EntrySource, Mood, Theme, WidgetClusterItem } from "./types";
+import type { AlternateVerse, Entry, EntrySource, Mood, RetrievalEngine, Theme, WidgetClusterItem } from "./types";
 import { detectMood, parseMood } from "./mood";
 import { matchNeighbourhood } from "./match";
 import { composeReflection } from "./reflect";
@@ -142,6 +142,44 @@ export function buildSampleHistory(now = new Date()): Entry[] {
   });
 }
 
+function guidanceIds(value: unknown, limit: number): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const verse = getShloka(item);
+    if (!verse || verse.kind !== "guidance" || ids.includes(verse.id)) continue;
+    ids.push(verse.id);
+    if (ids.length >= limit) break;
+  }
+  return ids;
+}
+
+function entryFromCluster(local: Entry, clusterIds: string[]): Entry {
+  const notes = clusterIds
+    .map((id) => noteFor(local.text, id))
+    .filter((note): note is AlternateVerse => note !== null);
+  if (notes.length === 0) return local;
+  const [hero, ...rest] = notes;
+  const widgetCluster: WidgetClusterItem[] = notes.map((note) => {
+    const verse = getShloka(note.verseId);
+    return {
+      verseId: note.verseId,
+      meaning: shortMeaning(verse?.translation ?? ""),
+      takeaway: note.takeaway,
+    };
+  });
+  return {
+    ...local,
+    verseId: hero.verseId,
+    explanation: hero.explanation,
+    takeaway: hero.takeaway,
+    themes: hero.themes,
+    alternates: rest.slice(0, 2),
+    widgetCluster,
+  };
+}
+
 export function applyModelReflection(
   local: Entry,
   data: {
@@ -150,6 +188,8 @@ export function applyModelReflection(
     reflection?: unknown;
     takeaway?: unknown;
     mood?: unknown;
+    retrievalEngine?: unknown;
+    clusterIds?: unknown;
   },
 ): Entry | null {
   const verseId = typeof data.verseId === "string" ? data.verseId.trim() : "";
@@ -172,12 +212,18 @@ export function applyModelReflection(
   });
   if (!verdict.ok) return null;
   const mood = parseMood(data.mood);
-  return focusVerse(
-    local,
+  const retrievalEngine: RetrievalEngine | undefined =
+    data.retrievalEngine === "openai-embeddings" || data.retrievalEngine === "tfidf" ? data.retrievalEngine : undefined;
+  const clusterIds = retrievalEngine === "openai-embeddings" ? guidanceIds(data.clusterIds, 6) : [];
+  const base = clusterIds.length >= 3 ? entryFromCluster(local, clusterIds) : local;
+  const focused = focusVerse(
+    base,
     verse.id,
     { explanation, takeaway, themes: verse.themes },
     { mood: mood ?? undefined, reflectionSource: "model" },
   );
+  if (!focused) return null;
+  return retrievalEngine ? { ...focused, retrievalEngine } : focused;
 }
 
 export async function createEntry(input: {
@@ -189,7 +235,7 @@ export async function createEntry(input: {
   const local = createLocalEntry(input);
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), 24000);
     const response = await fetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -204,6 +250,8 @@ export async function createEntry(input: {
       reflection?: unknown;
       takeaway?: unknown;
       mood?: unknown;
+      retrievalEngine?: unknown;
+      clusterIds?: unknown;
     };
     return applyModelReflection(local, data) ?? local;
   } catch {

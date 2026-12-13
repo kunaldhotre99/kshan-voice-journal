@@ -50,6 +50,9 @@ describe("personal reflection", () => {
     );
     expect(reflectionSourceLine("local")).toMatch(/written on this phone/);
     expect(reflectionSourceLine("model")).toMatch(/live AI/);
+    expect(reflectionSourceLine("model", "openai-embeddings")).toBe(
+      "Verified verse from the Gita library · live AI + neural match",
+    );
   });
 
   it("names the review in the work-day takeaway", () => {

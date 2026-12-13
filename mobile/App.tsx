@@ -39,7 +39,7 @@ export default function App() {
     const url = process.env.EXPO_PUBLIC_REFLECT_URL;
     if (url) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+      const timer = setTimeout(() => controller.abort(), 24000);
       try {
         const response = await fetch(url, {
           method: "POST",
@@ -54,6 +54,8 @@ export default function App() {
             reflection?: unknown;
             takeaway?: unknown;
             mood?: unknown;
+            retrievalEngine?: unknown;
+            clusterIds?: unknown;
           };
           saved = applyModelReflection(entry, data) ?? entry;
         }

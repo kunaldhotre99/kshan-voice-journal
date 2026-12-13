@@ -23,11 +23,53 @@ takeaway: one line, under 140 characters, no line break, specific to their situa
 reflection: 3 or 4 warm, grounded sentences. Weave their concrete situation into the verse in your own words. Never paste their raw text, and never begin with "This minute was specific". No greeting. Do not say you are a model.
 mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful.`;
 
+/** Tried in order when the preferred OpenAI model is missing or rejects the request. */
+export const OPENAI_REFLECTION_FALLBACKS = ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-4o-mini"] as const;
+
 const DEFAULT_MODEL: Record<ProviderId, string> = {
-  openai: "gpt-4o-mini",
+  openai: OPENAI_REFLECTION_FALLBACKS[0],
   gemini: "gemini-2.0-flash",
   xai: "grok-3-mini",
 };
+
+/** GPT-5 and GPT-6 reasoning models reject a non-default temperature and `max_tokens`. */
+export function isReasoningChatModel(model: string): boolean {
+  return /^gpt-(5|6)([.-]|$)/i.test(model.trim());
+}
+
+export function openaiModelChain(selected: string): string[] {
+  const chain: string[] = [];
+  for (const model of [selected.trim(), ...OPENAI_REFLECTION_FALLBACKS]) {
+    if (model && !chain.includes(model)) chain.push(model);
+  }
+  return chain;
+}
+
+export async function isRetryableModelError(response: Response): Promise<boolean> {
+  if (response.status === 404) return true;
+  if (response.status !== 400 && response.status !== 403) return false;
+  let message = "";
+  let code = "";
+  let param = "";
+  try {
+    const payload = (await response.json()) as {
+      error?: { message?: unknown; code?: unknown; param?: unknown };
+    };
+    const error = payload?.error;
+    if (error && typeof error === "object") {
+      if (typeof error.message === "string") message = error.message;
+      if (typeof error.code === "string") code = error.code;
+      if (typeof error.param === "string") param = error.param;
+    }
+  } catch {
+    return false;
+  }
+  if (code === "model_not_found" || code === "unsupported_parameter" || code === "unsupported_value") return true;
+  if (param === "temperature" || param === "max_tokens" || param === "max_completion_tokens") return true;
+  return /does not exist|do not have access|model_not_found|unsupported parameter|unsupported value|unknown parameter|not supported with this model/i.test(
+    message,
+  );
+}
 
 export function resolveProvider(env: Record<string, string | undefined>): ProviderConfig | null {
   const openai = env.OPENAI_API_KEY?.trim();
@@ -70,6 +112,20 @@ export function providerRequest(
 
   const url =
     provider.id === "xai" ? "https://api.x.ai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+  const body: Record<string, unknown> = {
+    model: provider.model,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+  };
+  if (provider.id === "openai") {
+    body.max_completion_tokens = isReasoningChatModel(provider.model) ? 4096 : 800;
+    if (!isReasoningChatModel(provider.model)) body.temperature = 0.4;
+  } else {
+    body.temperature = 0.4;
+  }
   return {
     url,
     init: {
@@ -78,15 +134,7 @@ export function providerRequest(
         Authorization: `Bearer ${provider.apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: provider.model,
-        temperature: 0.4,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
+      body: JSON.stringify(body),
     },
   };
 }
@@ -190,7 +238,7 @@ export function acceptChosenReflection(input: {
 }
 
 export type Completion =
-  | { ok: true; content: string }
+  | { ok: true; content: string; model: string }
   | { ok: false; reason: "upstream" | "empty" | "error" };
 
 export function reflectionUserPayload(text: string, candidates: CandidateBrief[]): string {
@@ -203,15 +251,28 @@ export async function completeReflection(
   briefs: CandidateBrief[],
   signal: AbortSignal,
 ): Promise<Completion> {
-  const request = providerRequest(provider, REFLECTION_SYSTEM_PROMPT, reflectionUserPayload(text, briefs));
-  try {
-    const response = await fetch(request.url, { ...request.init, signal });
-    if (!response.ok) return { ok: false, reason: "upstream" };
-    const payload = (await response.json()) as unknown;
-    const content = extractCompletion(provider.id, payload);
-    if (!content) return { ok: false, reason: "empty" };
-    return { ok: true, content };
-  } catch {
-    return { ok: false, reason: "error" };
+  const models = provider.id === "openai" ? openaiModelChain(provider.model) : [provider.model];
+  for (let index = 0; index < models.length; index += 1) {
+    const model = models[index];
+    const request = providerRequest(
+      { ...provider, model },
+      REFLECTION_SYSTEM_PROMPT,
+      reflectionUserPayload(text, briefs),
+    );
+    try {
+      const response = await fetch(request.url, { ...request.init, signal });
+      if (!response.ok) {
+        const retry = provider.id === "openai" && index < models.length - 1 && (await isRetryableModelError(response));
+        if (retry) continue;
+        return { ok: false, reason: "upstream" };
+      }
+      const payload = (await response.json()) as unknown;
+      const content = extractCompletion(provider.id, payload);
+      if (!content) return { ok: false, reason: "empty" };
+      return { ok: true, content, model };
+    } catch {
+      return { ok: false, reason: "error" };
+    }
   }
+  return { ok: false, reason: "upstream" };
 }
