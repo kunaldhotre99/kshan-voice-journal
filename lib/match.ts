@@ -5,19 +5,19 @@ import type { Shloka, Theme } from "./types";
 
 const THEME_RULES: Array<{ theme: Theme; weight: number; pattern: RegExp }> = [
   { theme: "work", weight: 3, pattern: /\bwork\b|\bjob\b|\boffice\b|\bmanager\b|\bboss\b|deadline|\bmeeting\b|\bdeck\b|the review|colleague/ },
-  { theme: "work", weight: 4, pattern: /\bexam\b|\btest\b|\binterview\b|driving|vicroads|licen[cs]e|learner driver|\bperformance\b/ },
+  { theme: "work", weight: 4, pattern: /\bexams?\b|\btests?\b|\binterviews?\b|driving|vicroads|licen[cs]e|learner driver|\bperformance\b|\bstudying\b|\bstudies\b|\bstudy\b/ },
   { theme: "attachment", weight: 4, pattern: /good enough|outcome|credit|recognition|change half|the result/ },
   { theme: "attachment", weight: 5, pattern: /need to pass|have to pass|must pass|so need to pass/ },
-  { theme: "anxiety", weight: 4, pattern: /anxious|anxiety|mind racing|3am|3 am|chest feels tight|chest is tight|what ifs|cannot sleep|worried|worry|\burgently\b|exam tomorrow|test tomorrow|interview tomorrow/ },
+  { theme: "anxiety", weight: 4, pattern: /anxious|anxiety|mind racing|3am|3 am|chest feels tight|chest is tight|what ifs|cannot sleep|worried|worry|\burgently\b|\bexams?\b|\btests?\b|exam tomorrow|test tomorrow|interview tomorrow|\bstudying\b|\bstudies\b/ },
   { theme: "anger", weight: 4, pattern: /angry|anger|furious|snapped|\brage\b|temper|resent/ },
   { theme: "self-doubt", weight: 4, pattern: /fraud|impostor|imposter|everyone else seems|doubt myself|not cut out|worst enemy|\bbeginner\b|\blearner\b|not ready/ },
-  { theme: "relationships", weight: 3, pattern: /each other|\bwife\b|\bhusband\b|marriage|snapped at|with her|with him|\bsister\b/ },
+  { theme: "relationships", weight: 3, pattern: /each other|\bwife\b|\bhusband\b|marriage|with her|with him|\bsister\b/ },
   { theme: "grief", weight: 4, pattern: /funeral|grief|passed away|miss dad|expecting him|expecting her|feels empty/ },
-  { theme: "gratitude", weight: 4, pattern: /grateful|gratitude|thankful|evening walk|mango/ },
-  { theme: "discipline", weight: 3, pattern: /habit|day three|discipline|keep breaking/ },
+  { theme: "gratitude", weight: 4, pattern: /grateful|gratitude|thankful|evening walk|mango|contentment|contented|\bfamily\b|\bi love\b|closeness/ },
+  { theme: "discipline", weight: 3, pattern: /habit|day three|discipline|keep breaking|procrastinat|putting off|\bput off\b/ },
   { theme: "fear", weight: 4, pattern: /afraid|scared|terrified|diagnosis|cannot carry/ },
   { theme: "decisions", weight: 3, pattern: /decision|choose|choice|comparing my path/ },
-  { theme: "peace", weight: 3, pattern: /nothing is wrong|peaceful|at dusk|at peace/ },
+  { theme: "peace", weight: 3, pattern: /nothing is wrong|peaceful|at dusk|at peace|contentment|at ease/ },
   { theme: "overwhelm", weight: 4, pattern: /overwhelm|where to start|too much on the list|everything landed/ },
   { theme: "equanimity", weight: 3, pattern: /success and failure|praise and blame|ups and downs|under pressure|high stakes|win or lose/ },
   { theme: "hope", weight: 3, pattern: /hopeful|a small hope|kinder than/ },
@@ -28,8 +28,16 @@ const THEME_RULES: Array<{ theme: Theme; weight: number; pattern: RegExp }> = [
 /** Included whenever the minute is an exam, a performance, work, or an outcome. */
 export const PRESSURE_ANCHORS = ["2.47", "2.48", "6.5"] as const;
 
+/** Contentment and steady peace, preferred over renunciation for warm gratitude. */
+export const CONTENTMENT_ANCHORS = ["12.14", "6.19", "2.64", "2.65"] as const;
+
 const PRESSURE_SIGNAL =
-  /\bexam\b|\btest\b|\binterview\b|deadline|\burgent\b|need to pass|driving|vicroads|licen[cs]e|\bperformance\b|\boutcome\b|\bwork\b|\bjob\b|\brole\b|\bcareer\b|good enough|the review/;
+  /\bexams?\b|\btests?\b|\binterviews?\b|deadlines?|\burgent\b|need to pass|driving|vicroads|licen[cs]e|\bperformance\b|\boutcome\b|\bwork\b|\bjob\b|\brole\b|\bcareer\b|good enough|the review|\bstudying\b|\bstudies\b|\bstudy\b/;
+
+const CONTENTMENT_SIGNAL =
+  /grateful|gratitude|thankful|contentment|contented|\bcontent\b|\bfamily\b|\bi love\b|loved ones|closeness|quiet and good|nothing is wrong|at peace|peaceful|at ease/;
+
+const RENUNCIATION_SIGNAL = /let go|letting go|renounc|craving|no desire|without desire|giving up|detach/;
 
 const BROAD_GUIDANCE = [
   "2.14",
@@ -62,7 +70,11 @@ function includesTerm(textNorm: string, term: string): boolean {
   const normalized = normalize(term);
   if (!normalized) return false;
   if (normalized.includes(" ") || /\d/.test(normalized)) return textNorm.includes(normalized);
-  return new RegExp(`\\b${escapeReg(normalized)}\\b`, "i").test(textNorm);
+  return new RegExp(`\\b${escapeReg(normalized)}(?:s|es|ed|ing|er|est|ly)?\\b`, "i").test(textNorm);
+}
+
+export function hasContentmentSignal(text: string): boolean {
+  return CONTENTMENT_SIGNAL.test(normalize(text));
 }
 
 export type ScoredVerse = { verse: Shloka; score: number; hits: string[] };
@@ -212,6 +224,8 @@ function scoreGuidance(text: string): Scored[] {
     if (rule.pattern.test(norm)) themes[rule.theme] = Math.max(themes[rule.theme] ?? 0, rule.weight);
   }
   const boost = neighbourBoost(norm);
+  const contentment = CONTENTMENT_SIGNAL.test(norm);
+  const renouncing = RENUNCIATION_SIGNAL.test(norm);
 
   return GUIDANCE.map((verse, index) => {
     let score = boost[index] ?? 0;
@@ -223,6 +237,8 @@ function scoreGuidance(text: string): Scored[] {
         hits.push(keyword.term);
       }
     }
+    if (contentment && (CONTENTMENT_ANCHORS as readonly string[]).includes(verse.id)) score += 8;
+    if (contentment && !renouncing && verse.id === "2.71") score -= 12;
     return { verse, score, hits };
   }).sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
@@ -331,6 +347,9 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
 
   if (hasPressureSignal(text)) {
     for (const id of PRESSURE_ANCHORS) add(getShloka(id), true);
+  }
+  if (hasContentmentSignal(text)) {
+    for (const id of CONTENTMENT_ANCHORS) add(getShloka(id), true);
   }
 
   const best = ordered.find((row) => row.score > 0);

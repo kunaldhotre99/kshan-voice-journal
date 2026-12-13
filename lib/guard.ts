@@ -4,34 +4,110 @@ const STOP = new Set([
   "about",
   "after",
   "again",
+  "also",
+  "back",
+  "because",
+  "been",
+  "before",
   "being",
+  "came",
+  "cant",
+  "come",
   "could",
+  "days",
+  "does",
+  "done",
+  "dont",
+  "down",
+  "even",
   "every",
   "everything",
+  "feel",
+  "felt",
+  "from",
   "going",
+  "good",
   "have",
   "having",
+  "here",
+  "im",
+  "into",
+  "ive",
   "just",
+  "keep",
+  "kept",
+  "know",
+  "like",
+  "made",
+  "make",
+  "more",
+  "much",
+  "need",
+  "only",
+  "over",
   "really",
-  "still",
+  "said",
+  "says",
+  "some",
   "something",
+  "still",
+  "such",
+  "take",
+  "than",
+  "that",
   "their",
+  "them",
+  "then",
   "there",
   "these",
+  "they",
   "thing",
   "think",
+  "this",
   "those",
+  "through",
+  "time",
   "today",
-  "would",
+  "told",
+  "took",
+  "very",
+  "want",
+  "well",
+  "were",
+  "what",
+  "when",
   "which",
   "while",
+  "will",
   "with",
+  "wont",
+  "would",
   "your",
   "yourself",
-  "because",
-  "before",
-  "through",
 ]);
+
+/** Longest suffixes first. `-ies` becomes `-y`; the rest are dropped. */
+const SUFFIXES: Array<[string, string]> = [
+  ["tion", ""],
+  ["ment", ""],
+  ["ing", ""],
+  ["ies", "y"],
+  ["est", ""],
+  ["ly", ""],
+  ["ed", ""],
+  ["er", ""],
+  ["es", ""],
+  ["s", ""],
+];
+
+function stemWord(word: string): string | null {
+  for (const [suffix, replacement] of SUFFIXES) {
+    if (!word.endsWith(suffix) || word.length <= suffix.length) continue;
+    const stem = `${word.slice(0, -suffix.length)}${replacement}`;
+    if (stem.length >= 4) return stem;
+  }
+  return null;
+}
 
 export type GuardInput = {
   explanation: string;
@@ -57,7 +133,7 @@ export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: f
   const sanskrit = `${explanation}\n${takeaway}`.match(/[\u0900-\u097F]{8,}/g) ?? [];
   if (sanskrit.some((chunk) => !haystack.includes(chunk))) return { ok: false, reason: "foreign_sanskrit" };
 
-  if (!mentionsUser(explanation, input.userText)) return { ok: false, reason: "not_personal" };
+  if (!mentionsUser(explanation, input.userText, takeaway)) return { ok: false, reason: "not_personal" };
   return { ok: true };
 }
 
@@ -88,11 +164,24 @@ export function isVerbatimDump(explanation: string, userText: string): boolean {
   return false;
 }
 
-function mentionsUser(explanation: string, userText: string): boolean {
-  const haystack = normalize(explanation);
+function wordInHaystack(word: string, haystack: string, hayWords: string[]): boolean {
+  if (haystack.includes(word) || hayWords.some((hay) => hay.startsWith(word))) return true;
+  const stem = stemWord(word);
+  if (!stem) return false;
+  if (haystack.includes(stem)) return true;
+  return hayWords.some((hay) => hay.startsWith(stem));
+}
+
+/**
+ * True when the explanation or takeaway uses the person's own situation.
+ * Four-letter words count, and a stem covers study/studying or exam/exams.
+ */
+export function mentionsUser(explanation: string, userText: string, takeaway = ""): boolean {
+  const haystack = normalize(`${explanation} ${takeaway}`);
+  const hayWords = haystack.split(" ").filter((word) => word.length > 0);
   const words = normalize(userText)
     .split(" ")
-    .filter((word) => word.length >= 5 && !STOP.has(word));
+    .filter((word) => word.length >= 4 && !STOP.has(word));
   if (words.length === 0) return true;
-  return words.some((word) => haystack.includes(word));
+  return words.some((word) => wordInHaystack(word, haystack, hayWords));
 }

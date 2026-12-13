@@ -5,7 +5,7 @@ import { colors, serif } from "../theme";
 
 const ROWS: Array<{ feature: string; free: boolean; pro: boolean }> = [
   { feature: "One 60-second voice note, every day", free: true, pro: true },
-  { feature: "Kept on this phone, with no account", free: true, pro: false },
+  { feature: "Saved privately to your account", free: true, pro: true },
   { feature: "A verse chosen for what you actually said", free: false, pro: true },
   { feature: "A reflection in ordinary language", free: false, pro: true },
   { feature: "Mood trends and a weekly insight", free: false, pro: true },
@@ -33,7 +33,7 @@ export function ProScreen() {
   return (
     <View>
       <Text style={styles.eyebrow}>Profile</Text>
-      <Text style={styles.display}>The minute stays free.</Text>
+      <Text style={styles.display}>Daily journaling stays free.</Text>
       <Text style={styles.lede}>A quiet subscription for the part that answers back. About the price of a cup of chai.</Text>
       <Text style={styles.price}>$1.99 <Text style={styles.per}>per month</Text></Text>
       <View style={styles.compare}>
@@ -57,7 +57,7 @@ export function ProScreen() {
       </Pressable>
       <Pressable onPress={() => void restorePro().then(setState)}><Text style={styles.link}>Restore</Text></Pressable>
       <Text style={styles.fine}>
-        {message ?? "Nothing is charged yet. The verse, the trends, and the widget stay open with the free minute."}
+        {message ?? "Nothing is charged yet. The verse, the trends, and the widget stay open with daily journaling."}
       </Text>
     </View>
   );

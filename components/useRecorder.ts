@@ -85,7 +85,7 @@ export function useMinuteRecorder(
     else {
       onNeedRef.current(
         heard
-          ? "We didn’t catch words that time. Write the minute. It counts the same."
+          ? "We didn’t catch words that time. Write the moment. It counts the same."
           : "Speech-to-text isn’t in this browser. Write what you would have said.",
       );
     }
@@ -148,7 +148,7 @@ export function useMinuteRecorder(
     }
 
     if (!Ctor && !stream) {
-      onNeedRef.current("This browser couldn’t open the microphone. Write the minute instead.");
+      onNeedRef.current("This browser couldn’t open the microphone. Write the moment instead.");
       return;
     }
 

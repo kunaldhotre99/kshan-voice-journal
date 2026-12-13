@@ -29,7 +29,7 @@ export function WidgetScreen({
           : [];
   const shown = cluster.length > 0 ? cluster[cursor % cluster.length] : null;
   const verse = getShloka(shown?.verseId ?? entry?.verseId ?? preview?.verseId ?? "2.47");
-  const takeaway = shown?.takeaway ?? entry?.takeaway ?? preview?.takeaway ?? "One quiet minute is enough to begin.";
+  const takeaway = shown?.takeaway ?? entry?.takeaway ?? preview?.takeaway ?? "One quiet moment is enough to begin.";
   const personal = Boolean(entry || preview);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function WidgetScreen({
     <View>
       <Text style={styles.eyebrow}>Home screen</Text>
       <Text style={styles.display}>Today’s line, on the glass.</Text>
-      <Text style={styles.lede}>{personal ? "This is today’s line, the way a home screen holds it." : "Save a minute, and today’s line will be waiting here."}</Text>
+      <Text style={styles.lede}>{personal ? "This is today’s line, the way a home screen holds it." : "Save a moment, and today’s line will be waiting here."}</Text>
       <View style={styles.seg}>
         <Pressable style={[styles.segBtn, platform === "ios" && styles.segOn]} onPress={() => setPlatform("ios")}><Text>iOS</Text></Pressable>
         <Pressable style={[styles.segBtn, platform === "android" && styles.segOn]} onPress={() => setPlatform("android")}><Text>Android</Text></Pressable>

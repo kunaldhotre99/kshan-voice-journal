@@ -108,7 +108,7 @@ export function App() {
         }
       }
     }
-    if (result.offline) notify("Your account is open. Saved minutes will reach it when the connection is back.");
+    if (result.offline) notify("Your account is open. Saved moments will reach your journal when the connection is back.");
   }
 
   useEffect(() => {

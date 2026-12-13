@@ -16,7 +16,7 @@ export type ProviderConfig = {
 
 export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Do not output Devanagari.
 
-Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same advice, across the three notes.
+Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. When the entry expresses warm gratitude, love, family closeness, or quiet contentment, prefer verses about contentment, peace, and steady equanimity (such as 12.14, 6.19, 2.64, or 2.65 when that id is in the list) over a renunciation verse such as 2.71 (giving up all desires and the sense of mine). The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same advice, across the three notes.
 
 Return JSON only, with this shape:
 {"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
@@ -27,7 +27,7 @@ reflection: 3 or 4 warm, grounded sentences. Weave their concrete situation into
 Never paste their raw text, and never begin with "This minute was specific".
 Never copy, quote, or paraphrase the verse translation inside reflection. The translation is already shown above the note.
 No greeting. Do not say you are a model.
-Never use an em dash (—) or an en dash (–) in a takeaway or a reflection. Write with periods, commas, and clean sentence breaks. A hyphen inside a word is fine. Those long dashes are not.
+Never use an em dash or an en dash in a takeaway or a reflection. Write with periods, commas, and clean sentence breaks. A hyphen inside a word is fine. Those long dashes are not.
 mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful. Put mood only on the primary.`;
 
 /** Tried in order when the preferred OpenAI model is missing or rejects the request. */
@@ -208,8 +208,22 @@ export type ChosenReflection = {
   explanation: string;
   takeaway: string;
   mood: Mood | null;
-  alternates: [VerseNote, VerseNote];
+  alternates: VerseNote[];
 };
+
+/** Reasons from `acceptModelReflection`. A failing alternate with one of these is dropped, not fatal. */
+const GUARD_REASONS = new Set([
+  "explanation_length",
+  "takeaway_length",
+  "takeaway_newline",
+  "verbatim",
+  "foreign_verse",
+  "foreign_sanskrit",
+  "not_personal",
+]);
+
+export const GUARD_RETRY_HINT =
+  "Your previous reflection was rejected. Directly reference the user's specific situation and words in the explanation and the takeaway. Stay within the length and format rules. Do not paste their raw entry.";
 
 function readNote(value: unknown): { verseId: string; explanation: string; takeaway: string } | null {
   if (!value || typeof value !== "object") return null;
@@ -262,17 +276,24 @@ export function acceptChosenReflection(input: {
   const rawAlternates = Array.isArray(parsed.alternates) ? parsed.alternates : [];
   const alternates: VerseNote[] = [];
   const seen = new Set<string>([acceptedPrimary.verseId]);
+  let guardDropped = 0;
   for (const item of rawAlternates) {
     const note = readNote(item);
     if (!note) return { ok: false, reason: "alternates" };
     if (seen.has(note.verseId)) return { ok: false, reason: "duplicate" };
     const accepted = acceptVerseNote(note, input.candidateIds, input.userText);
-    if (!accepted.ok) return accepted;
+    if (!accepted.ok) {
+      if (GUARD_REASONS.has(accepted.reason)) {
+        guardDropped += 1;
+        continue;
+      }
+      return accepted;
+    }
     seen.add(accepted.verseId);
     alternates.push(accepted);
     if (alternates.length === 2) break;
   }
-  if (alternates.length !== 2) return { ok: false, reason: "alternates" };
+  if (alternates.length < 2 && guardDropped === 0) return { ok: false, reason: "alternates" };
 
   const notes = [acceptedPrimary, ...alternates];
   const openings = notes.map((note) => normalize(note.explanation).slice(0, 48));
@@ -292,7 +313,7 @@ export function acceptChosenReflection(input: {
       explanation: acceptedPrimary.explanation,
       takeaway: acceptedPrimary.takeaway,
       mood: parseMood(parsed.mood),
-      alternates: [alternates[0], alternates[1]],
+      alternates,
     },
   };
 }
@@ -310,14 +331,20 @@ export function recentHeroNote(recent: readonly RecentHero[]): string | undefine
   return `Recently shown hero verses (for context only, NOT a ban): ${list}. Prefer a fresh angle from the candidates when another verse fits the user's situation just as well. If a recently shown verse is genuinely the single best fit for this moment, you may still choose it as the primary verse or include it as one of the two alternates.`;
 }
 
-export function reflectionUserPayload(text: string, candidates: CandidateBrief[], recent: readonly RecentHero[] = []): string {
+export function reflectionUserPayload(
+  text: string,
+  candidates: CandidateBrief[],
+  recent: readonly RecentHero[] = [],
+  retryHint?: string,
+): string {
   const note = recentHeroNote(recent);
   return JSON.stringify({
     style:
-      "Write the takeaway and the reflection in natural sentences. Never use an em dash (—) or an en dash (–). Use periods, commas, and clean sentence breaks instead.",
+      "Write the takeaway and the reflection in natural sentences. Never use an em dash or an en dash. Use periods, commas, and clean sentence breaks instead.",
     words: text,
     candidates,
     ...(note ? { recentHeroes: note } : {}),
+    ...(retryHint ? { retry: retryHint } : {}),
   });
 }
 
@@ -327,14 +354,16 @@ export async function completeReflection(
   briefs: CandidateBrief[],
   signal: AbortSignal,
   recent: readonly RecentHero[] = [],
+  retryHint?: string,
 ): Promise<Completion> {
   const models = provider.id === "openai" ? openaiModelChain(provider.model) : [provider.model];
+  const system = retryHint ? `${REFLECTION_SYSTEM_PROMPT}\n\nRetry: ${retryHint}` : REFLECTION_SYSTEM_PROMPT;
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
     const request = providerRequest(
       { ...provider, model },
-      REFLECTION_SYSTEM_PROMPT,
-      reflectionUserPayload(text, briefs, recent),
+      system,
+      reflectionUserPayload(text, briefs, recent, retryHint),
     );
     try {
       const response = await fetch(request.url, { ...request.init, signal });

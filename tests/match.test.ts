@@ -53,6 +53,11 @@ describe("verse matching", () => {
       expect(GUIDANCE.some((item) => item.id === verse.id)).toBe(true);
     }
     expect(candidates.map((verse) => verse.id)).toEqual(expect.arrayContaining(["2.47", "2.48", "6.5"]));
+
+    const gratitude = "I feel grateful for my family tonight. There is a quiet contentment in being together, and I love them.";
+    const gratitudeCandidates = selectCandidates(gratitude).map((verse) => verse.id);
+    expect(gratitudeCandidates).toEqual(expect.arrayContaining(["12.14", "6.19"]));
+    expect(matchVerse(gratitude).verse.id).not.toBe("2.71");
     expect(selectCandidates("asdf qwerty zzz").every((verse) => verse.kind === "guidance")).toBe(true);
     expect(selectCandidates("asdf qwerty zzz").length).toBeGreaterThanOrEqual(12);
   });

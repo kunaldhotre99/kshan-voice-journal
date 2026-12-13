@@ -26,10 +26,9 @@ export function ProScreen({
   account?: AccountProfile | null;
   onSignOut?: () => void;
 }) {
-  const kept = account ? "Kept with your account, on every phone" : "Kept on this phone, with no account";
   const rows = [
     { feature: "One 60-second voice note, every day", free: true, pro: true },
-    { feature: kept, free: true, pro: Boolean(account) },
+    { feature: "Saved privately to your account", free: true, pro: true },
     ...PRO_FEATURES.map((feature) => ({ feature, free: false, pro: true })),
   ];
 
@@ -42,7 +41,7 @@ export function ProScreen({
           <p className="eyebrow">Account</p>
           <h2 id="account-title" className="account-name">{account.fullName || "Signed in"}</h2>
           {account.email ? <p className="account-email">{account.email}</p> : null}
-          <p className="fine">Your minutes stay with this account on every phone you open.</p>
+          <p className="fine">Your journal stays with this account on every phone you open.</p>
           <button type="button" className="btn ghost wide" data-testid="sign-out" onClick={onSignOut}>
             Sign out
           </button>
@@ -50,7 +49,7 @@ export function ProScreen({
       )}
 
       <section className="membership" aria-labelledby="membership-title">
-        <h2 id="membership-title" className="display">The minute stays free.</h2>
+        <h2 id="membership-title" className="display">Daily journaling stays free.</h2>
         <p className="lede">A quiet subscription for the part that answers back. About the price of a cup of chai.</p>
 
         <div className="price">
@@ -85,7 +84,7 @@ export function ProScreen({
           Go Pro
         </button>
         <p className="fine">
-          Nothing is charged this week. The verse, the trends, and the widget stay open with the free minute, so you can live with the whole day.
+          Nothing is charged this week. The verse, the trends, and the widget stay open with daily journaling, so you can live with the whole day.
         </p>
       </section>
 
