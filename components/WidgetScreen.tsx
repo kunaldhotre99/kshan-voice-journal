@@ -73,11 +73,18 @@ export function WidgetScreen({
 
   return (
     <section className="screen" data-screen="widget">
-      <p className="eyebrow">Home screen</p>
+      <div className="widget-head">
+        <p className="eyebrow">Home screen</p>
+        <p className="soon-pill" data-testid="widget-coming-soon">
+          <i aria-hidden="true" />
+          Coming soon
+        </p>
+      </div>
       <h1 className="display">Today’s line, on the glass.</h1>
-      <p className="lede">
-        {personal ? "This is today’s line, the way a home screen holds it." : "Save a minute, and today’s line will be waiting here."}
+      <p className="lede widget-note">
+        This is a live preview of how today’s verse will look on a phone’s home screen. Real home-screen widgets will be available soon in the iOS and Android apps.
       </p>
+      {!personal && <p className="fine">Save a minute, and today’s line will be waiting here.</p>}
       <div className="seg" role="tablist">
         <button type="button" className={platform === "ios" ? "on" : ""} onClick={() => setPlatform("ios")}>iOS</button>
         <button type="button" className={platform === "android" ? "on" : ""} onClick={() => setPlatform("android")}>Android</button>
