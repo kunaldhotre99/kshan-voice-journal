@@ -1,8 +1,11 @@
 "use client";
 
 import { trackVerseShared } from "@/components/analytics";
+import { MomentPreview } from "@/components/MomentPreview";
+import { PronounceButton } from "@/components/PronounceButton";
 import { downloadShareCard } from "@/components/shareImage";
 import { dayLabel, formatTime } from "@/lib/format";
+import { entryMoods } from "@/lib/mood";
 import { RATE_LIMIT_NOTE, reflectionSourceLine } from "@/lib/reflect";
 import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
@@ -25,6 +28,7 @@ export function ReflectScreen({
   notify: (message: string) => void;
 }) {
   const verse = getShloka(entry.verseId);
+  const selected = entryMoods(entry);
   if (!verse) {
     return (
       <section className="screen" data-screen="reflect">
@@ -60,21 +64,28 @@ export function ReflectScreen({
         {entry.source === "voice" ? " · voice" : ""}
       </p>
 
-      <div className="scroller" role="listbox" aria-label="Mood">
-        {MOODS.map((mood) => (
-          <button
-            key={mood}
-            type="button"
-            role="option"
-            aria-selected={entry.mood === mood}
-            className={entry.mood === mood ? "pill on" : "pill"}
-            style={{ ["--mood" as string]: MOOD_COLOR[mood] }}
-            onClick={() => onMood(entry.id, mood)}
-          >
-            <i />
-            {mood}
-          </button>
-        ))}
+      <MomentPreview text={entry.text} />
+
+      <p className="mood-hint">The first feeling stays primary. Tap another to add it, or tap a selected one to take it off.</p>
+      <div className="moods" role="listbox" aria-label="Mood" aria-multiselectable="true">
+        {MOODS.map((mood) => {
+          const on = selected.includes(mood);
+          const primary = entry.mood === mood;
+          return (
+            <button
+              key={mood}
+              type="button"
+              role="option"
+              aria-selected={on}
+              className={on ? (primary ? "pill on primary" : "pill on") : "pill"}
+              style={{ ["--mood" as string]: MOOD_COLOR[mood] }}
+              onClick={() => onMood(entry.id, mood)}
+            >
+              <i />
+              {mood}
+            </button>
+          );
+        })}
       </div>
 
       <article className="verse">
@@ -83,9 +94,12 @@ export function ReflectScreen({
           <span> · {verse.speaker}</span>
         </p>
         <h1 className="display verse-title">Today’s verse</h1>
-        <p className="deva" lang="sa">
-          {verse.devanagari}
-        </p>
+        <div className="deva-row">
+          <p className="deva" lang="sa">
+            {verse.devanagari}
+          </p>
+          <PronounceButton verseId={verse.id} />
+        </div>
         <p className="reading">{verse.reading}</p>
         <p className="translation">{verse.translation}</p>
       </article>
@@ -99,16 +113,21 @@ export function ReflectScreen({
               if (!neighbour) return null;
               const theme = THEME_LABEL[neighbour.themes[0]] ?? neighbour.themes[0];
               return (
-                <button
-                  key={alternate.verseId}
-                  type="button"
-                  className="alt-chip"
-                  data-testid={`alternate-${alternate.verseId}`}
-                  onClick={() => onChoose(entry.id, alternate.verseId)}
-                >
-                  <strong>{neighbour.chapter}.{neighbour.verse}</strong>
-                  <span>{theme}</span>
-                </button>
+                <div key={alternate.verseId} className="alt-card">
+                  <button
+                    type="button"
+                    className="alt-chip"
+                    data-testid={`alternate-${alternate.verseId}`}
+                    onClick={() => onChoose(entry.id, alternate.verseId)}
+                  >
+                    <strong>{neighbour.chapter}.{neighbour.verse}</strong>
+                    <span>{theme}</span>
+                    <span className="alt-deva" lang="sa">{neighbour.devanagari}</span>
+                  </button>
+                  <div className="alt-speak">
+                    <PronounceButton verseId={neighbour.id} label={`Hear Bhagavad Gita ${neighbour.id}`} />
+                  </div>
+                </div>
               );
             })}
           </div>

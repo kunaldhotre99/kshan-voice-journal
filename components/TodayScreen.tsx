@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { dayLabel, formatLongDate, formatTime, greeting } from "@/lib/format";
 import { detectInAppBrowser } from "@/lib/browser";
 import type { PreferredLanguage } from "@/lib/language";
+import { moodLabel } from "@/lib/mood";
 import { getShloka } from "@/lib/shlokas";
 import type { Entry, EntrySource } from "@/lib/types";
 import { MOOD_COLOR } from "@/lib/types";
@@ -214,7 +215,7 @@ export function TodayScreen({
                     <span className="row-body">
                       <span className="row-title">{entry.text}</span>
                       <span className="row-kicker">
-                        {dayLabel(entry.createdAt, now)} · {formatTime(entry.createdAt)} · {entry.mood}
+                        {dayLabel(entry.createdAt, now)} · {formatTime(entry.createdAt)} · {moodLabel(entry)}
                         {verse ? ` · ${verse.chapter}.${verse.verse}` : ""}
                       </span>
                     </span>

@@ -8,12 +8,15 @@ import {
   type JournalRow,
 } from "./journalSync";
 import {
+  clearPendingDeletes,
   clearPendingSync,
   clearStoredEntries,
   loadEntries,
   loadUserEntries,
   markPendingSync,
+  readPendingDeletes,
   readPendingSync,
+  removeEntriesByIds,
   saveUserEntries,
   type PendingSync,
 } from "./storage";
@@ -51,19 +54,30 @@ export async function deleteAllCloudEntries(client: SupabaseClient, userId: stri
   if (error) throw new Error("Could not clear the journal");
 }
 
+async function flushPendingDeletes(client: SupabaseClient, userId: string): Promise<string[]> {
+  const ids = readPendingDeletes(userId);
+  if (ids.length === 0) return [];
+  await deleteCloudEntries(client, userId, ids);
+  clearPendingDeletes(userId);
+  return ids;
+}
+
 export async function openAccountJournal(client: SupabaseClient, userId: string): Promise<{ entries: Entry[]; offline: boolean }> {
-  const anonymous = loadEntries();
-  const cached = loadUserEntries(userId);
+  const doomed = readPendingDeletes(userId);
+  const anonymous = removeEntriesByIds(loadEntries(), doomed);
+  const cached = removeEntriesByIds(loadUserEntries(userId), doomed);
   const pending = readPendingSync(userId);
   try {
     if (pending === "clear") {
       await withTimeout(deleteAllCloudEntries(client, userId), 8000);
       clearPendingSync(userId);
+      clearPendingDeletes(userId);
       clearStoredEntries();
       saveUserEntries(userId, []);
       return { entries: [], offline: false };
     }
-    const cloud = await withTimeout(fetchCloudEntries(client, userId), 8000);
+    await withTimeout(flushPendingDeletes(client, userId), 8000);
+    const cloud = removeEntriesByIds(await withTimeout(fetchCloudEntries(client, userId), 8000), doomed);
     const plan = pending === "sync"
       ? reconcileEntries(cloud, mergeAccountEntries(cached, anonymous))
       : adoptCloud(cloud, anonymous);
@@ -82,10 +96,13 @@ export async function openAccountJournal(client: SupabaseClient, userId: string)
 export async function pushPendingJournal(client: SupabaseClient, userId: string, entries: Entry[], pending: PendingSync): Promise<void> {
   if (pending === "clear") {
     await deleteAllCloudEntries(client, userId);
+    clearPendingDeletes(userId);
     return;
   }
-  const cloud = await fetchCloudEntries(client, userId);
-  const plan = reconcileEntries(cloud, entries);
+  const doomed = await flushPendingDeletes(client, userId);
+  const kept = removeEntriesByIds(entries, doomed);
+  const cloud = removeEntriesByIds(await fetchCloudEntries(client, userId), doomed);
+  const plan = reconcileEntries(cloud, kept);
   if (plan.upload.length > 0) await upsertCloudEntries(client, userId, plan.upload);
 }
 
@@ -94,11 +111,15 @@ export async function refreshAccountJournal(client: SupabaseClient, userId: stri
   if (pending === "clear") {
     await deleteAllCloudEntries(client, userId);
     clearPendingSync(userId);
+    clearPendingDeletes(userId);
     saveUserEntries(userId, []);
     return [];
   }
-  const cloud = await fetchCloudEntries(client, userId);
-  const local = pending === "sync" ? mergeAccountEntries(loadUserEntries(userId), visible) : visible;
+  const doomed = readPendingDeletes(userId);
+  await flushPendingDeletes(client, userId);
+  const cloud = removeEntriesByIds(await fetchCloudEntries(client, userId), doomed);
+  const localVisible = removeEntriesByIds(visible, doomed);
+  const local = pending === "sync" ? mergeAccountEntries(removeEntriesByIds(loadUserEntries(userId), doomed), localVisible) : localVisible;
   const plan = pending === "sync" ? reconcileEntries(cloud, local) : adoptCloud(cloud, local);
   if (plan.upload.length > 0) await upsertCloudEntries(client, userId, plan.upload);
   if (pending === "sync") clearPendingSync(userId);

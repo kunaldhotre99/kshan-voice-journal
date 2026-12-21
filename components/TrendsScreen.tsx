@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { moodLabel } from "@/lib/mood";
 import { dailySeries, topMoods, topThemes, weeklyInsight } from "@/lib/trends";
 import type { DayPoint } from "@/lib/trends";
 import type { Entry, Mood } from "@/lib/types";
@@ -10,17 +11,23 @@ export function TrendsScreen({
   entries,
   now,
   onClear,
+  onDelete,
   onOpen,
   signedIn,
 }: {
   entries: Entry[];
   now: Date;
   onClear: () => void;
+  onDelete: (ids: string[]) => void;
   onOpen: (id: string) => void;
   signedIn?: boolean;
 }) {
   const [days, setDays] = useState<7 | 30>(7);
   const [armedClear, setArmedClear] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const [armedBatch, setArmedBatch] = useState(false);
   const series = useMemo(() => dailySeries(entries, now, days), [entries, now, days]);
   const rangedIds = useMemo(() => new Set(series.filter((point) => point.count > 0).map((point) => point.key)), [series]);
   const inWindow = entries.filter((entry) => rangedIds.has(dayKeyOf(entry.createdAt)));
@@ -29,6 +36,24 @@ export function TrendsScreen({
   const insight = weeklyInsight(entries, now, days);
   const maxMood = moods[0]?.count ?? 1;
   const livedDays = series.filter((point) => point.count > 0).length;
+
+  function leaveSelect() {
+    setSelecting(false);
+    setSelected([]);
+    setArmedBatch(false);
+    setArmedId(null);
+  }
+
+  function toggleSelected(id: string) {
+    setArmedBatch(false);
+    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  }
+
+  function confirmDelete(ids: string[]) {
+    if (ids.length === 0) return;
+    onDelete(ids);
+    leaveSelect();
+  }
 
   return (
     <section className="screen" data-screen="trends">
@@ -95,20 +120,100 @@ export function TrendsScreen({
               </div>
             </>
           )}
+        </>
+      )}
 
-          <p className="section-label">In this window</p>
-          <div className="stack">
-            {inWindow.slice(0, 6).map((entry) => (
-              <button key={entry.id} type="button" className="row" onClick={() => onOpen(entry.id)}>
-                <span className="dot" style={{ background: MOOD_COLOR[entry.mood] }} />
-                <span className="row-body">
-                  <span className="row-title">{entry.text}</span>
-                  <span className="row-kicker">{entry.mood} · {entry.verseId}</span>
-                </span>
-              </button>
-            ))}
+      {entries.length > 0 && (
+        <>
+          <div className="journal-head">
+            <p className="section-label">Journal</p>
+            <button
+              type="button"
+              className="text-btn"
+              data-testid="journal-select"
+              onClick={() => {
+                if (selecting) leaveSelect();
+                else {
+                  setSelecting(true);
+                  setArmedId(null);
+                  setArmedClear(false);
+                }
+              }}
+            >
+              {selecting ? "Cancel" : "Select"}
+            </button>
           </div>
-
+          {selecting ? (
+            <div className="journal-toolbar">
+              <p>{selected.length === 0 ? "Choose the moments to delete." : `${selected.length} selected`}</p>
+              <button
+                type="button"
+                className="btn ghost danger"
+                data-testid="journal-delete-selected"
+                disabled={selected.length === 0}
+                onClick={() => {
+                  if (!armedBatch) {
+                    setArmedBatch(true);
+                    return;
+                  }
+                  confirmDelete(selected);
+                }}
+              >
+                {armedBatch ? "Tap again to delete" : selected.length === 1 ? "Delete moment" : "Delete selected"}
+              </button>
+            </div>
+          ) : null}
+          <div className="stack">
+            {entries.map((entry) => {
+              const checked = selected.includes(entry.id);
+              return (
+                <div key={entry.id} className={checked ? "journal-row is-on" : "journal-row"}>
+                  {selecting ? (
+                    <button
+                      type="button"
+                      className="journal-pick"
+                      aria-pressed={checked}
+                      aria-label={checked ? "Deselect this moment" : "Select this moment"}
+                      onClick={() => toggleSelected(entry.id)}
+                    >
+                      <span className={checked ? "check on" : "check"} />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="row"
+                    onClick={() => {
+                      if (selecting) toggleSelected(entry.id);
+                      else onOpen(entry.id);
+                    }}
+                  >
+                    <span className="dot" style={{ background: MOOD_COLOR[entry.mood] }} />
+                    <span className="row-body">
+                      <span className="row-title">{entry.text}</span>
+                      <span className="row-kicker">{moodLabel(entry)} · {entry.verseId}</span>
+                    </span>
+                  </button>
+                  {!selecting ? (
+                    <button
+                      type="button"
+                      className="journal-delete"
+                      data-testid={`delete-${entry.id}`}
+                      onClick={() => {
+                        if (armedId !== entry.id) {
+                          setArmedId(entry.id);
+                          setArmedClear(false);
+                          return;
+                        }
+                        confirmDelete([entry.id]);
+                      }}
+                    >
+                      {armedId === entry.id ? "Confirm" : "Delete"}
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </>
       )}
 
@@ -120,6 +225,7 @@ export function TrendsScreen({
             onClick={() => {
               if (!armedClear) {
                 setArmedClear(true);
+                setArmedId(null);
                 return;
               }
               setArmedClear(false);

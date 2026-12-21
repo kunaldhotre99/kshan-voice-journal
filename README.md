@@ -43,6 +43,8 @@ Live reflections are capped so a forwarded link cannot spend the API credit. `DA
 
 `POST /api/transcribe` uses the same kind of IP cap. `DAILY_TRANSCRIBE_LIMIT` defaults to 20. The route accepts a compact recording, asks OpenAI for the original transcript, and adds an English matching copy when the speech is not English. Audio is not saved to disk, a database, or logs.
 
+`GET /api/pronounce?verseId=2.47` recites one verified verse. The id must exist in `data/corpus.json`. The server sends that verse's Sanskrit to OpenAI `gpt-4o-mini-tts`, then `tts-1` if needed. Successful audio is cached at the edge. `DAILY_PRONOUNCE_LIMIT` defaults to 60 uncached requests per IP.
+
 To bake the vectors into the deploy so a cold start does not wait on the embeddings API:
 
 ```bash
@@ -83,7 +85,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_ANON_KEY
 
 Newer Supabase dashboards call the anon key a publishable key. You can set `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` instead of `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
-Each person can only read and write their own rows. The SQL enables row level security and adds select, insert, update, and delete policies where `auth.uid()` must match `user_id`. Deleting the auth user removes their journal. Signing out clears the journal cached on that phone, so the next person starts clean.
+Each person can only read and write their own rows. The SQL enables row level security and adds select, insert, update, and delete policies where `auth.uid()` must match `user_id`. Deleting the auth user removes their journal. Signing out clears the journal cached on that phone, so the next person starts clean. A signed-in person can delete one moment or several from the Journal list. Those rows are removed for that account. Extra emotions stay on the existing row: `mood` remains the primary feeling, and any added feelings travel with the widget cluster JSON so an older table does not need a new column.
 
 ## The 700 verses
 

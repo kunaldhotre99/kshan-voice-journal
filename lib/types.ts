@@ -119,6 +119,8 @@ export type Entry = {
   source: EntrySource;
   durationSec?: number;
   mood: Mood;
+  /** Extra emotions for this moment. `mood` stays the primary emotion. */
+  moods?: Mood[];
   moodSource: "auto" | "user";
   verseId: string;
   explanation: string;

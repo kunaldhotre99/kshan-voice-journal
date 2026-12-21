@@ -136,7 +136,7 @@ export function focusVerse(
     themes: note.themes,
     alternates,
     widgetCluster,
-    ...(extra?.mood ? { mood: extra.mood } : {}),
+    ...(extra?.mood ? { mood: extra.mood, moods: undefined } : {}),
     ...(extra?.reflectionSource ? { reflectionSource: extra.reflectionSource } : {}),
   };
 }
@@ -262,7 +262,7 @@ export function applyModelReflection(
       alternates: written,
       widgetCluster,
       reflectionSource: "model",
-      ...(mood ? { mood } : {}),
+      ...(mood ? { mood, moods: undefined } : {}),
       ...(retrievalEngine ? { retrievalEngine } : {}),
     };
   }
