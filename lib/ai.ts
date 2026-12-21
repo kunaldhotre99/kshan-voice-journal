@@ -1,4 +1,13 @@
 import { acceptModelReflection, containsVerbatimPassage } from "./guard";
+import {
+  arcPromptBlock,
+  followUpPromptBlock,
+  memoryPromptBlocks,
+  recurringPromptBlock,
+  type EmotionalArc,
+  type FollowUpContext,
+  type RecurringTheme,
+} from "./history";
 import { languageName, parsePreferredLanguage, type PreferredLanguage } from "./language";
 import { heroRecencyLabel, type CandidateBrief, type RecentHero } from "./match";
 import { parseMood } from "./mood";
@@ -333,12 +342,15 @@ export type Completion =
   | { ok: true; content: string; model: string }
   | { ok: false; reason: "upstream" | "empty" | "error" };
 
-export function recentHeroNote(recent: readonly RecentHero[]): string | undefined {
+export function recentHeroNote(recent: readonly RecentHero[], recurring = false): string | undefined {
   if (recent.length === 0) return undefined;
   const list = recent
     .slice(0, 5)
     .map((item) => `${item.verseId} (${heroRecencyLabel(item.daysAgo)})`)
     .join(", ");
+  if (recurring) {
+    return `Recently shown hero verses for this recurring worry: ${list}. Do not choose those verses as the primary verse when another candidate fits. Offer a fresh angle from the remaining candidates.`;
+  }
   return `Recently shown hero verses (for context only, NOT a ban): ${list}. Prefer a fresh angle from the candidates when another verse fits the user's situation just as well. If a recently shown verse is genuinely the single best fit for this moment, you may still choose it as the primary verse or include it as one of the two alternates.`;
 }
 
@@ -347,10 +359,19 @@ export function reflectionUserPayload(
   candidates: CandidateBrief[],
   recent: readonly RecentHero[] = [],
   retryHint?: string,
-  options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
+  options: {
+    preferredLanguage?: PreferredLanguage;
+    matchingText?: string;
+    recurring?: RecurringTheme | null;
+    arc?: EmotionalArc | null;
+    followUp?: FollowUpContext | null;
+  } = {},
 ): string {
-  const note = recentHeroNote(recent);
   const preferredLanguage = options.preferredLanguage ?? "en";
+  const recurring = options.recurring ? recurringPromptBlock(options.recurring) : undefined;
+  const arc = options.arc ? arcPromptBlock(options.arc) : undefined;
+  const followUp = options.followUp ? followUpPromptBlock(options.followUp) : undefined;
+  const note = recentHeroNote(recent, Boolean(options.recurring));
   return JSON.stringify({
     style:
       "Write the takeaway and the reflection in natural sentences. Never use an em dash or an en dash. Use periods, commas, and clean sentence breaks instead.",
@@ -360,6 +381,9 @@ export function reflectionUserPayload(
     preferredLanguageName: languageName(preferredLanguage),
     candidates,
     ...(note ? { recentHeroes: note } : {}),
+    ...(recurring ? { recurringTheme: recurring } : {}),
+    ...(arc ? { emotionalArc: arc } : {}),
+    ...(followUp ? { followUpContext: followUp } : {}),
     ...(retryHint ? { retry: retryHint } : {}),
   });
 }
@@ -371,14 +395,25 @@ export async function completeReflection(
   signal: AbortSignal,
   recent: readonly RecentHero[] = [],
   retryHint?: string,
-  options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
+  options: {
+    preferredLanguage?: PreferredLanguage;
+    matchingText?: string;
+    recurring?: RecurringTheme | null;
+    arc?: EmotionalArc | null;
+    followUp?: FollowUpContext | null;
+  } = {},
 ): Promise<Completion> {
   const models = provider.id === "openai" ? openaiModelChain(provider.model) : [provider.model];
   const preferredLanguage = parsePreferredLanguage(options.preferredLanguage) ?? "en";
   const languageLine = `Write the takeaway and the reflection in ${languageName(preferredLanguage)}. Use warm, natural everyday language.`;
+  const memoryLine = memoryPromptBlocks({
+    recurring: options.recurring ?? null,
+    arc: options.arc ?? null,
+    followUp: options.followUp ?? null,
+  }).join("\n\n");
   const system = retryHint
-    ? `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}\n\nRetry: ${retryHint}`
-    : `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}`;
+    ? `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}\n\nRetry: ${retryHint}`
+    : `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}`;
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
     const request = providerRequest(

@@ -126,6 +126,8 @@ export type Entry = {
   explanation: string;
   takeaway: string;
   themes: Theme[];
+  /** English matching copy of the moment, kept so later history can be compared across languages. */
+  matchingText?: string;
   reflectionSource: ReflectionSource;
   /** Set when the server chose the verse. Kept off the card the reader sees. */
   retrievalEngine?: RetrievalEngine;

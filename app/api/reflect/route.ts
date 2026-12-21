@@ -1,8 +1,15 @@
 import { acceptChosenReflection, completeReflection, GUARD_RETRY_HINT, resolveProvider } from "@/lib/ai";
 import { neuralMatch } from "@/lib/embeddings";
+import {
+  avoidedVerseIds,
+  englishRecentHistory,
+  mergeRecentHeroes,
+  readHistoryMemory,
+  sanitizeRecentHistory,
+} from "@/lib/history";
 import { parsePreferredLanguage } from "@/lib/language";
-import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates, type RecentHero } from "@/lib/match";
-import type { Neighbourhood } from "@/lib/match";
+import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates } from "@/lib/match";
+import type { MatchOptions, Neighbourhood } from "@/lib/match";
 import { clientAddress, consumeDailyReflect } from "@/lib/rateLimit";
 import { englishMatchingText } from "@/lib/transcribe";
 import type { RetrievalEngine, Shloka } from "@/lib/types";
@@ -32,6 +39,7 @@ export async function POST(request: Request) {
     preferredLanguage?: unknown;
     recent?: unknown;
     recentVerseIds?: unknown;
+    recentHistory?: unknown;
   };
   try {
     body = (await request.json()) as {
@@ -40,6 +48,7 @@ export async function POST(request: Request) {
       preferredLanguage?: unknown;
       recent?: unknown;
       recentVerseIds?: unknown;
+      recentHistory?: unknown;
     };
   } catch {
     return Response.json({ error: "bad_json" }, { status: 400 });
@@ -57,7 +66,11 @@ export async function POST(request: Request) {
       retrievalEngine: "tfidf",
     });
   }
-  const recent = normalizeRecent([...(Array.isArray(body.recent) ? body.recent : []), ...(Array.isArray(body.recentVerseIds) ? body.recentVerseIds : [])]).slice(0, 80);
+  const history = sanitizeRecentHistory(body.recentHistory);
+  const recent = mergeRecentHeroes(
+    normalizeRecent([...(Array.isArray(body.recent) ? body.recent : []), ...(Array.isArray(body.recentVerseIds) ? body.recentVerseIds : [])]),
+    history,
+  );
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
@@ -68,10 +81,21 @@ export async function POST(request: Request) {
       matchingText: body.matchingText,
       signal: controller.signal,
     });
-    const retrieved = await retrieve(matchingText, recent);
+    const englishHistory = await englishRecentHistory(history, { signal: controller.signal });
+    const memory = readHistoryMemory(matchingText, englishHistory);
+    const avoidVerseIds = avoidedVerseIds({ recent, history: englishHistory, recurring: memory.recurring });
+    const matchOptions: MatchOptions = { recent, avoidVerseIds };
+    const retrieved = await retrieve(memory.retrievalText, matchOptions);
     const ids = retrieved.candidates.map((verse) => verse.id);
     const briefs = briefCandidates(retrieved.candidates);
-    const options = { preferredLanguage, matchingText };
+    const guardText = memory.followUp ? memory.retrievalText : matchingText;
+    const options = {
+      preferredLanguage,
+      matchingText: guardText,
+      recurring: memory.recurring,
+      arc: memory.arc,
+      followUp: memory.followUp,
+    };
     let completion = await completeReflection(provider, text, briefs, controller.signal, recent, undefined, options);
     if (!completion.ok) {
       return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
@@ -79,7 +103,7 @@ export async function POST(request: Request) {
     let verdict = acceptChosenReflection({
       content: completion.content,
       candidateIds: ids,
-      userText: matchingText,
+      userText: guardText,
       preferredLanguage,
     });
     if (!verdict.ok && !controller.signal.aborted) {
@@ -91,7 +115,7 @@ export async function POST(request: Request) {
       verdict = acceptChosenReflection({
         content: retry.content,
         candidateIds: ids,
-        userText: matchingText,
+        userText: guardText,
         preferredLanguage,
       });
     }
@@ -129,11 +153,11 @@ export async function POST(request: Request) {
   }
 }
 
-async function retrieve(text: string, recent: RecentHero[]): Promise<Retrieved> {
+async function retrieve(text: string, match: MatchOptions): Promise<Retrieved> {
   const tfidf = (): Retrieved => ({
     engine: "tfidf",
-    candidates: selectCandidates(text, { recent }),
-    neighbourhood: matchNeighbourhood(text, { recent }),
+    candidates: selectCandidates(text, match),
+    neighbourhood: matchNeighbourhood(text, match),
   });
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return tfidf();
@@ -141,6 +165,7 @@ async function retrieve(text: string, recent: RecentHero[]): Promise<Retrieved> 
     const neural = await neuralMatch(text, {
       apiKey,
       model: process.env.OPENAI_EMBEDDING_MODEL,
+      match,
     });
     return { engine: neural.engine, candidates: neural.candidates, neighbourhood: neural.neighbourhood };
   } catch {

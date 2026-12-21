@@ -37,7 +37,15 @@ export function readEntryList(raw: string | null): Entry[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((entry) => entry && typeof entry.id === "string" && typeof entry.verseId === "string" && typeof entry.text === "string")
-      .map((entry) => withMoods(entry, entryMoods(entry)));
+      .map((entry) => {
+        const next = withMoods(entry, entryMoods(entry));
+        const matchingText = typeof entry.matchingText === "string" ? entry.matchingText.trim() : "";
+        if (!matchingText) {
+          const { matchingText: _dropped, ...rest } = next;
+          return rest;
+        }
+        return { ...next, matchingText };
+      });
   } catch {
     return [];
   }

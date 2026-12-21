@@ -191,16 +191,17 @@ function practiceLine(text: string, verse: Shloka, topic: string): string {
   return fill(verse.practice, topic);
 }
 
-export function composeReflection(text: string, verse: Shloka, slot = 0): Reflection {
+export function composeReflection(text: string, verse: Shloka, slot = 0, continuity?: string): Reflection {
   const topic = pickTopic(text) ?? verse.topicFallback;
   const place = ((slot % 3) + 3) % 3;
   const bridge = fill(verse.bridge, topic);
   const plain = bridge.startsWith(`Bhagavad Gita ${verse.id} is the line for this minute.`);
   const angle = plain ? plainAngle(verse.id, topic, place) : bridge;
-  const lead = place === 0 ? describeSituation(text) : alternateLead(topic, place);
+  const lead = place === 0 ? (continuity?.trim() || describeSituation(text)) : alternateLead(topic, place);
+  const opening = lead;
   const close = plain ? plainClosing(topic, place) : practiceLine(text, verse, topic);
   const translation = verse.translation.replace(/\s+/g, " ").trim();
-  let explanation = humanizeDashes(`${lead} ${angle} ${close}`.replace(/\s+/g, " ").trim());
+  let explanation = humanizeDashes(`${opening} ${angle} ${close}`.replace(/\s+/g, " ").trim());
   if (translation.length >= 24) explanation = humanizeDashes(explanation.replace(translation, "").replace(/\s+/g, " ").trim());
   let takeaway = humanizeDashes(fill(verse.takeaway, topic).replace(/\s+/g, " ").trim());
   if (takeaway.length > 140) {
