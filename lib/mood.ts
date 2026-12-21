@@ -8,6 +8,55 @@ export function parseMood(value: unknown): Mood | null {
   return found ?? null;
 }
 
+/** Primary mood first, then any extra valid moods, with duplicates removed. */
+export function normalizeMoodList(primary: unknown, extra?: unknown): Mood[] {
+  const moods: Mood[] = [];
+  const first = parseMood(primary);
+  if (first) moods.push(first);
+  const rest = Array.isArray(extra) ? extra : [];
+  for (const item of rest) {
+    const mood = parseMood(item);
+    if (!mood || moods.includes(mood)) continue;
+    moods.push(mood);
+  }
+  if (moods.length === 0) moods.push("Calm");
+  return moods;
+}
+
+export function entryMoods(entry: { mood: Mood; moods?: readonly Mood[] | null }): Mood[] {
+  return normalizeMoodList(entry.mood, entry.moods ?? []);
+}
+
+export function moodLabel(entry: { mood: Mood; moods?: readonly Mood[] | null }): string {
+  return entryMoods(entry).join(", ");
+}
+
+export function withMoods<T extends { mood: Mood; moods?: Mood[] }>(entry: T, moods: readonly Mood[]): T {
+  const next = normalizeMoodList(moods[0] ?? entry.mood, moods);
+  if (next.length <= 1) {
+    const { moods: _dropped, ...rest } = entry;
+    return { ...rest, mood: next[0] } as T;
+  }
+  return { ...entry, mood: next[0], moods: next };
+}
+
+/** Toggle one emotion. The last remaining emotion stays selected. */
+export function toggleEntryMood<T extends { mood: Mood; moods?: Mood[]; moodSource: "auto" | "user" }>(
+  entry: T,
+  tapped: Mood,
+): T {
+  const current = entryMoods(entry);
+  const selected = current.includes(tapped);
+  let next: Mood[];
+  if (selected) {
+    next = current.filter((mood) => mood !== tapped);
+    if (next.length === 0) next = [tapped];
+  } else {
+    next = [...current, tapped];
+  }
+  return { ...withMoods(entry, next), moodSource: "user" };
+}
+
 const RULES: Array<{ mood: Mood; weight: number; pattern: RegExp }> = [
   { mood: "Overwhelmed", weight: 6, pattern: /overwhelm|everything landed|where to start|too much on the list/ },
   { mood: "Anxious", weight: 6, pattern: /anxious|anxiety|what ifs|chest is tight|chest feels tight|mind racing|3am|3 am|afraid|scared|terrified|\bexams?\b|\btests?\b|\bstudying\b|\bstudies\b|\bstudy\b|drive test|driving test|\binterviews?\b|need to pass|\burgently\b|learner driver|performance anxiety/ },

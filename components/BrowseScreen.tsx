@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { PronounceButton } from "@/components/PronounceButton";
 import { searchShlokas } from "@/lib/browse";
 import { citation } from "@/lib/shlokas";
 import type { Shloka, VerseKind } from "@/lib/types";
@@ -116,7 +117,10 @@ function VerseReading({ verse, onBack }: { verse: Shloka; onBack: () => void }) 
       <button type="button" className="back" onClick={onBack}><span aria-hidden="true">‹</span> Library</button>
       <article className="card verse">
         <p className="kicker">{citation(verse)} · {verse.speaker} · {verse.kind}</p>
-        <p className="deva">{verse.devanagari}</p>
+        <div className="deva-row">
+          <p className="deva" lang="sa">{verse.devanagari}</p>
+          <PronounceButton verseId={verse.id} />
+        </div>
         <p className="reading">{verse.reading}</p>
         <p className="translation">{verse.translation}</p>
       </article>

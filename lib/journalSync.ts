@@ -1,4 +1,5 @@
 import { sortEntries } from "./entries";
+import { entryMoods, normalizeMoodList } from "./mood";
 import type { AlternateVerse, Entry, EntrySource, Mood, ReflectionSource, RetrievalEngine, Theme, WidgetClusterItem } from "./types";
 import { MOODS, THEMES } from "./types";
 
@@ -24,6 +25,29 @@ export type JournalRow = {
   widget_cluster: WidgetClusterItem[];
 };
 
+type PackedClusterItem = WidgetClusterItem & { moods?: Mood[] };
+
+/** Extra moods ride on the first widget cluster item so existing rows need no new column. */
+export function packWidgetCluster(entry: Entry): PackedClusterItem[] {
+  const cluster = [...(entry.widgetCluster ?? [])];
+  const moods = entryMoods(entry);
+  if (moods.length <= 1) return cluster;
+  if (cluster.length === 0) {
+    return [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway, moods }];
+  }
+  return cluster.map((item, index) => (index === 0 ? { ...item, moods } : item));
+}
+
+export function moodsFromRow(record: Record<string, unknown>, primary: Mood): Mood[] {
+  if (Array.isArray(record.moods)) return normalizeMoodList(primary, record.moods);
+  const cluster = record.widget_cluster;
+  if (Array.isArray(cluster) && cluster[0] && typeof cluster[0] === "object") {
+    const packed = (cluster[0] as { moods?: unknown }).moods;
+    if (Array.isArray(packed)) return normalizeMoodList(primary, packed);
+  }
+  return [primary];
+}
+
 export function entryToRow(entry: Entry, userId: string): JournalRow {
   return {
     id: entry.id,
@@ -42,7 +66,7 @@ export function entryToRow(entry: Entry, userId: string): JournalRow {
     retrieval_engine: entry.retrievalEngine ?? null,
     rate_limited: entry.rateLimited === true ? true : null,
     alternates: entry.alternates ?? [],
-    widget_cluster: entry.widgetCluster ?? [],
+    widget_cluster: packWidgetCluster(entry),
   };
 }
 
@@ -66,12 +90,14 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
   const duration = durationOf(record.duration_sec);
   const alternates = readAlternates(record.alternates);
   const widgetCluster = readCluster(record.widget_cluster);
+  const moods = moodsFromRow(record, mood);
   return {
     id,
     createdAt,
     text: body,
     source,
-    mood,
+    mood: moods[0] ?? mood,
+    ...(moods.length > 1 ? { moods } : {}),
     moodSource,
     verseId,
     explanation,

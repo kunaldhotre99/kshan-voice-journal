@@ -1,3 +1,4 @@
+import { entryMoods } from "./mood";
 import type { Entry, Mood, Theme } from "./types";
 import { MOOD_VALENCE, THEME_LABEL } from "./types";
 
@@ -50,7 +51,9 @@ export function dailySeries(entries: Entry[], now: Date, days: number): DayPoint
 
 export function topMoods(entries: Entry[]): Array<{ mood: Mood; count: number }> {
   const counts = new Map<Mood, number>();
-  for (const entry of entries) counts.set(entry.mood, (counts.get(entry.mood) ?? 0) + 1);
+  for (const entry of entries) {
+    for (const mood of entryMoods(entry)) counts.set(mood, (counts.get(mood) ?? 0) + 1);
+  }
   return [...counts.entries()]
     .map(([mood, count]) => ({ mood, count }))
     .sort((a, b) => b.count - a.count || a.mood.localeCompare(b.mood));
@@ -84,7 +87,8 @@ export function weeklyInsight(entries: Entry[], now: Date, days: 7 | 30): string
     return "The week is still open. One honest moment is enough for the first mark.";
   }
   if (ranged.length === 1) {
-    return `One moment is already a true start. It landed as ${ranged[0].mood.toLowerCase()}, and the other days will fill in as you return.`;
+    const felt = entryMoods(ranged[0]).map((mood) => mood.toLowerCase()).join(" and ");
+    return `One moment is already a true start. It landed as ${felt}, and the other days will fill in as you return.`;
   }
   const moods = topMoods(ranged);
   const themes = topThemes(ranged);

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountFromAuthUser, readAuthCallback, settleAuthCallback, type AccountProfile } from "@/lib/account";
 import { chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
+import { toggleEntryMood } from "@/lib/mood";
 import {
   deleteAllCloudEntries,
   deleteCloudEntries,
@@ -23,12 +24,15 @@ import {
 } from "@/lib/language";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import {
+  addPendingDeletes,
   clearAccountCache,
+  clearPendingDeletes,
   clearPendingSync,
   loadEntries,
   loadUserEntries,
   markPendingSync,
   readPendingSync,
+  removeEntriesByIds,
   saveEntries,
   saveUserEntries,
 } from "@/lib/storage";
@@ -287,8 +291,11 @@ export function App() {
           await deleteCloudEntries(supabase, id, plan.removeIds);
         }
         clearPendingSync(id);
+        if (plan.clearAll) clearPendingDeletes(id);
+        else if (plan.removeIds.length > 0) clearPendingDeletes(id, plan.removeIds);
       } catch {
         markPendingSync(id, plan.clearAll ? "clear" : "sync");
+        if (!plan.clearAll && plan.removeIds.length > 0) addPendingDeletes(id, plan.removeIds);
         notify(plan.clearAll
           ? "Cleared on this phone. The account will catch up when the connection is back."
           : "Saved on this phone. The account will catch up when the connection is back.");
@@ -324,7 +331,15 @@ export function App() {
   }
 
   function onMood(id: string, mood: Mood) {
-    commit(entries.map((entry) => (entry.id === id ? { ...entry, mood, moodSource: "user" } : entry)));
+    commit(entries.map((entry) => (entry.id === id ? toggleEntryMood(entry, mood) : entry)));
+  }
+
+  function onDelete(ids: string[]) {
+    if (ids.length === 0) return;
+    const next = removeEntriesByIds(entries, ids);
+    commit(next);
+    if (activeId && ids.includes(activeId)) setActiveId(null);
+    notify(ids.length === 1 ? "Moment deleted" : `${ids.length} moments deleted`);
   }
 
   function onChoose(id: string, verseId: string) {
@@ -434,6 +449,7 @@ export function App() {
             entries={entries}
             now={now}
             onClear={onClear}
+            onDelete={onDelete}
             onOpen={(id) => { setActiveId(id); setView("reflect"); }}
             signedIn={Boolean(account)}
           />

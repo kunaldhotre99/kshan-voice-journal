@@ -22,7 +22,7 @@ import {
 import { identifyPayload, nextAnalyticsIdentity } from "@/lib/analytics";
 import { adoptCloud, applyLoadedJournal, canonicalEntry, entryFromRow, entryToRow, journalAfterSignOut, reconcileEntries, syncPlan } from "@/lib/journalSync";
 import { readSupabasePublicConfig } from "@/lib/supabase";
-import { ANONYMOUS_ENTRIES_KEY, forgetAccountCache, pendingSyncKey, userEntriesKey } from "@/lib/storage";
+import { ANONYMOUS_ENTRIES_KEY, forgetAccountCache, pendingDeletesKey, pendingSyncKey, userEntriesKey } from "@/lib/storage";
 import type { Entry } from "@/lib/types";
 
 const JOURNAL =
@@ -382,6 +382,7 @@ describe("journal sync", () => {
       ANONYMOUS_ENTRIES_KEY,
       userEntriesKey(USER),
       pendingSyncKey(USER),
+      pendingDeletesKey(USER),
     ]);
     expect(journalAfterSignOut()).toEqual([]);
     expect(userEntriesKey(USER)).not.toBe(userEntriesKey("22222222-2222-4222-8222-222222222222"));
