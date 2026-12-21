@@ -517,6 +517,54 @@ describe("multi-provider reflection", () => {
     expect(bodies).toHaveLength(2);
     expect(await rejected.json()).toEqual({ fallback: true, reason: "not_personal", retrievalEngine: "tfidf" });
   });
+
+  it("matches on English meaning and accepts a Hindi reflection", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const hindiReflection =
+      "ड्राइविंग टेस्ट कल है और लाइसेंस की चिंता भारी है। यह घड़ी कहती है कि ड्राइव आपका काम है, परिणाम आपका नहीं। अगला ईमानदार कदम उठाइए और नतीजे को बाहर रहने दीजिए।";
+    const hindiTakeaway = "सामने वाली ड्राइव कीजिए, परिणाम को अपनी कीमत मत बनाइए।";
+    const hindiAltA =
+      "लाइसेंस और आगे की योजना परीक्षा के साथ बैठ सकती है, पर दोनों एक काम नहीं हैं। समता का अर्थ है कि परीक्षक का परिणाम आपकी ड्राइव को फिर से न लिखे। अगले ईमानदार कदम पर रहिए।";
+    const hindiAltB =
+      "शुरुआती चालक वह आवाज़ सुन सकता है जो कहती है कि परीक्षा उसे उजागर कर देगी। उस आवाज़ के पीछे कार में मत बैठिए। अभ्यास का अगला छोटा कदम उठाइए।";
+    let chatBody = "";
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      chatBody = String(init?.body ?? "");
+      return Response.json(openaiPayload(JSON.stringify({
+        verseId: "2.47",
+        reflection: hindiReflection,
+        takeaway: hindiTakeaway,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.48", reflection: hindiAltA, takeaway: "परीक्षा को ड्राइव रहने दीजिए, फैसले का बोझ मत बनाइए।" },
+          { verseId: "6.5", reflection: hindiAltB, takeaway: "उस आवाज़ के पीछे मत चलिए जो कहती है कि ड्राइव आपको गिरा देगी।" },
+        ],
+      })));
+    });
+
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: "कल ड्राइविंग टेस्ट है और मैं घबराया हुआ हूँ।",
+        matchingText: DRIVING_TEST,
+        preferredLanguage: "hi",
+      }),
+    }));
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as { verseId: string; explanation: string; takeaway: string };
+    expect(payload.verseId).toBe("2.47");
+    expect(payload.explanation).toContain("ड्राइविंग");
+    expect(chatBody).toContain("preferredLanguage");
+    expect(chatBody).toContain("Hindi");
+    expect(chatBody).toContain("matchingText");
+    expect(payload.explanation).not.toMatch(/[—–]/);
+    expect(payload.takeaway).not.toMatch(/[—–]/);
+  });
 });
 
 function request(text: string) {

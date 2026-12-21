@@ -53,6 +53,41 @@ describe("model reflection guard", () => {
     ).toBe(true);
   });
 
+  it("accepts Hindi and Tamil notes without English word overlap", () => {
+    const hindi = acceptModelReflection({
+      explanation:
+        "परीक्षा कल है और लाइसेंस की चिंता भारी लग रही है। यह श्लोक कहता है कि कर्म आपका है, फल आपका नहीं। अगला ईमानदार कदम उठाइए और परिणाम को बाहर रहने दीजिए।",
+      takeaway: "आज का काम कीजिए, परिणाम को अपनी कीमत मत बनाइए।",
+      verseId: verse.id,
+      devanagari: verse.devanagari,
+      userText: "I have a driving test tomorrow and I feel anxious.",
+      preferredLanguage: "hi",
+    });
+    expect(hindi.ok).toBe(true);
+
+    const tamil = acceptModelReflection({
+      explanation:
+        "நாளை தேர்வு இருக்கிறது, அதனால் மனம் அமைதியின்றி இருக்கிறது. இந்த வரி செயலில் கவனம் வைக்கச் சொல்கிறது. அடுத்த நேர்மையான படியை எடுங்கள், முடிவை இப்போது சுமக்க வேண்டாம்.",
+      takeaway: "இப்போது செய்ய வேண்டியதைச் செய்யுங்கள்.",
+      verseId: verse.id,
+      devanagari: verse.devanagari,
+      userText: "I have a driving test tomorrow and I feel anxious.",
+      preferredLanguage: "ta",
+    });
+    expect(tamil.ok).toBe(true);
+
+    expect(
+      acceptModelReflection({
+        explanation: "Short.",
+        takeaway: "Too short really.",
+        verseId: verse.id,
+        devanagari: verse.devanagari,
+        userText: "परीक्षा कल है",
+        preferredLanguage: "hi",
+      }),
+    ).toEqual({ ok: false, reason: "explanation_length" });
+  });
+
   it("rejects a reflection that pastes the raw minute", () => {
     const raw = "I am a beginner learner driver and i have an exam tomorrow. The drive test in vicroads. I urgently need the licence.";
     const dumped = `This minute was specific: "${raw}" Bhagavad Gita 2.47 says to stay with the action rather than the outcome of the driving test.`;

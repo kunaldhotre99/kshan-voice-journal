@@ -4,6 +4,7 @@ import { matchNeighbourhood, type RecentHero } from "./match";
 import { composeReflection, humanizeDashes } from "./reflect";
 import { getShloka } from "./shlokas";
 import { acceptModelReflection, containsVerbatimPassage } from "./guard";
+import { parsePreferredLanguage, type PreferredLanguage } from "./language";
 import { normalize } from "./normalize";
 import { SAMPLE_HISTORY } from "./samples";
 import { startOfDay } from "./trends";
@@ -53,13 +54,15 @@ export function createLocalEntry(input: {
   durationSec?: number;
   recent?: readonly RecentHero[];
   recentVerseIds?: readonly string[];
+  matchingText?: string;
 }): Entry {
   const text = input.text.trim();
-  const neighbourhood = matchNeighbourhood(text, { recent: input.recent, recentVerseIds: input.recentVerseIds });
-  const primary = noteFor(text, neighbourhood.primary.id, 0);
+  const matchText = input.matchingText?.trim() || text;
+  const neighbourhood = matchNeighbourhood(matchText, { recent: input.recent, recentVerseIds: input.recentVerseIds });
+  const primary = noteFor(matchText, neighbourhood.primary.id, 0);
   if (!primary) throw new Error(`Missing guidance verse ${neighbourhood.primary.id}`);
   const alternates = neighbourhood.alternates
-    .map((verse, index) => noteFor(text, verse.id, index + 1))
+    .map((verse, index) => noteFor(matchText, verse.id, index + 1))
     .filter((note): note is AlternateVerse => note !== null)
     .slice(0, 2);
   const widgetCluster: WidgetClusterItem[] = neighbourhood.cluster.map((verse, index) => {
@@ -67,7 +70,7 @@ export function createLocalEntry(input: {
     return {
       verseId: verse.id,
       meaning: shortMeaning(verse.translation),
-      takeaway: note?.takeaway ?? composeReflection(text, verse, index).takeaway,
+      takeaway: note?.takeaway ?? composeReflection(matchText, verse, index).takeaway,
     };
   });
   return {
@@ -76,7 +79,7 @@ export function createLocalEntry(input: {
     text,
     source: input.source,
     durationSec: input.durationSec,
-    mood: detectMood(text),
+    mood: detectMood(matchText),
     moodSource: "auto",
     verseId: primary.verseId,
     explanation: primary.explanation,
@@ -206,6 +209,7 @@ export function applyModelReflection(
     clusterIds?: unknown;
     alternates?: unknown;
   },
+  options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
 ): Entry | null {
   const verseId = typeof data.verseId === "string" ? data.verseId.trim() : "";
   const explanation = humanizeDashes((typeof data.explanation === "string"
@@ -218,18 +222,21 @@ export function applyModelReflection(
   if (!verseId || !explanation || !takeaway) return null;
   const verse = getShloka(verseId);
   if (!verse || verse.kind !== "guidance") return null;
+  const guardText = options.matchingText?.trim() || local.text;
+  const preferredLanguage = parsePreferredLanguage(options.preferredLanguage) ?? undefined;
   const verdict = acceptModelReflection({
     explanation,
     takeaway,
     verseId: verse.id,
     devanagari: verse.devanagari,
-    userText: local.text,
+    userText: guardText,
+    preferredLanguage,
   });
   if (!verdict.ok) return null;
   const mood = parseMood(data.mood);
   const retrievalEngine: RetrievalEngine | undefined =
     data.retrievalEngine === "openai-embeddings" || data.retrievalEngine === "tfidf" ? data.retrievalEngine : undefined;
-  const written = readWrittenAlternates(data.alternates, local.text, verse.id);
+  const written = readWrittenAlternates(data.alternates, guardText, verse.id, preferredLanguage);
   if (written && written.length > 0) {
     const primary: AlternateVerse = { verseId: verse.id, explanation, takeaway, themes: verse.themes };
     const writtenIds = written.map((item) => item.verseId);
@@ -272,17 +279,29 @@ export function applyModelReflection(
 }
 
 /** Keeps the on-phone verse when the server asks the client to fall back. */
-export function applyReflectPayload(local: Entry, data: Record<string, unknown>): Entry {
+export function applyReflectPayload(
+  local: Entry,
+  data: Record<string, unknown>,
+  options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
+): Entry {
   if (data.rateLimited === true) return { ...local, rateLimited: true };
-  return applyModelReflection(local, data) ?? local;
+  return applyModelReflection(local, data, options) ?? local;
 }
 
 function sameOpening(notes: string[]): boolean {
-  const openings = notes.map((note) => normalize(note).slice(0, 48));
+  const openings = notes.map((note) => {
+    const latin = normalize(note).slice(0, 48);
+    return latin || note.trim().slice(0, 48);
+  });
   return new Set(openings).size !== notes.length;
 }
 
-function readWrittenAlternates(value: unknown, userText: string, primaryId: string): AlternateVerse[] | null {
+function readWrittenAlternates(
+  value: unknown,
+  userText: string,
+  primaryId: string,
+  preferredLanguage?: PreferredLanguage,
+): AlternateVerse[] | null {
   if (!Array.isArray(value)) return null;
   const notes: AlternateVerse[] = [];
   const seen = new Set<string>([primaryId]);
@@ -307,6 +326,7 @@ function readWrittenAlternates(value: unknown, userText: string, primaryId: stri
       verseId: verse.id,
       devanagari: verse.devanagari,
       userText,
+      preferredLanguage,
     });
     if (!verdict.ok) return null;
     seen.add(verse.id);
@@ -323,16 +343,25 @@ export async function createEntry(input: {
   durationSec?: number;
   recent?: readonly RecentHero[];
   recentVerseIds?: readonly string[];
+  matchingText?: string;
+  preferredLanguage?: PreferredLanguage;
 }): Promise<Entry> {
   const local = createLocalEntry(input);
   const recent = input.recent ?? (input.recentVerseIds ?? []).map((verseId) => ({ verseId, daysAgo: 0 }));
+  const preferredLanguage = parsePreferredLanguage(input.preferredLanguage) ?? "en";
+  const matchingText = input.matchingText?.trim() || undefined;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 24000);
     const response = await fetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: local.text, recent }),
+      body: JSON.stringify({
+        text: local.text,
+        recent,
+        preferredLanguage,
+        ...(matchingText ? { matchingText } : {}),
+      }),
       signal: controller.signal,
     });
     clearTimeout(timer);
@@ -348,7 +377,7 @@ export async function createEntry(input: {
       clusterIds?: unknown;
       alternates?: unknown;
     };
-    return applyReflectPayload(local, data);
+    return applyReflectPayload(local, data, { preferredLanguage, matchingText });
   } catch {
     return local;
   }

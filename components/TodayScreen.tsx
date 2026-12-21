@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { dayLabel, formatLongDate, formatTime, greeting } from "@/lib/format";
+import { detectInAppBrowser } from "@/lib/browser";
+import type { PreferredLanguage } from "@/lib/language";
 import { getShloka } from "@/lib/shlokas";
 import type { Entry, EntrySource } from "@/lib/types";
 import { MOOD_COLOR } from "@/lib/types";
@@ -19,29 +21,49 @@ export function TodayScreen({
   onOpen,
   firstName,
   signedIn,
+  preferredLanguage,
 }: {
   now: Date;
   entries: Entry[];
   saving: boolean;
-  onCreate: (text: string, source: EntrySource, seconds?: number) => Promise<void>;
+  onCreate: (text: string, source: EntrySource, seconds?: number, matchingText?: string) => Promise<void>;
   onOpen: (id: string) => void;
   firstName?: string;
   signedIn?: boolean;
+  preferredLanguage: PreferredLanguage;
 }) {
   const [compose, setCompose] = useState(false);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const [inApp, setInApp] = useState(false);
+  const [copied, setCopied] = useState(false);
   const recorder = useMinuteRecorder(
-    (text, seconds) => {
-      void onCreate(text, "voice", seconds);
+    (text, seconds, matchingText) => {
+      void onCreate(text, "voice", seconds, matchingText);
     },
     (message) => {
       setNote(message);
       setCompose(true);
     },
+    preferredLanguage,
   );
 
+  useEffect(() => {
+    setInApp(Boolean(detectInAppBrowser(navigator.userAgent)));
+  }, []);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   const recent = entries.slice(0, 4);
+  const busy = saving || recorder.transcribing;
 
   return (
     <section className="screen" data-screen="today">
@@ -72,7 +94,7 @@ export function TodayScreen({
             autoFocus
           />
           <div className="row-actions">
-            <button type="button" className="btn primary" disabled={!draft.trim() || saving} onClick={() => void onCreate(draft, "text")}>
+            <button type="button" className="btn primary" disabled={!draft.trim() || busy} onClick={() => void onCreate(draft, "text")}>
               Find the verse
             </button>
             <button
@@ -92,6 +114,20 @@ export function TodayScreen({
           <p className="eyebrow">{greeting(now, signedIn ? firstName : undefined)}</p>
           <h1 className="display">Say the day as it was.</h1>
           <p className="lede">Sixty seconds. One verse, chosen for what you actually said. Private to your journal.</p>
+
+          {inApp ? (
+            <div className="inapp-tip" data-testid="inapp-tip">
+              <p>If the microphone is blocked in this app, copy the link and open Kshan in Safari or Chrome. You can also write instead.</p>
+              <div className="row-actions">
+                <button type="button" className="btn ghost" data-testid="copy-link" onClick={() => void copyLink()}>
+                  {copied ? "Link copied" : "Copy Link"}
+                </button>
+                <button type="button" className="btn ghost" onClick={() => { setNote(null); setCompose(true); }}>
+                  Write instead
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           <div className={recorder.recording ? "stage is-on" : "stage"}>
             <svg className="ring" viewBox="0 0 240 240" aria-hidden="true">
@@ -114,7 +150,7 @@ export function TodayScreen({
               data-testid="record"
               aria-pressed={recorder.recording}
               aria-label={recorder.recording ? "Finish the moment" : "Begin a 60 second recording"}
-              disabled={saving}
+              disabled={busy}
               onClick={() => (recorder.recording ? recorder.stop() : void recorder.start())}
             >
               {recorder.recording ? (
@@ -130,24 +166,33 @@ export function TodayScreen({
               )}
             </button>
           </div>
-          <p className="hint">{recorder.recording ? "Tap to finish" : recorder.speechSupported ? "Tap once. Speak as you would to someone who loves you." : "Tap for the moment, or write it below."}</p>
+          <p className="hint">
+            {recorder.transcribing
+              ? "Transcribing your moment..."
+              : recorder.recording
+                ? "Listening..."
+                : recorder.speechSupported
+                  ? "Tap once. Speak as you would to someone who loves you."
+                  : "Tap for the moment, or write it below."}
+          </p>
 
           {recorder.recording && (
             <div className="live ph-no-capture" data-ph-no-capture="true" aria-live="polite">
-              <div className="wave" aria-hidden="true">
+              <div className={recorder.cssWave ? "wave is-css" : "wave"} aria-hidden="true">
                 {recorder.bars.map((level, index) => (
-                  <i key={index} style={{ transform: `scaleY(${level})` }} />
+                  <i key={index} style={recorder.cssWave ? undefined : { transform: `scaleY(${level})` }} />
                 ))}
               </div>
-              <p>
-                {recorder.live || "Listening…"}
-                {recorder.interim ? <em> {recorder.interim}</em> : null}
-              </p>
+              <p>Listening...</p>
             </div>
           )}
 
+          {recorder.transcribing ? (
+            <p className="hint" role="status">Transcribing your moment...</p>
+          ) : null}
+
           <div className="split">
-            <button type="button" className="btn ghost" onClick={() => { setNote(null); setCompose(true); }}>
+            <button type="button" className="btn ghost" disabled={recorder.recording || recorder.transcribing} onClick={() => { setNote(null); setCompose(true); }}>
               Write instead
             </button>
           </div>

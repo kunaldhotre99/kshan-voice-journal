@@ -1,5 +1,7 @@
 import type { AccountProfile } from "@/lib/account";
+import type { PreferredLanguage } from "@/lib/language";
 import { BetaFeedback } from "./BetaFeedback";
+import { LanguagePicker } from "./LanguagePicker";
 
 const PRO_FEATURES = [
   "A verse chosen for what you actually said",
@@ -21,10 +23,14 @@ export function ProScreen({
   onContinue,
   account,
   onSignOut,
+  preferredLanguage,
+  onPreferredLanguage,
 }: {
   onContinue: () => void;
   account?: AccountProfile | null;
   onSignOut?: () => void;
+  preferredLanguage: PreferredLanguage;
+  onPreferredLanguage: (language: PreferredLanguage) => void;
 }) {
   const rows = [
     { feature: "One 60-second voice note, every day", free: true, pro: true },
@@ -47,6 +53,13 @@ export function ProScreen({
           </button>
         </section>
       )}
+
+      <section className="account language-card" data-testid="preferred-language" aria-labelledby="language-title">
+        <p className="eyebrow">Preferred language</p>
+        <h2 id="language-title" className="account-name">Reflections in your words.</h2>
+        <p className="fine">Speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. The verse stays in Sanskrit, with the English translation.</p>
+        <LanguagePicker value={preferredLanguage} onChange={onPreferredLanguage} labelledBy="language-title" />
+      </section>
 
       <section className="membership" aria-labelledby="membership-title">
         <h2 id="membership-title" className="display">Daily journaling stays free.</h2>

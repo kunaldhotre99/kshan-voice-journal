@@ -279,3 +279,60 @@ describe("beta feedback", () => {
     });
   });
 });
+
+describe("voice error analytics", () => {
+  it("keeps only the error category, browser family, OS family, and MediaRecorder support", () => {
+    const event = productEvent({
+      event: "voice_error",
+      error_category: "permission_denied",
+      browser_family: "chrome",
+      os_family: "android",
+      media_recorder: true,
+      text: JOURNAL,
+      transcript: JOURNAL,
+      audio: JOURNAL,
+      journal: JOURNAL,
+    });
+    expect(event).toEqual({
+      event: "voice_error",
+      properties: {
+        error_category: "permission_denied",
+        browser_family: "chrome",
+        os_family: "android",
+        media_recorder: "yes",
+      },
+    });
+    expect(JSON.stringify(event)).not.toContain("vicroads");
+    expect(JSON.stringify(event)).not.toContain(JOURNAL.slice(0, 24));
+
+    expect(productEvent({
+      event: "voice_error",
+      error_category: JOURNAL,
+      browser_family: "chrome",
+      os_family: "android",
+      media_recorder: "yes",
+    })).toBeNull();
+
+    const prepared = prepareCapture({
+      event: "voice_error",
+      properties: {
+        error_category: "in_app_blocked",
+        browser_family: "safari",
+        os_family: "ios",
+        media_recorder: "no",
+        transcript: JOURNAL,
+        audio: JOURNAL,
+        $input_value: JOURNAL,
+      },
+    });
+    expect(prepared?.properties).toMatchObject({
+      error_category: "in_app_blocked",
+      browser_family: "safari",
+      os_family: "ios",
+      media_recorder: "no",
+    });
+    expect(JSON.stringify(prepared)).not.toContain("vicroads");
+    expect(prepared?.properties).not.toHaveProperty("transcript");
+    expect(prepared?.properties).not.toHaveProperty("audio");
+  });
+});

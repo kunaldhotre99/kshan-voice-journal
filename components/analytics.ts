@@ -132,3 +132,18 @@ export function trackBetaFeedback(input: { helpful?: string[]; daily?: string[];
     note: input.note,
   }));
 }
+
+export function trackVoiceError(input: {
+  error_category: string;
+  browser_family: string;
+  os_family: string;
+  media_recorder: boolean | "yes" | "no";
+}) {
+  send(productEvent({
+    event: "voice_error",
+    error_category: input.error_category,
+    browser_family: input.browser_family,
+    os_family: input.os_family,
+    media_recorder: input.media_recorder,
+  }));
+}

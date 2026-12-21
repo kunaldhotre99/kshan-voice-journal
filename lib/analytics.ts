@@ -17,7 +17,23 @@ export const PRODUCT_EVENTS = [
   "verse_shared",
   "tab_viewed",
   "beta_feedback_submitted",
+  "voice_error",
 ] as const;
+
+export const VOICE_ERROR_CATEGORIES = [
+  "permission_denied",
+  "unavailable",
+  "unsupported",
+  "transcribe_failed",
+  "empty",
+  "rate_limited",
+  "in_app_blocked",
+] as const;
+export type VoiceErrorCategory = (typeof VOICE_ERROR_CATEGORIES)[number];
+
+const BROWSER_FAMILIES = new Set(["chrome", "safari", "firefox", "samsung", "edge", "other"]);
+const OS_FAMILIES = new Set(["android", "ios", "windows", "macos", "linux", "other"]);
+const YES_NO = new Set(["yes", "no"]);
 
 export type ProductEventName = (typeof PRODUCT_EVENTS)[number];
 
@@ -43,6 +59,9 @@ const SENSITIVE_KEYS = new Set([
   "message",
   "body",
   "input",
+  "audio",
+  "blob",
+  "recording",
   "$elements",
   "$el_text",
   "$input_value",
@@ -216,6 +235,31 @@ export function productEvent(input: EventInput): ProductEvent | null {
       });
       if (!parsed.ok) return null;
       return { event: "beta_feedback_submitted", properties: feedbackProperties(parsed.properties) };
+    }
+    case "voice_error": {
+      const category = typeof input.error_category === "string"
+        && VOICE_ERROR_CATEGORIES.includes(input.error_category as VoiceErrorCategory)
+        ? input.error_category
+        : null;
+      const browser = typeof input.browser_family === "string" && BROWSER_FAMILIES.has(input.browser_family)
+        ? input.browser_family
+        : null;
+      const os = typeof input.os_family === "string" && OS_FAMILIES.has(input.os_family) ? input.os_family : null;
+      const mediaRecorder = typeof input.media_recorder === "string" && YES_NO.has(input.media_recorder)
+        ? input.media_recorder
+        : typeof input.media_recorder === "boolean"
+          ? (input.media_recorder ? "yes" : "no")
+          : null;
+      if (!category || !browser || !os || !mediaRecorder) return null;
+      return {
+        event: "voice_error",
+        properties: {
+          error_category: category,
+          browser_family: browser,
+          os_family: os,
+          media_recorder: mediaRecorder,
+        },
+      };
     }
     default:
       return null;

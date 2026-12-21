@@ -13,6 +13,14 @@ import {
   upsertCloudEntries,
 } from "@/lib/journalCloud";
 import { applyLoadedJournal, mergeAccountEntries, syncPlan } from "@/lib/journalSync";
+import {
+  DEFAULT_PREFERRED_LANGUAGE,
+  hasChosenLanguage,
+  preferredLanguageFromMetadata,
+  readPreferredLanguage,
+  savePreferredLanguage,
+  type PreferredLanguage,
+} from "@/lib/language";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import {
   clearAccountCache,
@@ -28,6 +36,7 @@ import type { Entry, EntrySource, Mood } from "@/lib/types";
 import { identifyAccount, initAnalytics, resetAccountAnalytics, trackAlternateSelected, trackMinuteCompleted, trackTabViewed } from "./analytics";
 import { AuthScreen } from "./AuthScreen";
 import { BrowseScreen } from "./BrowseScreen";
+import { LanguageScreen } from "./LanguagePicker";
 import { Mark } from "./Mark";
 import { ProScreen } from "./ProScreen";
 import { ReflectScreen } from "./ReflectScreen";
@@ -50,6 +59,8 @@ export function App() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [preferredLanguage, setPreferredLanguage] = useState<PreferredLanguage>(DEFAULT_PREFERRED_LANGUAGE);
+  const [needLanguage, setNeedLanguage] = useState(false);
 
   const entriesRef = useRef(entries);
   const accountRef = useRef(account);
@@ -71,10 +82,38 @@ export function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }
 
+  function applyLanguageChoice(language: PreferredLanguage) {
+    const next = savePreferredLanguage(language);
+    setPreferredLanguage(next);
+    setNeedLanguage(false);
+    const supabase = clientRef.current;
+    if (!supabase || !accountRef.current) return;
+    void supabase.auth.updateUser({ data: { preferred_language: next } }).catch(() => undefined);
+  }
+
+  function hydrateLanguage(meta?: Record<string, unknown> | null) {
+    const fromAccount = preferredLanguageFromMetadata(meta);
+    if (fromAccount) {
+      savePreferredLanguage(fromAccount);
+      setPreferredLanguage(fromAccount);
+      setNeedLanguage(false);
+      return;
+    }
+    const local = readPreferredLanguage();
+    setPreferredLanguage(local);
+    setNeedLanguage(!hasChosenLanguage());
+  }
+
   async function enterAccount(next: AccountProfile, supabase: SupabaseClient) {
     accountRef.current = next;
     setAccount(next);
     identifyAccount({ id: next.id, name: next.fullName, email: next.email });
+    try {
+      const session = await supabase.auth.getUser();
+      hydrateLanguage(session.data.user?.user_metadata ?? null);
+    } catch {
+      hydrateLanguage(null);
+    }
     if (loadedFor.current === next.id) {
       setPhase("ready");
       return;
@@ -120,6 +159,7 @@ export function App() {
       entriesRef.current = local;
       setEntries(local);
       setNow(new Date());
+      hydrateLanguage(null);
       setPhase("ready");
       return;
     }
@@ -140,6 +180,12 @@ export function App() {
           accountRef.current = next;
           setAccount(next);
           identifyAccount({ id: next.id, name: next.fullName, email: next.email });
+          const fromMeta = preferredLanguageFromMetadata(session?.user?.user_metadata ?? null);
+          if (fromMeta) {
+            savePreferredLanguage(fromMeta);
+            setPreferredLanguage(fromMeta);
+            setNeedLanguage(false);
+          }
           return;
         }
         if (!next) {
@@ -252,13 +298,20 @@ export function App() {
     });
   }
 
-  async function onCreate(text: string, source: EntrySource, durationSec?: number) {
+  async function onCreate(text: string, source: EntrySource, durationSec?: number, matchingText?: string) {
     const trimmed = text.trim();
     if (!trimmed || saving) return;
     setSaving(true);
     const begun = Date.now();
     try {
-      const entry = await createEntry({ text: trimmed, source, durationSec, recent: recentHeroes(entries, now) });
+      const entry = await createEntry({
+        text: trimmed,
+        source,
+        durationSec,
+        matchingText,
+        preferredLanguage,
+        recent: recentHeroes(entries, now),
+      });
       trackMinuteCompleted(entry);
       const wait = 480 - (Date.now() - begun);
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
@@ -302,6 +355,7 @@ export function App() {
     setEntries([]);
     setActiveId(null);
     setView("today");
+    setNeedLanguage(false);
     resetAccountAnalytics();
     if (id) clearAccountCache(id);
     setPhase(supabase ? "auth" : "ready");
@@ -357,6 +411,7 @@ export function App() {
             onOpen={(id) => { setActiveId(id); setView("reflect"); }}
             firstName={account?.firstName}
             signedIn={Boolean(account)}
+            preferredLanguage={preferredLanguage}
           />
         )}
         {view === "reflect" && active && (
@@ -371,6 +426,7 @@ export function App() {
             onOpen={(id) => { setActiveId(id); setView("reflect"); }}
             firstName={account?.firstName}
             signedIn={Boolean(account)}
+            preferredLanguage={preferredLanguage}
           />
         )}
         {view === "trends" && (
@@ -384,9 +440,23 @@ export function App() {
         )}
         {view === "gita" && <BrowseScreen />}
         {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} />}
-        {view === "pro" && <ProScreen onContinue={() => setView("today")} account={account} onSignOut={() => void onSignOut()} />}
+        {view === "pro" && (
+          <ProScreen
+            onContinue={() => setView("today")}
+            account={account}
+            onSignOut={() => void onSignOut()}
+            preferredLanguage={preferredLanguage}
+            onPreferredLanguage={applyLanguageChoice}
+          />
+        )}
       </main>
-      <TabBar current={tab} onChange={setView} />
+      {needLanguage ? (
+        <div className="language-veil">
+          <LanguageScreen value={preferredLanguage} onContinue={applyLanguageChoice} />
+        </div>
+      ) : (
+        <TabBar current={tab} onChange={setView} />
+      )}
       {saving && (
         <div className="veil" role="status">
           <span className="veil-ring" />

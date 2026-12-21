@@ -115,25 +115,46 @@ export type GuardInput = {
   verseId: string;
   devanagari: string;
   userText: string;
+  preferredLanguage?: string;
 };
+
+function hasLongDash(text: string): boolean {
+  return /[\u2014\u2013]/.test(text);
+}
+
+function skipEnglishOverlap(preferredLanguage: string | undefined, userText: string, explanation: string, takeaway: string): boolean {
+  const language = preferredLanguage?.trim().toLowerCase() ?? "";
+  if (language && language !== "en") return true;
+  const combined = `${userText}\n${explanation}\n${takeaway}`;
+  return /[\u0900-\u097F\u0A80-\u0AFF\u0B80-\u0BFF\u0C80-\u0CFF]/.test(combined);
+}
 
 export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: false; reason: string } {
   const explanation = input.explanation.trim();
   const takeaway = input.takeaway.trim();
+  if (!explanation || !takeaway) return { ok: false, reason: "empty" };
   if (explanation.length < 60 || explanation.length > 1200) return { ok: false, reason: "explanation_length" };
   if (takeaway.length < 12 || takeaway.length > 160) return { ok: false, reason: "takeaway_length" };
   if (/[\r\n]/.test(takeaway)) return { ok: false, reason: "takeaway_newline" };
+  if (hasLongDash(explanation) || hasLongDash(takeaway)) return { ok: false, reason: "dash" };
   if (isVerbatimDump(explanation, input.userText)) return { ok: false, reason: "verbatim" };
 
   const allowed = new Set([input.verseId, ...(input.userText.match(/\b\d{1,2}\.\d{1,3}\b/g) ?? [])]);
   const cited = `${explanation}\n${takeaway}`.match(/\b\d{1,2}\.\d{1,3}\b/g) ?? [];
   if (cited.some((id) => !allowed.has(id))) return { ok: false, reason: "foreign_verse" };
 
-  const haystack = input.devanagari.replace(/\s/g, "");
-  const sanskrit = `${explanation}\n${takeaway}`.match(/[\u0900-\u097F]{8,}/g) ?? [];
-  if (sanskrit.some((chunk) => !haystack.includes(chunk))) return { ok: false, reason: "foreign_sanskrit" };
+  const language = input.preferredLanguage?.trim().toLowerCase() ?? "";
+  const allowDevanagariNote = language === "hi" || language === "mr";
+  if (!allowDevanagariNote) {
+    const haystack = input.devanagari.replace(/\s/g, "");
+    const sanskrit = `${explanation}\n${takeaway}`.match(/[\u0900-\u097F]{8,}/g) ?? [];
+    if (sanskrit.some((chunk) => !haystack.includes(chunk))) return { ok: false, reason: "foreign_sanskrit" };
+  }
 
-  if (!mentionsUser(explanation, input.userText, takeaway)) return { ok: false, reason: "not_personal" };
+  if (!skipEnglishOverlap(input.preferredLanguage, input.userText, explanation, takeaway)
+    && !mentionsUser(explanation, input.userText, takeaway)) {
+    return { ok: false, reason: "not_personal" };
+  }
   return { ok: true };
 }
 
