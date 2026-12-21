@@ -88,6 +88,136 @@ describe("model reflection guard", () => {
     ).toEqual({ ok: false, reason: "explanation_length" });
   });
 
+  it("rejects Romanized notes and accepts native script in each preferred language", () => {
+    const native: Array<{ language: string; explanation: string; takeaway: string }> = [
+      {
+        language: "hi",
+        explanation:
+          "परीक्षा कल है और लाइसेंस की चिंता भारी लग रही है। यह श्लोक कहता है कि कर्म आपका है, फल आपका नहीं। अगला ईमानदार कदम उठाइए और परिणाम को बाहर रहने दीजिए।",
+        takeaway: "आज का काम कीजिए, परिणाम को अपनी कीमत मत बनाइए।",
+      },
+      {
+        language: "mr",
+        explanation:
+          "परीक्षा उद्या आहे आणि परवान्याची काळजी जड वाटते. हा श्लोक सांगतो की कर्म तुमचे आहे, फळ तुमचे नाही. पुढचे प्रामाणिक पाऊल टाका आणि निकाल बाजूला ठेवा.",
+        takeaway: "आजचे काम करा, निकालाला स्वतःची किंमत बनवू नका.",
+      },
+      {
+        language: "kn",
+        explanation:
+          "ಪರೀಕ್ಷೆ ನಾಳೆ ಇದೆ, ಆದ್ದರಿಂದ ಪರವಾನಗಿಯ ಚಿಂತೆ ಭಾರವಾಗಿದೆ. ಈ ಸಾಲು ಕೆಲಸ ನಿಮ್ಮದು, ಫಲ ನಿಮ್ಮದಲ್ಲ ಎಂದು ಹೇಳುತ್ತದೆ. ಮುಂದಿನ ಪ್ರಾಮಾಣಿಕ ಹೆಜ್ಜೆ ಇಡಿ ಮತ್ತು ಫಲಿತಾಂಶವನ್ನು ಹೊರಗೆ ಬಿಡಿ.",
+        takeaway: "ಇಂದಿನ ಕೆಲಸ ಮಾಡಿ, ಫಲಿತಾಂಶವನ್ನು ನಿಮ್ಮ ಬೆಲೆ ಮಾಡಬೇಡಿ.",
+      },
+      {
+        language: "gu",
+        explanation:
+          "પરીક્ષા કાલે છે અને લાઇસન્સની ચિંતા ભારે લાગે છે. આ શ્લોક કહે છે કે કર્મ તમારું છે, ફળ તમારું નથી. આગળનું પ્રામાણિક પગલું ભરો અને પરિણામ બહાર રહેવા દો.",
+        takeaway: "આજનું કામ કરો, પરિણામને પોતાની કિંમત ન બનાવો.",
+      },
+      {
+        language: "ta",
+        explanation:
+          "நாளை தேர்வு இருக்கிறது, அதனால் மனம் அமைதியின்றி இருக்கிறது. இந்த வரி செயலில் கவனம் வைக்கச் சொல்கிறது. அடுத்த நேர்மையான படியை எடுங்கள், முடிவை இப்போது சுமக்க வேண்டாம்.",
+        takeaway: "இப்போது செய்ய வேண்டியதைச் செய்யுங்கள்.",
+      },
+    ];
+    const romanized: Array<{ language: string; explanation: string; takeaway: string }> = [
+      {
+        language: "hi",
+        explanation:
+          "Kal ki poori baatcheet ke baad bhi driving test ki chinta saath hai. Aaj ka kaam drive karna hai, result ko apni keemat mat banaiye. Agla imaandaar kadam uthaiye.",
+        takeaway: "Saamne wali drive kijiye, result ko apni keemat mat banaiye.",
+      },
+      {
+        language: "mr",
+        explanation:
+          "Kalchi poori batchit nantarhi driving test chi kalji sobat aahe. Aajche kaam drive karne aahe, nikala la swatahchi kimmat banavu naka. Pudhche pramanik paul taka.",
+        takeaway: "Samorchya drive kara, nikala la kimmat banavu naka.",
+      },
+      {
+        language: "kn",
+        explanation:
+          "Ninneya maathina nantara kooda driving test chinte jothe ide. Indina kelasa drive maaduvudu, phalithamsha nimage bele alla. Mundina pramanika hejje haaki.",
+        takeaway: "Munde iruva drive maadi, phalithamshavannu bele maadabedi.",
+      },
+      {
+        language: "gu",
+        explanation:
+          "Kal ni poori vaat pachhi pan driving test ni chinta sathe chhe. Aaj nu kaam drive karvanu chhe, parinaam ne potani kimmat na banavo. Aagal nu pramanik paglu bharo.",
+        takeaway: "Samena drive karo, parinaam ne kimmat na banavo.",
+      },
+      {
+        language: "ta",
+        explanation:
+          "Netru muzhu pesiyadhum driving test kavali udan irukkiradhu. Indru seyal drive seivadhu, mudivu ungalukku vilai alla. Adutha nermayana padi edungal.",
+        takeaway: "Mun irukkum drive seiyungal, mudivai vilai aakkadheergal.",
+      },
+    ];
+
+    for (const sample of native) {
+      expect(
+        acceptModelReflection({
+          explanation: sample.explanation,
+          takeaway: sample.takeaway,
+          verseId: verse.id,
+          devanagari: verse.devanagari,
+          userText: "I have a driving test tomorrow and I feel anxious.",
+          preferredLanguage: sample.language,
+        }),
+        sample.language,
+      ).toEqual({ ok: true });
+    }
+
+    for (const sample of romanized) {
+      expect(
+        acceptModelReflection({
+          explanation: sample.explanation,
+          takeaway: sample.takeaway,
+          verseId: verse.id,
+          devanagari: verse.devanagari,
+          userText: "I have a driving test tomorrow and I feel anxious.",
+          preferredLanguage: sample.language,
+        }),
+        sample.language,
+      ).toEqual({ ok: false, reason: "wrong_script" });
+    }
+  });
+
+  it("keeps Hindi and Marathi prose while still blocking a copied Sanskrit shloka", () => {
+    const hindi = acceptModelReflection({
+      explanation:
+        "परीक्षा कल है और लाइसेंस की चिंता भारी लग रही है। यह श्लोक कहता है कि कर्म आपका है, फल आपका नहीं। अगला ईमानदार कदम उठाइए और परिणाम को बाहर रहने दीजिए।",
+      takeaway: "आज का काम कीजिए, परिणाम को अपनी कीमत मत बनाइए।",
+      verseId: verse.id,
+      devanagari: verse.devanagari,
+      userText: "I have a driving test tomorrow and I feel anxious.",
+      preferredLanguage: "hi",
+    });
+    expect(hindi).toEqual({ ok: true });
+
+    const marathi = acceptModelReflection({
+      explanation:
+        "परीक्षा उद्या आहे आणि परवान्याची काळजी जड वाटते. हा श्लोक सांगतो की कर्म तुमचे आहे, फळ तुमचे नाही. पुढचे प्रामाणिक पाऊल टाका आणि निकाल बाजूला ठेवा.",
+      takeaway: "आजचे काम करा, निकालाला स्वतःची किंमत बनवू नका.",
+      verseId: verse.id,
+      devanagari: verse.devanagari,
+      userText: "I have a driving test tomorrow and I feel anxious.",
+      preferredLanguage: "mr",
+    });
+    expect(marathi).toEqual({ ok: true });
+
+    const copied = acceptModelReflection({
+      explanation:
+        `परीक्षा कल है और लाइसेंस की चिंता भारी लग रही है। ${verse.devanagari} अगला ईमानदार कदम उठाइए और परिणाम को बाहर रहने दीजिए।`,
+      takeaway: "आज का काम कीजिए, परिणाम को अपनी कीमत मत बनाइए।",
+      verseId: verse.id,
+      devanagari: verse.devanagari,
+      userText: "I have a driving test tomorrow and I feel anxious.",
+      preferredLanguage: "hi",
+    });
+    expect(copied).toEqual({ ok: false, reason: "foreign_sanskrit" });
+  });
+
   it("rejects a reflection that pastes the raw minute", () => {
     const raw = "I am a beginner learner driver and i have an exam tomorrow. The drive test in vicroads. I urgently need the licence.";
     const dumped = `This minute was specific: "${raw}" Bhagavad Gita 2.47 says to stay with the action rather than the outcome of the driving test.`;

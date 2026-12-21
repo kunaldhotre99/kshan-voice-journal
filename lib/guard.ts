@@ -129,6 +129,50 @@ function skipEnglishOverlap(preferredLanguage: string | undefined, userText: str
   return /[\u0900-\u097F\u0A80-\u0AFF\u0B80-\u0BFF\u0C80-\u0CFF]/.test(combined);
 }
 
+const NATIVE_SCRIPT_RANGE: Record<string, RegExp> = {
+  hi: /[\u0900-\u097F]/,
+  mr: /[\u0900-\u097F]/,
+  kn: /[\u0C80-\u0CFF]/,
+  gu: /[\u0A80-\u0AFF]/,
+  ta: /[\u0B80-\u0BFF]/,
+};
+
+const NATIVE_SCRIPT_MIN_RATIO = 0.5;
+
+function alphabeticChars(text: string): string[] {
+  return Array.from(text).filter((ch) => /\p{L}/u.test(ch));
+}
+
+function nativeScriptRatio(text: string, range: RegExp): number {
+  const letters = alphabeticChars(text);
+  if (letters.length === 0) return 0;
+  const native = letters.filter((ch) => range.test(ch)).length;
+  return native / letters.length;
+}
+
+function failsNativeScript(language: string, explanation: string, takeaway: string): boolean {
+  const range = NATIVE_SCRIPT_RANGE[language];
+  if (!range) return false;
+  return nativeScriptRatio(explanation, range) < NATIVE_SCRIPT_MIN_RATIO
+    || nativeScriptRatio(takeaway, range) < NATIVE_SCRIPT_MIN_RATIO;
+}
+
+function compactDevanagari(text: string): string {
+  return text.replace(/[^\u0900-\u097F]/g, "");
+}
+
+/** True when the note copies a long stretch of the verse's Sanskrit Devanagari. */
+export function echoesSanskritShloka(text: string, devanagari: string, span = 16): boolean {
+  const hay = compactDevanagari(text);
+  const needle = compactDevanagari(devanagari);
+  if (!needle) return false;
+  if (needle.length <= span) return hay.includes(needle);
+  for (let i = 0; i + span <= needle.length; i += 1) {
+    if (hay.includes(needle.slice(i, i + span))) return true;
+  }
+  return false;
+}
+
 export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: false; reason: string } {
   const explanation = input.explanation.trim();
   const takeaway = input.takeaway.trim();
@@ -144,8 +188,14 @@ export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: f
   if (cited.some((id) => !allowed.has(id))) return { ok: false, reason: "foreign_verse" };
 
   const language = input.preferredLanguage?.trim().toLowerCase() ?? "";
+  if (failsNativeScript(language, explanation, takeaway)) return { ok: false, reason: "wrong_script" };
+
   const allowDevanagariNote = language === "hi" || language === "mr";
-  if (!allowDevanagariNote) {
+  if (allowDevanagariNote) {
+    if (echoesSanskritShloka(`${explanation}\n${takeaway}`, input.devanagari)) {
+      return { ok: false, reason: "foreign_sanskrit" };
+    }
+  } else {
     const haystack = input.devanagari.replace(/\s/g, "");
     const sanskrit = `${explanation}\n${takeaway}`.match(/[\u0900-\u097F]{8,}/g) ?? [];
     if (sanskrit.some((chunk) => !haystack.includes(chunk))) return { ok: false, reason: "foreign_sanskrit" };
