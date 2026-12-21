@@ -33,7 +33,7 @@ function namedTopic(text: string, fallback: string): string {
 function recurringLead(text: string, count: number): string {
   const named = namedTopic(text, "This worry");
   if (count <= 1) {
-    return `${named} has come back, and it is still weighing on you. The earlier step does not have to be the only way through it.`;
+    return `${named} has come back, and it is still weighing on you. A different verse can meet it without repeating the earlier step.`;
   }
   return `${named} is still with you. This minute can take a fresh angle, without repeating the advice already offered.`;
 }

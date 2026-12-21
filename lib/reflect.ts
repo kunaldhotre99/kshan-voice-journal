@@ -1,3 +1,4 @@
+import { containsVerbatimPassage } from "./guard";
 import { normalize } from "./normalize";
 import type { ReflectionSource, RetrievalEngine, Shloka, Theme } from "./types";
 
@@ -160,16 +161,14 @@ export type Reflection = {
   themes: Theme[];
 };
 
-function plainAngle(id: string, topic: string, slot: number): string {
-  if (slot === 1) return `Bhagavad Gita ${id} meets ${topic} from steadiness. The feeling can be here without being the one who decides the next step.`;
-  if (slot === 2) return `Bhagavad Gita ${id} loosens the grip on ${topic} without asking you to walk away from what is still yours to do.`;
-  return `Bhagavad Gita ${id} stands with the doing of ${topic}, and leaves the verdict that follows outside this minute.`;
-}
-
-function plainClosing(topic: string, slot: number): string {
-  if (slot === 1) return `Let ${topic} be named once, then come back to the single step this minute can hold.`;
-  if (slot === 2) return `Keep ${topic} in view, and do not ask this line to solve the rest of the day.`;
-  return `Stay with what ${topic} asks of you now, and leave the score of it outside this minute.`;
+function plainAngle(verse: Shloka, topic: string, slot: number): string {
+  const takeaway = verse.takeaway.replace(/\s+/g, " ").trim();
+  const safe = containsVerbatimPassage(takeaway, verse.translation)
+    ? fill(verse.practice, topic)
+    : takeaway;
+  if (slot === 1) return `Bhagavad Gita ${verse.id} meets ${topic} with this line: ${safe}`;
+  if (slot === 2) return `Bhagavad Gita ${verse.id} keeps ${topic} beside this line: ${safe}`;
+  return `Bhagavad Gita ${verse.id} offers this for ${topic}: ${safe}`;
 }
 
 function alternateLead(topic: string, slot: number): string {
@@ -196,10 +195,10 @@ export function composeReflection(text: string, verse: Shloka, slot = 0, continu
   const place = ((slot % 3) + 3) % 3;
   const bridge = fill(verse.bridge, topic);
   const plain = bridge.startsWith(`Bhagavad Gita ${verse.id} is the line for this minute.`);
-  const angle = plain ? plainAngle(verse.id, topic, place) : bridge;
+  const angle = plain ? plainAngle(verse, topic, place) : bridge;
   const lead = place === 0 ? (continuity?.trim() || describeSituation(text)) : alternateLead(topic, place);
   const opening = lead;
-  const close = plain ? plainClosing(topic, place) : practiceLine(text, verse, topic);
+  const close = plain ? fill(verse.practice, topic) : practiceLine(text, verse, topic);
   const translation = verse.translation.replace(/\s+/g, " ").trim();
   let explanation = humanizeDashes(`${opening} ${angle} ${close}`.replace(/\s+/g, " ").trim());
   if (translation.length >= 24) explanation = humanizeDashes(explanation.replace(translation, "").replace(/\s+/g, " ").trim());

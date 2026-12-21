@@ -136,6 +136,8 @@ describe("verse non-repetition for a recurring worry", () => {
     expect(third.takeaway).not.toMatch(DASH);
     expect(getShloka(second.verseId)?.kind).toBe("guidance");
     expect(getShloka(third.verseId)?.kind).toBe("guidance");
+    expect(third.explanation.toLowerCase()).not.toContain("stands with the doing of the exam");
+    expect(third.explanation).toContain(getShloka(third.verseId)!.takeaway.replace(/\s+/g, " ").trim());
   });
 
   it("filters previously offered verses from neural candidates when the theme returns", () => {
