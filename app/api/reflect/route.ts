@@ -1,8 +1,10 @@
 import { acceptChosenReflection, completeReflection, GUARD_RETRY_HINT, resolveProvider } from "@/lib/ai";
 import { neuralMatch } from "@/lib/embeddings";
+import { parsePreferredLanguage } from "@/lib/language";
 import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates, type RecentHero } from "@/lib/match";
 import type { Neighbourhood } from "@/lib/match";
 import { clientAddress, consumeDailyReflect } from "@/lib/rateLimit";
+import { englishMatchingText } from "@/lib/transcribe";
 import type { RetrievalEngine, Shloka } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -24,15 +26,28 @@ export async function POST(request: Request) {
   const provider = resolveProvider(process.env);
   if (!provider) return Response.json({ fallback: true, reason: "no_key", retrievalEngine: "tfidf" });
 
-  let body: { text?: unknown; recent?: unknown; recentVerseIds?: unknown };
+  let body: {
+    text?: unknown;
+    matchingText?: unknown;
+    preferredLanguage?: unknown;
+    recent?: unknown;
+    recentVerseIds?: unknown;
+  };
   try {
-    body = (await request.json()) as { text?: unknown; recent?: unknown; recentVerseIds?: unknown };
+    body = (await request.json()) as {
+      text?: unknown;
+      matchingText?: unknown;
+      preferredLanguage?: unknown;
+      recent?: unknown;
+      recentVerseIds?: unknown;
+    };
   } catch {
     return Response.json({ error: "bad_json" }, { status: 400 });
   }
 
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length < 2) return Response.json({ error: "bad_request" }, { status: 400 });
+  const preferredLanguage = parsePreferredLanguage(body.preferredLanguage) ?? "en";
   const quota = consumeDailyReflect(clientAddress(request));
   if (!quota.allowed) {
     return Response.json({
@@ -48,21 +63,37 @@ export async function POST(request: Request) {
   const timer = setTimeout(() => controller.abort(), 25000);
 
   try {
-    const retrieved = await retrieve(text, recent);
+    const matchingText = await englishMatchingText({
+      text,
+      matchingText: body.matchingText,
+      signal: controller.signal,
+    });
+    const retrieved = await retrieve(matchingText, recent);
     const ids = retrieved.candidates.map((verse) => verse.id);
     const briefs = briefCandidates(retrieved.candidates);
-    let completion = await completeReflection(provider, text, briefs, controller.signal, recent);
+    const options = { preferredLanguage, matchingText };
+    let completion = await completeReflection(provider, text, briefs, controller.signal, recent, undefined, options);
     if (!completion.ok) {
       return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
     }
-    let verdict = acceptChosenReflection({ content: completion.content, candidateIds: ids, userText: text });
+    let verdict = acceptChosenReflection({
+      content: completion.content,
+      candidateIds: ids,
+      userText: matchingText,
+      preferredLanguage,
+    });
     if (!verdict.ok && !controller.signal.aborted) {
-      const retry = await completeReflection(provider, text, briefs, controller.signal, recent, GUARD_RETRY_HINT);
+      const retry = await completeReflection(provider, text, briefs, controller.signal, recent, GUARD_RETRY_HINT, options);
       if (!retry.ok) {
         return Response.json({ fallback: true, reason: retry.reason, retrievalEngine: retrieved.engine }, { status: 502 });
       }
       completion = retry;
-      verdict = acceptChosenReflection({ content: retry.content, candidateIds: ids, userText: text });
+      verdict = acceptChosenReflection({
+        content: retry.content,
+        candidateIds: ids,
+        userText: matchingText,
+        preferredLanguage,
+      });
     }
     if (!verdict.ok) {
       return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine }, { status: 422 });

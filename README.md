@@ -11,7 +11,9 @@ npm install
 npm run dev
 ```
 
-Open it on a phone, or in a narrow browser window. Chrome can transcribe the minute. Any browser can use **Write instead**. The **Gita** tab reads all 700 verses.
+Open it on a phone, or in a narrow browser window. Voice recording uses the microphone, then the server transcribes the minute in memory and discards the audio. Any browser can use **Write instead**. The **Gita** tab reads all 700 verses.
+
+You can speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. After the first sign-in, Kshan asks for a preferred language for the reflection. You can change it later on the Profile tab. Verse matching uses an English rendering of the moment. The verse card still shows Sanskrit, the plain transliteration, and the English translation.
 
 ```bash
 npm test
@@ -38,6 +40,8 @@ When `OPENAI_API_KEY` is set, `POST /api/reflect` ranks the 570 guidance verses 
 The card keeps one hero verse, with two alternates underneath. The home-screen widget holds the five or six closest neighbours and rotates through them. Under the verse, a matched minute says “A verse from the Gita, written for this minute.” A minute that never left the phone says “kept on this phone.” Reflections and takeaways are written without em dashes or en dashes. The prompt asks for periods and commas, and a sanitizer rewrites any long dash that still comes back.
 
 Live reflections are capped so a forwarded link cannot spend the API credit. `DAILY_REFLECT_LIMIT` defaults to 20 per IP per 24 hours, counted in memory on each server instance. When that cap is reached, `POST /api/reflect` skips the model and returns `rateLimited: true`. The phone still writes the verse, and a short note under the card says today’s reflections are full.
+
+`POST /api/transcribe` uses the same kind of IP cap. `DAILY_TRANSCRIBE_LIMIT` defaults to 20. The route accepts a compact recording, asks OpenAI for the original transcript, and adds an English matching copy when the speech is not English. Audio is not saved to disk, a database, or logs.
 
 To bake the vectors into the deploy so a cold start does not wait on the embeddings API:
 

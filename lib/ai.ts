@@ -1,4 +1,5 @@
 import { acceptModelReflection, containsVerbatimPassage } from "./guard";
+import { languageName, parsePreferredLanguage, type PreferredLanguage } from "./language";
 import { heroRecencyLabel, type CandidateBrief, type RecentHero } from "./match";
 import { parseMood } from "./mood";
 import { normalize } from "./normalize";
@@ -28,6 +29,7 @@ Never paste their raw text, and never begin with "This minute was specific".
 Never copy, quote, or paraphrase the verse translation inside reflection. The translation is already shown above the note.
 No greeting. Do not say you are a model.
 Never use an em dash or an en dash in a takeaway or a reflection. Write with periods, commas, and clean sentence breaks. A hyphen inside a word is fine. Those long dashes are not.
+Write the takeaway and the reflection in the requested preferred language, in warm everyday speech. If that language is not English, do not switch back to English.
 mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful. Put mood only on the primary.`;
 
 /** Tried in order when the preferred OpenAI model is missing or rejects the request. */
@@ -225,6 +227,12 @@ const GUARD_REASONS = new Set([
 export const GUARD_RETRY_HINT =
   "Your previous reflection was rejected. Directly reference the user's specific situation and words in the explanation and the takeaway. Stay within the length and format rules. Do not paste their raw entry.";
 
+function openingKey(text: string): string {
+  const latin = normalize(text).slice(0, 48);
+  if (latin) return latin;
+  return text.trim().slice(0, 48);
+}
+
 function readNote(value: unknown): { verseId: string; explanation: string; takeaway: string } | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
@@ -241,6 +249,7 @@ function acceptVerseNote(
   note: { verseId: string; explanation: string; takeaway: string },
   candidateIds: string[],
   userText: string,
+  preferredLanguage?: string,
 ): { ok: true; verseId: string; explanation: string; takeaway: string } | { ok: false; reason: string } {
   const verse = getShloka(note.verseId);
   if (!verse) return { ok: false, reason: "not_in_corpus" };
@@ -255,6 +264,7 @@ function acceptVerseNote(
     verseId: verse.id,
     devanagari: verse.devanagari,
     userText,
+    preferredLanguage,
   });
   if (!verdict.ok) return verdict;
   return { ok: true, verseId: verse.id, explanation: note.explanation, takeaway: note.takeaway };
@@ -264,13 +274,14 @@ export function acceptChosenReflection(input: {
   content: string;
   candidateIds: string[];
   userText: string;
+  preferredLanguage?: string;
 }): { ok: true; reflection: ChosenReflection } | { ok: false; reason: string } {
   const parsed = parseModelJson(input.content);
   if (!parsed) return { ok: false, reason: "shape" };
 
   const primary = readNote(parsed);
   if (!primary) return { ok: false, reason: "shape" };
-  const acceptedPrimary = acceptVerseNote(primary, input.candidateIds, input.userText);
+  const acceptedPrimary = acceptVerseNote(primary, input.candidateIds, input.userText, input.preferredLanguage);
   if (!acceptedPrimary.ok) return acceptedPrimary;
 
   const rawAlternates = Array.isArray(parsed.alternates) ? parsed.alternates : [];
@@ -281,7 +292,7 @@ export function acceptChosenReflection(input: {
     const note = readNote(item);
     if (!note) return { ok: false, reason: "alternates" };
     if (seen.has(note.verseId)) return { ok: false, reason: "duplicate" };
-    const accepted = acceptVerseNote(note, input.candidateIds, input.userText);
+    const accepted = acceptVerseNote(note, input.candidateIds, input.userText, input.preferredLanguage);
     if (!accepted.ok) {
       if (GUARD_REASONS.has(accepted.reason)) {
         guardDropped += 1;
@@ -296,7 +307,7 @@ export function acceptChosenReflection(input: {
   if (alternates.length < 2 && guardDropped === 0) return { ok: false, reason: "alternates" };
 
   const notes = [acceptedPrimary, ...alternates];
-  const openings = notes.map((note) => normalize(note.explanation).slice(0, 48));
+  const openings = notes.map((note) => openingKey(note.explanation));
   if (new Set(openings).size !== notes.length) return { ok: false, reason: "repetitive" };
   for (let i = 0; i < notes.length; i += 1) {
     for (let j = i + 1; j < notes.length; j += 1) {
@@ -336,12 +347,17 @@ export function reflectionUserPayload(
   candidates: CandidateBrief[],
   recent: readonly RecentHero[] = [],
   retryHint?: string,
+  options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
 ): string {
   const note = recentHeroNote(recent);
+  const preferredLanguage = options.preferredLanguage ?? "en";
   return JSON.stringify({
     style:
       "Write the takeaway and the reflection in natural sentences. Never use an em dash or an en dash. Use periods, commas, and clean sentence breaks instead.",
     words: text,
+    matchingText: options.matchingText?.trim() || text,
+    preferredLanguage,
+    preferredLanguageName: languageName(preferredLanguage),
     candidates,
     ...(note ? { recentHeroes: note } : {}),
     ...(retryHint ? { retry: retryHint } : {}),
@@ -355,15 +371,20 @@ export async function completeReflection(
   signal: AbortSignal,
   recent: readonly RecentHero[] = [],
   retryHint?: string,
+  options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
 ): Promise<Completion> {
   const models = provider.id === "openai" ? openaiModelChain(provider.model) : [provider.model];
-  const system = retryHint ? `${REFLECTION_SYSTEM_PROMPT}\n\nRetry: ${retryHint}` : REFLECTION_SYSTEM_PROMPT;
+  const preferredLanguage = parsePreferredLanguage(options.preferredLanguage) ?? "en";
+  const languageLine = `Write the takeaway and the reflection in ${languageName(preferredLanguage)}. Use warm, natural everyday language.`;
+  const system = retryHint
+    ? `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}\n\nRetry: ${retryHint}`
+    : `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}`;
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
     const request = providerRequest(
       { ...provider, model },
       system,
-      reflectionUserPayload(text, briefs, recent, retryHint),
+      reflectionUserPayload(text, briefs, recent, retryHint, { ...options, preferredLanguage }),
     );
     try {
       const response = await fetch(request.url, { ...request.init, signal });

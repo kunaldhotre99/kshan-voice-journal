@@ -887,3 +887,60 @@ h1.profile-heading {
   border-color: rgba(74, 48, 28, 0.22);
   font-weight: 560;
 }
+
+.wave.is-css i {
+  animation: wavebar 0.9s ease-in-out infinite;
+}
+.wave.is-css i:nth-child(3n) { animation-delay: 0.12s; }
+.wave.is-css i:nth-child(3n + 1) { animation-delay: 0.24s; }
+.wave.is-css i:nth-child(3n + 2) { animation-delay: 0.06s; }
+@keyframes wavebar {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(0.92); }
+}
+
+.inapp-tip {
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.inapp-tip p { margin: 0; line-height: 1.45; color: #4e4338; }
+.inapp-tip .row-actions { margin-top: 12px; }
+
+.lang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+.lang-chip {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.lang-chip strong { font-size: 1.02rem; font-weight: 600; }
+.lang-chip span { color: var(--muted); font-size: 0.82rem; }
+.lang-chip.on {
+  border-color: transparent;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.language-card .account-name { font-size: 1.35rem; }
+.language-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background:
+    radial-gradient(900px 420px at 50% -10%, #fff8ef 0%, transparent 60%),
+    linear-gradient(180deg, #f7f1e8 0%, var(--bg-deep) 100%);
+  overflow: auto;
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+}
+.language-screen { max-width: 440px; margin: 0 auto; }

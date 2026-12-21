@@ -1,10 +1,12 @@
 export const DEFAULT_DAILY_REFLECT_LIMIT = 20;
+export const DEFAULT_DAILY_TRANSCRIBE_LIMIT = 20;
 export const REFLECT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type ReflectQuota = { count: number; resetAt: number };
 export type ReflectQuotaStore = Map<string, ReflectQuota>;
 
 const buckets: ReflectQuotaStore = new Map();
+const transcribeBuckets: ReflectQuotaStore = new Map();
 
 export function dailyReflectLimit(raw: string | undefined = process.env.DAILY_REFLECT_LIMIT): number {
   const value = raw?.trim();
@@ -52,6 +54,23 @@ export function consumeDailyReflect(ip: string, now = Date.now()): { allowed: bo
   return takeReflectSlot(buckets, ip, now, dailyReflectLimit());
 }
 
+export function dailyTranscribeLimit(raw: string | undefined = process.env.DAILY_TRANSCRIBE_LIMIT): number {
+  const value = raw?.trim();
+  if (!value || !/^\d+$/.test(value)) return DEFAULT_DAILY_TRANSCRIBE_LIMIT;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 10_000) return DEFAULT_DAILY_TRANSCRIBE_LIMIT;
+  return parsed;
+}
+
+/** Counts one transcription for this server process. Past the cap, the caller should not call a model. */
+export function consumeDailyTranscribe(ip: string, now = Date.now()): { allowed: boolean; limit: number; remaining: number } {
+  return takeReflectSlot(transcribeBuckets, ip, now, dailyTranscribeLimit());
+}
+
 export function resetDailyReflectQuota(): void {
   buckets.clear();
+}
+
+export function resetDailyTranscribeQuota(): void {
+  transcribeBuckets.clear();
 }
