@@ -1,4 +1,4 @@
-import { acceptChosenReflection, completeReflection, GUARD_RETRY_HINT, resolveProvider } from "@/lib/ai";
+import { acceptChosenReflection, completeReflection, guardRetryHint, REFLECT_SERVER_TIMEOUT_MS, resolveProvider } from "@/lib/ai";
 import { neuralMatch } from "@/lib/embeddings";
 import {
   avoidedVerseIds,
@@ -16,6 +16,7 @@ import type { RetrievalEngine, Shloka } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type Retrieved = {
   engine: RetrievalEngine;
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
   );
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 25000);
+  const timer = setTimeout(() => controller.abort(), REFLECT_SERVER_TIMEOUT_MS);
 
   try {
     const matchingText = await englishMatchingText({
@@ -107,7 +108,15 @@ export async function POST(request: Request) {
       preferredLanguage,
     });
     if (!verdict.ok && !controller.signal.aborted) {
-      const retry = await completeReflection(provider, text, briefs, controller.signal, recent, GUARD_RETRY_HINT, options);
+      const retry = await completeReflection(
+        provider,
+        text,
+        briefs,
+        controller.signal,
+        recent,
+        guardRetryHint(verdict.reason, preferredLanguage),
+        options,
+      );
       if (!retry.ok) {
         return Response.json({ fallback: true, reason: retry.reason, retrievalEngine: retrieved.engine }, { status: 502 });
       }

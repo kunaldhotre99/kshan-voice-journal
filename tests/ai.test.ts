@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST } from "@/app/api/reflect/route";
+import { maxDuration, POST } from "@/app/api/reflect/route";
 import {
   acceptChosenReflection,
   extractCompletion,
+  guardRetryHint,
+  REFLECT_SERVER_TIMEOUT_MS,
   REFLECTION_SYSTEM_PROMPT,
+  reflectionLanguageInstruction,
   reflectionUserPayload,
   isReasoningChatModel,
   openaiModelChain,
@@ -11,7 +14,7 @@ import {
   providerRequest,
   resolveProvider,
 } from "@/lib/ai";
-import { applyModelReflection, createLocalEntry } from "@/lib/entries";
+import { applyModelReflection, createLocalEntry, REFLECT_CLIENT_TIMEOUT_MS } from "@/lib/entries";
 import { selectCandidates } from "@/lib/match";
 import { getShloka, GUIDANCE } from "@/lib/shlokas";
 
@@ -129,11 +132,29 @@ describe("multi-provider reflection", () => {
     expect((openai.init.headers as Record<string, string>).Authorization).toBe("Bearer sk-test");
 
     const sol = providerRequest({ id: "openai", model: "gpt-6.1-sol", apiKey: "sk-test" }, "system", "{}");
-    const solBody = JSON.parse(String(sol.init.body)) as { model: string; temperature?: number; max_completion_tokens: number; max_tokens?: number };
+    const solBody = JSON.parse(String(sol.init.body)) as {
+      model: string;
+      temperature?: number;
+      max_completion_tokens: number;
+      max_tokens?: number;
+      reasoning_effort?: string;
+    };
     expect(solBody.model).toBe("gpt-6.1-sol");
     expect(solBody.temperature).toBeUndefined();
     expect(solBody.max_tokens).toBeUndefined();
     expect(solBody.max_completion_tokens).toBe(4096);
+    expect(solBody.reasoning_effort).toBe("low");
+    expect(openaiBody).not.toHaveProperty("reasoning_effort");
+
+    const stripped = providerRequest(
+      { id: "openai", model: "gpt-6.1-sol", apiKey: "sk-test" },
+      "system",
+      "{}",
+      { omitReasoningEffort: true },
+    );
+    const strippedBody = JSON.parse(String(stripped.init.body)) as { reasoning_effort?: string; max_completion_tokens: number };
+    expect(strippedBody.reasoning_effort).toBeUndefined();
+    expect(strippedBody.max_completion_tokens).toBe(4096);
 
     const gemini = providerRequest(
       { id: "gemini", model: "gemini-2.0-flash", apiKey: "gm-test" },
@@ -350,6 +371,7 @@ describe("multi-provider reflection", () => {
     expect(body).toContain("gpt-6.1-sol");
     expect(body).toContain("max_completion_tokens");
     expect(JSON.parse(body).temperature).toBeUndefined();
+    expect(JSON.parse(body).reasoning_effort).toBe("low");
     expect(body).toContain("2.47");
     expect(liveBody.verseId).toBe("2.47");
     expect(liveBody.provider).toBe("openai");
@@ -561,9 +583,126 @@ describe("multi-provider reflection", () => {
     expect(payload.explanation).toContain("ड्राइविंग");
     expect(chatBody).toContain("preferredLanguage");
     expect(chatBody).toContain("Hindi");
+    expect(chatBody).toContain("Devanagari script");
     expect(chatBody).toContain("matchingText");
     expect(payload.explanation).not.toMatch(/[—–]/);
     expect(payload.takeaway).not.toMatch(/[—–]/);
+  });
+
+  it("asks for native script and keeps timeout headroom for slow reflections", () => {
+    expect(REFLECTION_SYSTEM_PROMPT).not.toContain("Do not output Devanagari.");
+    expect(REFLECTION_SYSTEM_PROMPT).toContain("Never quote or echo the Sanskrit shloka text itself in Devanagari or transliteration.");
+    expect(reflectionLanguageInstruction("en")).toMatch(/English/);
+    expect(reflectionLanguageInstruction("hi")).toContain("strictly in Hindi using Devanagari script");
+    expect(reflectionLanguageInstruction("hi")).toContain("Do not use Romanized Hindi or Latin letters.");
+    expect(reflectionLanguageInstruction("mr")).toContain("strictly in Marathi using Devanagari script");
+    expect(reflectionLanguageInstruction("kn")).toContain("strictly in Kannada using Kannada script");
+    expect(reflectionLanguageInstruction("gu")).toContain("strictly in Gujarati using Gujarati script");
+    expect(reflectionLanguageInstruction("ta")).toContain("strictly in Tamil using Tamil script");
+    expect(guardRetryHint("wrong_script", "hi")).toBe("Write strictly in Devanagari script, never Romanized Latin letters.");
+    expect(guardRetryHint("not_personal", "hi")).toMatch(/specific situation/i);
+    expect(maxDuration).toBe(60);
+    expect(REFLECT_SERVER_TIMEOUT_MS).toBe(48000);
+    expect(REFLECT_CLIENT_TIMEOUT_MS).toBe(52000);
+  });
+
+  it("retries the same reasoning model after stripping unsupported reasoning_effort", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const bodies: Array<{ model?: string; reasoning_effort?: string }> = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      const parsed = JSON.parse(String(init?.body ?? "{}")) as { model?: string; reasoning_effort?: string };
+      bodies.push(parsed);
+      if (parsed.reasoning_effort === "low") {
+        return Response.json(
+          { error: { code: "unsupported_parameter", param: "reasoning_effort", message: "Unsupported parameter: 'reasoning_effort'" } },
+          { status: 400 },
+        );
+      }
+      return Response.json(openaiPayload(goodJson("2.47")));
+    });
+
+    const response = await POST(request(DRIVING_TEST));
+    expect(response.status).toBe(200);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]?.model).toBe("gpt-6.1-sol");
+    expect(bodies[0]?.reasoning_effort).toBe("low");
+    expect(bodies[1]?.model).toBe("gpt-6.1-sol");
+    expect(bodies[1]?.reasoning_effort).toBeUndefined();
+    expect(((await response.json()) as { verseId: string; model: string }).model).toBe("gpt-6.1-sol");
+  });
+
+  it("retries a Romanized Hindi reflection with a native-script correction", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const romanized = JSON.stringify({
+      verseId: "2.47",
+      reflection:
+        "Kal ki poori baatcheet ke baad bhi driving test ki chinta saath hai. Aaj ka kaam drive karna hai, result ko apni keemat mat banaiye. Agla imaandaar kadam uthaiye.",
+      takeaway: "Saamne wali drive kijiye, result ko apni keemat mat banaiye.",
+      mood: "Anxious",
+      alternates: [
+        {
+          verseId: "2.48",
+          reflection:
+            "Licence aur aage ki yojana driving test ke saath baith sakti hai, par dono ek kaam nahi hain. Samata ka matlab hai ki examiner ka result aapki drive ko dobara na likhe.",
+          takeaway: "Driving test ko drive rehne dijiye, faisle ka bojh mat banaiye.",
+        },
+        {
+          verseId: "6.5",
+          reflection:
+            "Shuruati driver woh awaaz sun sakta hai jo kehti hai ki exam use ujaagar kar degi. Us awaaz ke peeche car mein mat baithiye. Abhyaas ka agla chhota kadam uthaiye.",
+          takeaway: "Us awaaz ke peeche mat chaliye jo kehti hai ki drive aapko gira degi.",
+        },
+      ],
+    });
+    const hindi = JSON.stringify({
+      verseId: "2.47",
+      reflection:
+        "ड्राइविंग टेस्ट कल है और लाइसेंस की चिंता भारी है। यह घड़ी कहती है कि ड्राइव आपका काम है, परिणाम आपका नहीं। अगला ईमानदार कदम उठाइए और नतीजे को बाहर रहने दीजिए।",
+      takeaway: "सामने वाली ड्राइव कीजिए, परिणाम को अपनी कीमत मत बनाइए।",
+      mood: "Anxious",
+      alternates: [
+        {
+          verseId: "2.48",
+          reflection:
+            "लाइसेंस और आगे की योजना परीक्षा के साथ बैठ सकती है, पर दोनों एक काम नहीं हैं। समता का अर्थ है कि परीक्षक का परिणाम आपकी ड्राइव को फिर से न लिखे। अगले ईमानदार कदम पर रहिए।",
+          takeaway: "परीक्षा को ड्राइव रहने दीजिए, फैसले का बोझ मत बनाइए।",
+        },
+        {
+          verseId: "6.5",
+          reflection:
+            "शुरुआती चालक वह आवाज़ सुन सकता है जो कहती है कि परीक्षा उसे उजागर कर देगी। उस आवाज़ के पीछे कार में मत बैठिए। अभ्यास का अगला छोटा कदम उठाइए।",
+          takeaway: "उस आवाज़ के पीछे मत चलिए जो कहती है कि ड्राइव आपको गिरा देगी।",
+        },
+      ],
+    });
+    const bodies: string[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      bodies.push(String(init?.body ?? ""));
+      const content = bodies.length === 1 ? romanized : hindi;
+      return new Response(JSON.stringify(openaiPayload(content)), { status: 200 });
+    });
+
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: "कल ड्राइविंग टेस्ट है और मैं घबराया हुआ हूँ।",
+        matchingText: DRIVING_TEST,
+        preferredLanguage: "hi",
+      }),
+    }));
+    expect(response.status).toBe(200);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toContain("Write strictly in Devanagari script, never Romanized Latin letters.");
+    expect(((await response.json()) as { explanation: string }).explanation).toContain("ड्राइविंग");
   });
 });
 

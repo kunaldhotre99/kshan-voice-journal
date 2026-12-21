@@ -24,7 +24,9 @@ export type ProviderConfig = {
   apiKey: string;
 };
 
-export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Do not output Devanagari.
+export const REFLECT_SERVER_TIMEOUT_MS = 48000;
+
+export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Never quote or echo the Sanskrit shloka text itself in Devanagari or transliteration.
 
 Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. When the entry expresses warm gratitude, love, family closeness, or quiet contentment, prefer verses about contentment, peace, and steady equanimity (such as 12.14, 6.19, 2.64, or 2.65 when that id is in the list) over a renunciation verse such as 2.71 (giving up all desires and the sense of mine). The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same advice, across the three notes.
 
@@ -63,30 +65,63 @@ export function openaiModelChain(selected: string): string[] {
   return chain;
 }
 
-export async function isRetryableModelError(response: Response): Promise<boolean> {
-  if (response.status === 404) return true;
-  if (response.status !== 400 && response.status !== 403) return false;
-  let message = "";
-  let code = "";
-  let param = "";
+type ModelError = {
+  status: number;
+  message: string;
+  code: string;
+  param: string;
+};
+
+async function readModelError(response: Response): Promise<ModelError> {
+  const empty: ModelError = { status: response.status, message: "", code: "", param: "" };
+  if (response.status === 404) return empty;
+  if (response.status !== 400 && response.status !== 403) return empty;
   try {
     const payload = (await response.json()) as {
       error?: { message?: unknown; code?: unknown; param?: unknown };
     };
     const error = payload?.error;
     if (error && typeof error === "object") {
-      if (typeof error.message === "string") message = error.message;
-      if (typeof error.code === "string") code = error.code;
-      if (typeof error.param === "string") param = error.param;
+      return {
+        status: response.status,
+        message: typeof error.message === "string" ? error.message : "",
+        code: typeof error.code === "string" ? error.code : "",
+        param: typeof error.param === "string" ? error.param : "",
+      };
     }
   } catch {
-    return false;
+    return empty;
   }
-  if (code === "model_not_found" || code === "unsupported_parameter" || code === "unsupported_value") return true;
-  if (param === "temperature" || param === "max_tokens" || param === "max_completion_tokens") return true;
+  return empty;
+}
+
+function rejectsReasoningEffort(error: ModelError): boolean {
+  if (error.param === "reasoning_effort") return true;
+  return /reasoning_effort/i.test(error.message)
+    && /unsupported|unknown parameter|not supported|unrecognized/i.test(error.message);
+}
+
+function isRetryableParsedError(error: ModelError): boolean {
+  if (error.status === 404) return true;
+  if (error.status !== 400 && error.status !== 403) return false;
+  if (error.code === "model_not_found" || error.code === "unsupported_parameter" || error.code === "unsupported_value") {
+    return true;
+  }
+  if (
+    error.param === "temperature"
+    || error.param === "max_tokens"
+    || error.param === "max_completion_tokens"
+    || error.param === "reasoning_effort"
+  ) {
+    return true;
+  }
   return /does not exist|do not have access|model_not_found|unsupported parameter|unsupported value|unknown parameter|not supported with this model/i.test(
-    message,
+    error.message,
   );
+}
+
+export async function isRetryableModelError(response: Response): Promise<boolean> {
+  return isRetryableParsedError(await readModelError(response));
 }
 
 export function resolveProvider(env: Record<string, string | undefined>): ProviderConfig | null {
@@ -105,10 +140,15 @@ export function resolveProvider(env: Record<string, string | undefined>): Provid
   return null;
 }
 
+export type ProviderRequestOptions = {
+  omitReasoningEffort?: boolean;
+};
+
 export function providerRequest(
   provider: ProviderConfig,
   system: string,
   user: string,
+  options: ProviderRequestOptions = {},
 ): { url: string; init: RequestInit } {
   if (provider.id === "gemini") {
     return {
@@ -140,7 +180,11 @@ export function providerRequest(
   };
   if (provider.id === "openai") {
     body.max_completion_tokens = isReasoningChatModel(provider.model) ? 4096 : 1600;
-    if (!isReasoningChatModel(provider.model)) body.temperature = 0.4;
+    if (isReasoningChatModel(provider.model)) {
+      if (!options.omitReasoningEffort) body.reasoning_effort = "low";
+    } else {
+      body.temperature = 0.4;
+    }
   } else {
     body.temperature = 0.4;
   }
@@ -235,6 +279,31 @@ const GUARD_REASONS = new Set([
 
 export const GUARD_RETRY_HINT =
   "Your previous reflection was rejected. Directly reference the user's specific situation and words in the explanation and the takeaway. Stay within the length and format rules. Do not paste their raw entry.";
+
+function nativeScriptLabel(language: PreferredLanguage): string {
+  if (language === "hi" || language === "mr") return "Devanagari script";
+  if (language === "kn") return "Kannada script";
+  if (language === "gu") return "Gujarati script";
+  if (language === "ta") return "Tamil script";
+  return "English";
+}
+
+export function reflectionLanguageInstruction(language: PreferredLanguage): string {
+  if (language === "en") {
+    return "Write the takeaway and the reflection in English. Use warm, natural everyday language.";
+  }
+  const name = languageName(language);
+  return `Write both \`takeaway\` and \`reflection\` (for the primary verse and both alternates) strictly in ${name} using ${nativeScriptLabel(language)}. Do not use Romanized ${name} or Latin letters. Use warm, natural everyday language.`;
+}
+
+export function nativeScriptRetryHint(language: PreferredLanguage): string {
+  return `Write strictly in ${nativeScriptLabel(language)}, never Romanized Latin letters.`;
+}
+
+export function guardRetryHint(reason: string, language: PreferredLanguage): string {
+  if (reason === "wrong_script" && language !== "en") return nativeScriptRetryHint(language);
+  return GUARD_RETRY_HINT;
+}
 
 function openingKey(text: string): string {
   const latin = normalize(text).slice(0, 48);
@@ -405,7 +474,7 @@ export async function completeReflection(
 ): Promise<Completion> {
   const models = provider.id === "openai" ? openaiModelChain(provider.model) : [provider.model];
   const preferredLanguage = parsePreferredLanguage(options.preferredLanguage) ?? "en";
-  const languageLine = `Write the takeaway and the reflection in ${languageName(preferredLanguage)}. Use warm, natural everyday language.`;
+  const languageLine = reflectionLanguageInstruction(preferredLanguage);
   const memoryLine = memoryPromptBlocks({
     recurring: options.recurring ?? null,
     arc: options.arc ?? null,
@@ -414,26 +483,36 @@ export async function completeReflection(
   const system = retryHint
     ? `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}\n\nRetry: ${retryHint}`
     : `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}`;
+  const user = reflectionUserPayload(text, briefs, recent, retryHint, { ...options, preferredLanguage });
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
-    const request = providerRequest(
-      { ...provider, model },
-      system,
-      reflectionUserPayload(text, briefs, recent, retryHint, { ...options, preferredLanguage }),
-    );
-    try {
-      const response = await fetch(request.url, { ...request.init, signal });
-      if (!response.ok) {
-        const retry = provider.id === "openai" && index < models.length - 1 && (await isRetryableModelError(response));
-        if (retry) continue;
-        return { ok: false, reason: "upstream" };
+    let omitReasoningEffort = false;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const request = providerRequest({ ...provider, model }, system, user, { omitReasoningEffort });
+      try {
+        const response = await fetch(request.url, { ...request.init, signal });
+        if (!response.ok) {
+          const error = await readModelError(response);
+          const canStripReasoning =
+            provider.id === "openai"
+            && isReasoningChatModel(model)
+            && !omitReasoningEffort
+            && rejectsReasoningEffort(error);
+          if (canStripReasoning) {
+            omitReasoningEffort = true;
+            continue;
+          }
+          const retry = provider.id === "openai" && index < models.length - 1 && isRetryableParsedError(error);
+          if (retry) break;
+          return { ok: false, reason: "upstream" };
+        }
+        const payload = (await response.json()) as unknown;
+        const content = extractCompletion(provider.id, payload);
+        if (!content) return { ok: false, reason: "empty" };
+        return { ok: true, content, model };
+      } catch {
+        return { ok: false, reason: "error" };
       }
-      const payload = (await response.json()) as unknown;
-      const content = extractCompletion(provider.id, payload);
-      if (!content) return { ok: false, reason: "empty" };
-      return { ok: true, content, model };
-    } catch {
-      return { ok: false, reason: "error" };
     }
   }
   return { ok: false, reason: "upstream" };

@@ -407,6 +407,8 @@ function readWrittenAlternates(
   return notes;
 }
 
+export const REFLECT_CLIENT_TIMEOUT_MS = 52000;
+
 export async function createEntry(input: {
   text: string;
   source: EntrySource;
@@ -427,7 +429,7 @@ export async function createEntry(input: {
   const matchingText = input.matchingText?.trim() || undefined;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 24000);
+    const timer = setTimeout(() => controller.abort(), REFLECT_CLIENT_TIMEOUT_MS);
     const response = await fetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
