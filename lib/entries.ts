@@ -1,7 +1,15 @@
 import type { AlternateVerse, Entry, EntrySource, Mood, RetrievalEngine, Theme, WidgetClusterItem } from "./types";
 import { detectMood, parseMood } from "./mood";
+import {
+  avoidedVerseIds,
+  buildRecentHistory,
+  mergeRecentHeroes,
+  readHistoryMemory,
+  sanitizeRecentHistory,
+  type RecentHistoryItem,
+} from "./history";
 import { matchNeighbourhood, type RecentHero } from "./match";
-import { composeReflection, humanizeDashes } from "./reflect";
+import { composeReflection, humanizeDashes, pickTopic } from "./reflect";
 import { getShloka } from "./shlokas";
 import { acceptModelReflection, containsVerbatimPassage } from "./guard";
 import { parsePreferredLanguage, type PreferredLanguage } from "./language";
@@ -17,10 +25,42 @@ function shortMeaning(translation: string): string {
   return `${(space > 80 ? cut.slice(0, space) : cut).trim()}…`;
 }
 
-function noteFor(text: string, verseId: string, slot = 0): AlternateVerse | null {
+function namedTopic(text: string, fallback: string): string {
+  const topic = pickTopic(text) ?? fallback;
+  return topic.charAt(0).toUpperCase() + topic.slice(1);
+}
+
+function recurringLead(text: string, count: number): string {
+  const named = namedTopic(text, "This worry");
+  if (count <= 1) {
+    return `${named} has come back, and it is still weighing on you. A different verse can meet it without repeating the earlier step.`;
+  }
+  return `${named} is still with you. This minute can take a fresh angle, without repeating the advice already offered.`;
+}
+
+function arcLead(topic: string): string {
+  return `You came through a heavy stretch with ${topic}, and today feels lighter.`;
+}
+
+function followUpLead(topic: string, today: string): string {
+  const feeling = /drain/.test(today.toLowerCase())
+    ? " Feeling drained can be named here without asking this minute to settle the whole thread."
+    : "";
+  return `This still sounds close to ${topic} from the last few days.${feeling}`;
+}
+
+function entryMood(text: string): Mood {
+  const detected = detectMood(text);
+  const norm = text.toLowerCase();
+  if (/grateful|thankful/.test(norm) && /got through|it is over|finally|relieved|relief/.test(norm)) return "Grateful";
+  if (/drain/.test(norm) && detected === "Calm") return "Stressed";
+  return detected;
+}
+
+function noteFor(text: string, verseId: string, slot = 0, continuity?: string): AlternateVerse | null {
   const verse = getShloka(verseId);
   if (!verse || verse.kind !== "guidance") return null;
-  const reflection = composeReflection(text, verse, slot);
+  const reflection = composeReflection(text, verse, slot, continuity);
   return {
     verseId: verse.id,
     explanation: reflection.explanation,
@@ -46,6 +86,8 @@ export function recentVerseIds(entries: Entry[], now = new Date()): string[] {
   return recentHeroes(entries, now).map((item) => item.verseId);
 }
 
+export { buildRecentHistory };
+
 export function createLocalEntry(input: {
   text: string;
   source: EntrySource;
@@ -54,15 +96,42 @@ export function createLocalEntry(input: {
   durationSec?: number;
   recent?: readonly RecentHero[];
   recentVerseIds?: readonly string[];
+  recentHistory?: unknown;
   matchingText?: string;
 }): Entry {
   const text = input.text.trim();
   const matchText = input.matchingText?.trim() || text;
-  const neighbourhood = matchNeighbourhood(matchText, { recent: input.recent, recentVerseIds: input.recentVerseIds });
-  const primary = noteFor(matchText, neighbourhood.primary.id, 0);
+  const history = sanitizeRecentHistory(input.recentHistory);
+  const memory = readHistoryMemory(matchText, history);
+  const recent = mergeRecentHeroes(
+    input.recent ?? (input.recentVerseIds ?? []).map((verseId) => ({ verseId, daysAgo: 0 })),
+    history,
+  );
+  const avoid = avoidedVerseIds({
+    recent,
+    recentVerseIds: input.recentVerseIds,
+    history,
+    recurring: memory.recurring,
+  });
+  const retrievalText = memory.retrievalText;
+  const neighbourhood = matchNeighbourhood(retrievalText, {
+    recent,
+    recentVerseIds: input.recentVerseIds,
+    avoidVerseIds: avoid,
+  });
+  const continuity = memory.arc
+    ? arcLead(memory.arc.topic)
+    : memory.followUp && !pickTopic(matchText)
+      ? followUpLead(memory.followUp.topic, text)
+      : memory.recurring
+        ? recurringLead(retrievalText, memory.recurring.count)
+        : memory.followUp
+          ? followUpLead(memory.followUp.topic, text)
+          : undefined;
+  const primary = noteFor(retrievalText, neighbourhood.primary.id, 0, continuity);
   if (!primary) throw new Error(`Missing guidance verse ${neighbourhood.primary.id}`);
   const alternates = neighbourhood.alternates
-    .map((verse, index) => noteFor(matchText, verse.id, index + 1))
+    .map((verse, index) => noteFor(retrievalText, verse.id, index + 1, continuity))
     .filter((note): note is AlternateVerse => note !== null)
     .slice(0, 2);
   const widgetCluster: WidgetClusterItem[] = neighbourhood.cluster.map((verse, index) => {
@@ -70,7 +139,7 @@ export function createLocalEntry(input: {
     return {
       verseId: verse.id,
       meaning: shortMeaning(verse.translation),
-      takeaway: note?.takeaway ?? composeReflection(matchText, verse, index).takeaway,
+      takeaway: note?.takeaway ?? composeReflection(retrievalText, verse, index).takeaway,
     };
   });
   return {
@@ -79,12 +148,13 @@ export function createLocalEntry(input: {
     text,
     source: input.source,
     durationSec: input.durationSec,
-    mood: detectMood(matchText),
+    mood: entryMood(matchText),
     moodSource: "auto",
     verseId: primary.verseId,
     explanation: primary.explanation,
     takeaway: primary.takeaway,
     themes: primary.themes,
+    ...(matchText ? { matchingText: matchText } : {}),
     reflectionSource: "local",
     alternates,
     widgetCluster,
@@ -343,11 +413,16 @@ export async function createEntry(input: {
   durationSec?: number;
   recent?: readonly RecentHero[];
   recentVerseIds?: readonly string[];
+  recentHistory?: readonly RecentHistoryItem[] | unknown;
   matchingText?: string;
   preferredLanguage?: PreferredLanguage;
 }): Promise<Entry> {
-  const local = createLocalEntry(input);
-  const recent = input.recent ?? (input.recentVerseIds ?? []).map((verseId) => ({ verseId, daysAgo: 0 }));
+  const history = sanitizeRecentHistory(input.recentHistory);
+  const local = createLocalEntry({ ...input, recentHistory: history });
+  const recent = mergeRecentHeroes(
+    input.recent ?? (input.recentVerseIds ?? []).map((verseId) => ({ verseId, daysAgo: 0 })),
+    history,
+  );
   const preferredLanguage = parsePreferredLanguage(input.preferredLanguage) ?? "en";
   const matchingText = input.matchingText?.trim() || undefined;
   try {
@@ -360,6 +435,7 @@ export async function createEntry(input: {
         text: local.text,
         recent,
         preferredLanguage,
+        ...(history.length ? { recentHistory: history } : {}),
         ...(matchingText ? { matchingText } : {}),
       }),
       signal: controller.signal,

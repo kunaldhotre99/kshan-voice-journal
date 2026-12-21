@@ -92,6 +92,11 @@ export type MatchOptions = {
   /** Hero ids whose age is unknown. The first is treated as the immediately previous verse. */
   recentVerseIds?: readonly string[];
   /**
+   * Verse ids already offered for a recurring theme. They are skipped when
+   * another good candidate exists. Cosine scores themselves stay unchanged.
+   */
+  avoidVerseIds?: readonly string[];
+  /**
    * Full guidance ranking, best first. When it covers every guidance verse,
    * the TF-IDF score is skipped. Cosine scores are left unchanged.
    */
@@ -184,6 +189,20 @@ function listedRecent(options?: MatchOptions): RecentHero[] {
   return normalizeRecent([...(options?.recent ?? []), ...(options?.recentVerseIds ?? [])]);
 }
 
+function avoidedIds(options?: MatchOptions): Set<string> {
+  const ids = new Set<string>();
+  for (const verseId of options?.avoidVerseIds ?? []) {
+    if (typeof verseId === "string" && VERSE_ID.test(verseId.trim())) ids.add(verseId.trim());
+  }
+  return ids;
+}
+
+function withoutAvoided(ordered: Scored[], avoid: Set<string>): Scored[] {
+  if (avoid.size === 0) return ordered;
+  const kept = ordered.filter((row) => !avoid.has(row.verse.id));
+  return kept.length > 0 ? kept : ordered;
+}
+
 function previousVerseId(options?: MatchOptions): string | undefined {
   const recent = listedRecent(options);
   if (recent.length === 0) return undefined;
@@ -258,10 +277,16 @@ function fallbackVerse(): Shloka {
   throw new Error(`Missing fallback verse ${FALLBACK_VERSE_ID}`);
 }
 
-function choosePrimary(ordered: Scored[]): Scored {
-  const fresh = ordered.find((row) => row.score > 0);
+function choosePrimary(ordered: Scored[], avoid: Set<string> = new Set()): Scored {
+  const pool = withoutAvoided(ordered, avoid);
+  const fresh = pool.find((row) => row.score > 0);
   if (fresh) return fresh;
-  return { verse: fallbackVerse(), score: 0, hits: [] };
+  if (pool[0] && pool[0].score > 0) return pool[0];
+  const fallback = fallbackVerse();
+  if (!avoid.has(fallback.id)) return { verse: fallback, score: 0, hits: [] };
+  const other = pool.find((row) => row.verse.id !== fallback.id) ?? ordered.find((row) => !avoid.has(row.verse.id));
+  if (other) return other;
+  return { verse: fallback, score: 0, hits: [] };
 }
 
 function buildCluster(primary: Shloka, ordered: Scored[]): Shloka[] {
@@ -297,9 +322,11 @@ function buildCluster(primary: Shloka, ordered: Scored[]): Shloka[] {
 }
 
 export function matchNeighbourhood(text: string, options?: MatchOptions): Neighbourhood {
+  const avoid = avoidedIds(options);
   const ordered = nudgePrevious(rowsFor(text, options), previousVerseId(options));
-  const chosen = choosePrimary(ordered);
-  const cluster = buildCluster(chosen.verse, ordered).filter((verse) => verse.kind === "guidance");
+  const chosen = choosePrimary(ordered, avoid);
+  const clusterSource = withoutAvoided(ordered, avoid);
+  const cluster = buildCluster(chosen.verse, clusterSource).filter((verse) => verse.kind === "guidance");
   const alternates = cluster.filter((verse) => verse.id !== chosen.verse.id).slice(0, 2);
   return {
     primary: chosen.verse,
@@ -330,12 +357,14 @@ function themeKey(verse: Shloka): string {
  * High-pressure, exam, work, and outcome minutes always include 2.47, 2.48, and 6.5.
  */
 export function selectCandidates(text: string, options?: MatchOptions): Shloka[] {
+  const avoid = avoidedIds(options);
   const ordered = nudgePrevious(rowsFor(text, options), previousVerseId(options));
   const picked: Shloka[] = [];
   const themeCount = new Map<string, number>();
 
-  function add(verse: Shloka | undefined, force: boolean): void {
+  function add(verse: Shloka | undefined, force: boolean, allowAvoided = false): void {
     if (!verse || verse.kind !== "guidance") return;
+    if (!allowAvoided && avoid.has(verse.id)) return;
     if (picked.some((item) => item.id === verse.id)) return;
     if (picked.length >= CANDIDATE_MAX) return;
     const theme = themeKey(verse);
@@ -352,17 +381,18 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
     for (const id of CONTENTMENT_ANCHORS) add(getShloka(id), true);
   }
 
-  const best = ordered.find((row) => row.score > 0);
+  const ranked = withoutAvoided(ordered, avoid);
+  const best = ranked.find((row) => row.score > 0);
   if (best) add(best.verse, true);
   else add(fallbackVerse(), true);
 
-  for (const row of ordered) {
+  for (const row of ranked) {
     if (row.score <= 0) break;
     add(row.verse, false);
   }
 
   if (picked.length < CANDIDATE_MIN) {
-    for (const row of ordered) {
+    for (const row of ranked) {
       if (picked.length >= CANDIDATE_MIN) break;
       if (row.score <= 0) continue;
       add(row.verse, true);
@@ -376,10 +406,17 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
     }
   }
 
-  for (const row of ordered) {
+  for (const row of ranked) {
     if (picked.length >= CANDIDATE_MIN) break;
     if (row.score <= 0) continue;
     add(row.verse, true);
+  }
+
+  if (picked.length < CANDIDATE_MIN) {
+    for (const row of ordered) {
+      if (picked.length >= CANDIDATE_MIN) break;
+      add(row.verse, true, true);
+    }
   }
 
   return picked.slice(0, CANDIDATE_MAX);

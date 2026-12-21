@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountFromAuthUser, readAuthCallback, settleAuthCallback, type AccountProfile } from "@/lib/account";
-import { chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
+import { buildRecentHistory, chooseAlternate, createEntry, recentHeroes, sortEntries } from "@/lib/entries";
 import { toggleEntryMood } from "@/lib/mood";
 import {
   deleteAllCloudEntries,
@@ -318,6 +318,7 @@ export function App() {
         matchingText,
         preferredLanguage,
         recent: recentHeroes(entries, now),
+        recentHistory: buildRecentHistory(entries, now),
       });
       trackMinuteCompleted(entry);
       const wait = 480 - (Date.now() - begun);

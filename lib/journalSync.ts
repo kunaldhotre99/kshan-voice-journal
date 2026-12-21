@@ -25,17 +25,22 @@ export type JournalRow = {
   widget_cluster: WidgetClusterItem[];
 };
 
-type PackedClusterItem = WidgetClusterItem & { moods?: Mood[] };
+type PackedClusterItem = WidgetClusterItem & { moods?: Mood[]; match?: string };
 
-/** Extra moods ride on the first widget cluster item so existing rows need no new column. */
+/** Extra moods and the English matching copy ride on the first widget cluster item. */
 export function packWidgetCluster(entry: Entry): PackedClusterItem[] {
   const cluster = [...(entry.widgetCluster ?? [])];
   const moods = entryMoods(entry);
-  if (moods.length <= 1) return cluster;
+  const match = entry.matchingText?.trim() ?? "";
+  const extra = {
+    ...(moods.length > 1 ? { moods } : {}),
+    ...(match ? { match } : {}),
+  };
+  if (moods.length <= 1 && !match) return cluster;
   if (cluster.length === 0) {
-    return [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway, moods }];
+    return [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway, ...extra }];
   }
-  return cluster.map((item, index) => (index === 0 ? { ...item, moods } : item));
+  return cluster.map((item, index) => (index === 0 ? { ...item, ...extra } : item));
 }
 
 export function moodsFromRow(record: Record<string, unknown>, primary: Mood): Mood[] {
@@ -46,6 +51,16 @@ export function moodsFromRow(record: Record<string, unknown>, primary: Mood): Mo
     if (Array.isArray(packed)) return normalizeMoodList(primary, packed);
   }
   return [primary];
+}
+
+export function matchingTextFromRow(record: Record<string, unknown>): string | undefined {
+  if (typeof record.matching_text === "string" && record.matching_text.trim()) return record.matching_text.trim();
+  const cluster = record.widget_cluster;
+  if (Array.isArray(cluster) && cluster[0] && typeof cluster[0] === "object") {
+    const packed = (cluster[0] as { match?: unknown }).match;
+    if (typeof packed === "string" && packed.trim()) return packed.trim();
+  }
+  return undefined;
 }
 
 export function entryToRow(entry: Entry, userId: string): JournalRow {
@@ -91,6 +106,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
   const alternates = readAlternates(record.alternates);
   const widgetCluster = readCluster(record.widget_cluster);
   const moods = moodsFromRow(record, mood);
+  const matchingText = matchingTextFromRow(record);
   return {
     id,
     createdAt,
@@ -103,6 +119,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
     explanation,
     takeaway,
     themes: readThemes(record.themes),
+    ...(matchingText ? { matchingText } : {}),
     reflectionSource,
     ...(duration != null ? { durationSec: duration } : {}),
     ...(retrieval ? { retrievalEngine: retrieval } : {}),

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { applyReflectPayload, chooseAlternate, recentHeroes } from "../lib/entries";
+import { applyReflectPayload, buildRecentHistory, chooseAlternate, recentHeroes } from "../lib/entries";
 import { widgetPayload } from "../lib/widgetData";
 import type { Entry, Mood } from "../lib/types";
 import { BrowseScreen } from "./src/screens/BrowseScreen";
@@ -44,7 +44,12 @@ export default function App() {
         const response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: entry.text, recent: recentHeroes(entries, now) }),
+          body: JSON.stringify({
+            text: entry.text,
+            recent: recentHeroes(entries, now),
+            recentHistory: buildRecentHistory(entries, now),
+            ...(entry.matchingText ? { matchingText: entry.matchingText } : {}),
+          }),
           signal: controller.signal,
         });
         if (response.ok) {
@@ -101,7 +106,14 @@ export default function App() {
             }}
           />
         ) : null}
-        {tab === "today" && !showReflect ? <TodayScreen now={now} recent={recentHeroes(entries, now)} onSave={openEntry} /> : null}
+        {tab === "today" && !showReflect ? (
+          <TodayScreen
+            now={now}
+            recent={recentHeroes(entries, now)}
+            recentHistory={buildRecentHistory(entries, now)}
+            onSave={openEntry}
+          />
+        ) : null}
         {tab === "trends" ? (
           <TrendsScreen
             entries={entries}
