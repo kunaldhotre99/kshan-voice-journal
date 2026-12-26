@@ -1,33 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PronounceButton } from "@/components/PronounceButton";
 import { searchShlokas } from "@/lib/browse";
-import { citation } from "@/lib/shlokas";
+import { chapterCopy, copyFor, fillCopy, kindCopy, speakerCopy } from "@/lib/i18n";
+import type { PreferredLanguage } from "@/lib/language";
 import type { Shloka, VerseKind } from "@/lib/types";
+import { displayedVerseTranslation, fetchVerseTranslation, readCachedVerseTranslation } from "@/lib/verseTranslationCache";
 
-const CHAPTERS = [
-  "The field",
-  "The way",
-  "Action",
-  "Knowledge",
-  "Letting go",
-  "Meditation",
-  "Knowing",
-  "What lasts",
-  "The secret",
-  "Splendor",
-  "The vision",
-  "Devotion",
-  "The field within",
-  "The qualities",
-  "The supreme",
-  "Two natures",
-  "Faith",
-  "Freedom",
-];
-
-export function BrowseScreen() {
+export function BrowseScreen({ preferredLanguage }: { preferredLanguage: PreferredLanguage }) {
+  const copy = copyFor(preferredLanguage);
   const [text, setText] = useState("");
   const [chapter, setChapter] = useState<number | "all">("all");
   const [kind, setKind] = useState<VerseKind | "all">("all");
@@ -35,17 +17,43 @@ export function BrowseScreen() {
 
   const results = useMemo(() => searchShlokas({ text, chapter, kind }), [text, chapter, kind]);
   const open = results.find((verse) => verse.id === openId) ?? null;
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (preferredLanguage === "en") {
+      setTranslations({});
+      return;
+    }
+    let cancelled = false;
+    const visible = results.slice(0, 40);
+    const seeded: Record<string, string> = {};
+    for (const verse of visible) {
+      const cached = readCachedVerseTranslation(verse.id, preferredLanguage);
+      if (cached) seeded[verse.id] = cached;
+    }
+    setTranslations(seeded);
+    const missing = visible.filter((verse) => !seeded[verse.id]);
+    void (async () => {
+      for (const verse of missing) {
+        if (cancelled) return;
+        const next = await fetchVerseTranslation(verse.id, preferredLanguage);
+        if (cancelled || !next) continue;
+        setTranslations((current) => ({ ...current, [verse.id]: next }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [preferredLanguage, results]);
 
   return (
     <section className="screen" data-screen="gita">
-      <p className="eyebrow">All 700</p>
-      <h1 className="display">Read the Gita.</h1>
-      <p className="lede">
-        Every verse is here. A moment from the day is matched only to a guidance verse. The battlefield and the questions stay in the book.
-      </p>
+      <p className="eyebrow">{copy.gitaEyebrow}</p>
+      <h1 className="display">{copy.gitaTitle}</h1>
+      <p className="lede">{copy.gitaLede}</p>
       {!open && (
       <label className="search">
-        <span className="section-label">Search</span>
+        <span className="section-label">{copy.search}</span>
         <input
           className="ph-no-capture"
           data-ph-no-capture="true"
@@ -54,54 +62,56 @@ export function BrowseScreen() {
             setText(event.target.value);
             setOpenId(null);
           }}
-          placeholder="A word, a feeling, or 2.47"
+          placeholder={copy.searchPlaceholder}
           enterKeyHint="search"
         />
       </label>
       )}
       {!open && (
-      <div className="seg three" role="tablist" aria-label="Kind of verse">
-        <button type="button" className={kind === "all" ? "on" : ""} onClick={() => setKind("all")}>All</button>
-        <button type="button" className={kind === "guidance" ? "on" : ""} onClick={() => setKind("guidance")}>Guidance</button>
-        <button type="button" className={kind === "narrative" ? "on" : ""} onClick={() => setKind("narrative")}>Narrative</button>
+      <div className="seg three" role="tablist" aria-label={copy.kindOfVerse}>
+        <button type="button" className={kind === "all" ? "on" : ""} onClick={() => setKind("all")}>{copy.all}</button>
+        <button type="button" className={kind === "guidance" ? "on" : ""} onClick={() => setKind("guidance")}>{copy.guidance}</button>
+        <button type="button" className={kind === "narrative" ? "on" : ""} onClick={() => setKind("narrative")}>{copy.narrative}</button>
       </div>
       )}
       {!open && (
-      <div className="scroller chapters" aria-label="Chapters">
-        <button type="button" className={chapter === "all" ? "chip on" : "chip"} onClick={() => setChapter("all")}>All</button>
-        {CHAPTERS.map((name, index) => {
+      <div className="scroller chapters" aria-label={copy.chapters}>
+        <button type="button" className={chapter === "all" ? "chip on" : "chip"} onClick={() => setChapter("all")}>{copy.all}</button>
+        {Array.from({ length: 18 }, (_, index) => {
           const number = index + 1;
           return (
             <button
-              key={name}
+              key={number}
               type="button"
               className={chapter === number ? "chip on" : "chip"}
               onClick={() => setChapter(number)}
             >
-              {number} {name}
+              {number} {chapterCopy(preferredLanguage, number)}
             </button>
           );
         })}
       </div>
       )}
-      {open ? <VerseReading verse={open} onBack={() => setOpenId(null)} /> : (
+      {open ? <VerseReading verse={open} preferredLanguage={preferredLanguage} onBack={() => setOpenId(null)} /> : (
         <>
-      <p className="hint count-line">{results.length} {results.length === 1 ? "verse" : "verses"}</p>
+      <p className="hint count-line">
+        {fillCopy(results.length === 1 ? copy.verseCountOne : copy.verseCountMany, { count: results.length })}
+      </p>
         <div className="stack">
           {results.slice(0, 40).map((verse) => (
-            <button key={verse.id} type="button" className="row" onClick={() => setOpenId(verse.id)}>
-              <span className="row-body">
-                <span className="row-kicker">{verse.id} · {verse.kind} · {verse.speaker}</span>
-                <span className="row-title">{verse.translation}</span>
-              </span>
-              <span className="chev" aria-hidden="true">›</span>
-            </button>
+            <VerseRow
+              key={verse.id}
+              verse={verse}
+              preferredLanguage={preferredLanguage}
+              localized={translations[verse.id]}
+              onOpen={() => setOpenId(verse.id)}
+            />
           ))}
-          {results.length > 40 && <p className="hint">Showing the first 40. Narrow the search to see the rest.</p>}
+          {results.length > 40 && <p className="hint">{copy.showingFirst40}</p>}
           {results.length === 0 && (
             <div className="card empty-card">
-              <p className="empty-title">Nothing matches that.</p>
-              <p>Try another word, a feeling, or a verse number such as 2.47.</p>
+              <p className="empty-title">{copy.nothingMatches}</p>
+              <p>{copy.tryAnotherSearch}</p>
             </div>
           )}
         </div>
@@ -111,21 +121,75 @@ export function BrowseScreen() {
   );
 }
 
-function VerseReading({ verse, onBack }: { verse: Shloka; onBack: () => void }) {
+function VerseRow({
+  verse,
+  preferredLanguage,
+  localized,
+  onOpen,
+}: {
+  verse: Shloka;
+  preferredLanguage: PreferredLanguage;
+  localized?: string;
+  onOpen: () => void;
+}) {
+  return (
+    <button type="button" className="row" onClick={onOpen}>
+      <span className="row-body">
+        <span className="row-kicker">{verse.id} · {kindCopy(preferredLanguage, verse.kind)} · {speakerCopy(preferredLanguage, verse.speaker)}</span>
+        <span className="row-title">{displayedVerseTranslation(verse.translation, preferredLanguage, localized)}</span>
+      </span>
+      <span className="chev" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
+function VerseReading({
+  verse,
+  preferredLanguage,
+  onBack,
+}: {
+  verse: Shloka;
+  preferredLanguage: PreferredLanguage;
+  onBack: () => void;
+}) {
+  const copy = copyFor(preferredLanguage);
+  const [localized, setLocalized] = useState<string | null>(() =>
+    preferredLanguage === "en" ? null : readCachedVerseTranslation(verse.id, preferredLanguage),
+  );
+
+  useEffect(() => {
+    if (preferredLanguage === "en") {
+      setLocalized(null);
+      return;
+    }
+    const cached = readCachedVerseTranslation(verse.id, preferredLanguage);
+    if (cached) {
+      setLocalized(cached);
+      return;
+    }
+    let cancelled = false;
+    void fetchVerseTranslation(verse.id, preferredLanguage).then((next) => {
+      if (!cancelled && next) setLocalized(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [preferredLanguage, verse.id]);
+
   return (
     <div>
-      <button type="button" className="back" onClick={onBack}><span aria-hidden="true">‹</span> Library</button>
+      <button type="button" className="back" onClick={onBack}><span aria-hidden="true">‹</span> {copy.library}</button>
       <article className="card verse">
-        <p className="kicker">{citation(verse)} · {verse.speaker} · {verse.kind}</p>
+        <p className="kicker">{copy.tabGita} {verse.chapter}.{verse.verse} · {speakerCopy(preferredLanguage, verse.speaker)} · {kindCopy(preferredLanguage, verse.kind)}</p>
         <div className="deva-row">
           <p className="deva" lang="sa">{verse.devanagari}</p>
-          <PronounceButton verseId={verse.id} />
+          <PronounceButton verseId={verse.id} preferredLanguage={preferredLanguage} />
         </div>
         <p className="reading">{verse.reading}</p>
-        <p className="translation">{verse.translation}</p>
+        <p className="translation">{displayedVerseTranslation(verse.translation, preferredLanguage, localized)}</p>
       </article>
       <article className="card carry">
-        <p className="kicker">To carry</p>
+        <p className="kicker">{copy.toCarry}</p>
         <p>{verse.takeaway.replaceAll("{topic}", verse.topicFallback)}</p>
       </article>
     </div>

@@ -587,6 +587,60 @@ describe("multi-provider reflection", () => {
     expect(chatBody).toContain("matchingText");
     expect(payload.explanation).not.toMatch(/[—–]/);
     expect(payload.takeaway).not.toMatch(/[—–]/);
+    expect((payload as { verseTranslation?: string }).verseTranslation).toBeUndefined();
+  });
+
+  it("returns localized verse translations and still accepts a reply that omits them", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const hindiReflection =
+      "ड्राइविंग टेस्ट कल है और लाइसेंस की चिंता भारी है। यह घड़ी कहती है कि ड्राइव आपका काम है, परिणाम आपका नहीं। अगला ईमानदार कदम उठाइए और नतीजे को बाहर रहने दीजिए।";
+    const hindiTakeaway = "सामने वाली ड्राइव कीजिए, परिणाम को अपनी कीमत मत बनाइए।";
+    const hindiAltA =
+      "लाइसेंस और आगे की योजना परीक्षा के साथ बैठ सकती है, पर दोनों एक काम नहीं हैं। समता का अर्थ है कि परीक्षक का परिणाम आपकी ड्राइव को फिर से न लिखे। अगले ईमानदार कदम पर रहिए।";
+    const hindiAltB =
+      "शुरुआती चालक वह आवाज़ सुन सकता है जो कहती है कि परीक्षा उसे उजागर कर देगी। उस आवाज़ के पीछे कार में मत बैठिए। अभ्यास का अगला छोटा कदम उठाइए।";
+    const t1 = "कर्म पर तुम्हारा अधिकार है, फल पर कभी नहीं। फल को कर्म का हेतु मत बनाओ।";
+    const t2 = "सिद्धि और असिद्धि में सम रहो। यही समता योग कहलाती है।";
+    const t3 = "अपने आप को ऊपर उठाओ, अपने आप को गिराओ मत। आत्मा ही आत्मा का मित्र है।";
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      return Response.json(openaiPayload(JSON.stringify({
+        verseId: "2.47",
+        reflection: hindiReflection,
+        takeaway: hindiTakeaway,
+        verseTranslation: t1,
+        mood: "Anxious",
+        alternates: [
+          { verseId: "2.48", reflection: hindiAltA, takeaway: "परीक्षा को ड्राइव रहने दीजिए, फैसले का बोझ मत बनाइए।", verseTranslation: t2 },
+          { verseId: "6.5", reflection: hindiAltB, takeaway: "उस आवाज़ के पीछे मत चलिए जो कहती है कि ड्राइव आपको गिरा देगी।", verseTranslation: t3 },
+        ],
+      })));
+    });
+
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: "कल ड्राइविंग टेस्ट है और मैं घबराया हुआ हूँ।",
+        matchingText: DRIVING_TEST,
+        preferredLanguage: "hi",
+      }),
+    }));
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as {
+      verseTranslation?: string;
+      alternates: Array<{ verseTranslation?: string }>;
+    };
+    expect(payload.verseTranslation).toBe(t1);
+    expect(payload.alternates.map((note) => note.verseTranslation)).toEqual([t2, t3]);
+
+    const local = createLocalEntry({ text: DRIVING_TEST, source: "text", id: "translated" });
+    const applied = applyModelReflection(local, payload as Record<string, unknown>, { preferredLanguage: "hi", matchingText: DRIVING_TEST });
+    expect(applied?.verseTranslation).toBe(t1);
+    expect(applied?.alternates?.[0]?.verseTranslation).toBe(t2);
   });
 
   it("asks for native script and keeps timeout headroom for slow reflections", () => {

@@ -25,18 +25,24 @@ export type JournalRow = {
   widget_cluster: WidgetClusterItem[];
 };
 
-type PackedClusterItem = WidgetClusterItem & { moods?: Mood[]; match?: string };
+type PackedClusterItem = WidgetClusterItem & {
+  moods?: Mood[];
+  match?: string;
+  verseTranslation?: string;
+};
 
 /** Extra moods and the English matching copy ride on the first widget cluster item. */
 export function packWidgetCluster(entry: Entry): PackedClusterItem[] {
   const cluster = [...(entry.widgetCluster ?? [])];
   const moods = entryMoods(entry);
   const match = entry.matchingText?.trim() ?? "";
+  const verseTranslation = entry.verseTranslation?.trim() ?? "";
   const extra = {
     ...(moods.length > 1 ? { moods } : {}),
     ...(match ? { match } : {}),
+    ...(verseTranslation ? { verseTranslation } : {}),
   };
-  if (moods.length <= 1 && !match) return cluster;
+  if (moods.length <= 1 && !match && !verseTranslation) return cluster;
   if (cluster.length === 0) {
     return [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway, ...extra }];
   }
@@ -51,6 +57,16 @@ export function moodsFromRow(record: Record<string, unknown>, primary: Mood): Mo
     if (Array.isArray(packed)) return normalizeMoodList(primary, packed);
   }
   return [primary];
+}
+
+export function verseTranslationFromRow(record: Record<string, unknown>): string | undefined {
+  if (typeof record.verse_translation === "string" && record.verse_translation.trim()) return record.verse_translation.trim();
+  const cluster = record.widget_cluster;
+  if (Array.isArray(cluster) && cluster[0] && typeof cluster[0] === "object") {
+    const packed = (cluster[0] as { verseTranslation?: unknown }).verseTranslation;
+    if (typeof packed === "string" && packed.trim()) return packed.trim();
+  }
+  return undefined;
 }
 
 export function matchingTextFromRow(record: Record<string, unknown>): string | undefined {
@@ -107,6 +123,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
   const widgetCluster = readCluster(record.widget_cluster);
   const moods = moodsFromRow(record, mood);
   const matchingText = matchingTextFromRow(record);
+  const verseTranslation = verseTranslationFromRow(record);
   return {
     id,
     createdAt,
@@ -119,6 +136,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
     explanation,
     takeaway,
     themes: readThemes(record.themes),
+    ...(verseTranslation ? { verseTranslation } : {}),
     ...(matchingText ? { matchingText } : {}),
     reflectionSource,
     ...(duration != null ? { durationSec: duration } : {}),
@@ -285,7 +303,14 @@ function readAlternates(value: unknown): AlternateVerse[] {
     const explanation = text(record.explanation);
     const takeaway = text(record.takeaway);
     if (!verseId || !explanation || !takeaway) continue;
-    notes.push({ verseId, explanation, takeaway, themes: readThemes(record.themes) });
+    const verseTranslation = typeof record.verseTranslation === "string" ? record.verseTranslation.trim() : "";
+    notes.push({
+      verseId,
+      explanation,
+      takeaway,
+      themes: readThemes(record.themes),
+      ...(verseTranslation ? { verseTranslation } : {}),
+    });
     if (notes.length === 2) break;
   }
   return notes;

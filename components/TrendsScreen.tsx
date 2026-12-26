@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { copyFor, fillCopy, moodCopy } from "@/lib/i18n";
+import type { PreferredLanguage } from "@/lib/language";
 import { moodLabel } from "@/lib/mood";
 import { dailySeries, topMoods, topThemes, weeklyInsight } from "@/lib/trends";
 import type { DayPoint } from "@/lib/trends";
@@ -14,6 +16,7 @@ export function TrendsScreen({
   onDelete,
   onOpen,
   signedIn,
+  preferredLanguage,
 }: {
   entries: Entry[];
   now: Date;
@@ -21,19 +24,21 @@ export function TrendsScreen({
   onDelete: (ids: string[]) => void;
   onOpen: (id: string) => void;
   signedIn?: boolean;
+  preferredLanguage: PreferredLanguage;
 }) {
+  const copy = copyFor(preferredLanguage);
   const [days, setDays] = useState<7 | 30>(7);
   const [armedClear, setArmedClear] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [armedId, setArmedId] = useState<string | null>(null);
   const [armedBatch, setArmedBatch] = useState(false);
-  const series = useMemo(() => dailySeries(entries, now, days), [entries, now, days]);
+  const series = useMemo(() => dailySeries(entries, now, days, preferredLanguage), [entries, now, days, preferredLanguage]);
   const rangedIds = useMemo(() => new Set(series.filter((point) => point.count > 0).map((point) => point.key)), [series]);
   const inWindow = entries.filter((entry) => rangedIds.has(dayKeyOf(entry.createdAt)));
   const moods = topMoods(inWindow);
-  const themes = topThemes(inWindow).slice(0, 5);
-  const insight = weeklyInsight(entries, now, days);
+  const themes = topThemes(inWindow, preferredLanguage).slice(0, 5);
+  const insight = weeklyInsight(entries, now, days, preferredLanguage);
   const maxMood = moods[0]?.count ?? 1;
   const livedDays = series.filter((point) => point.count > 0).length;
 
@@ -57,36 +62,36 @@ export function TrendsScreen({
 
   return (
     <section className="screen" data-screen="trends">
-      <p className="eyebrow">Trends</p>
-      <h1 className="display">How the days have felt.</h1>
+      <p className="eyebrow">{copy.trendsTitle}</p>
+      <h1 className="display">{copy.trendsLede}</h1>
       {entries.length > 0 && (
         <div className="seg" role="tablist">
-          <button type="button" className={days === 7 ? "on" : ""} onClick={() => setDays(7)}>7 days</button>
-          <button type="button" className={days === 30 ? "on" : ""} onClick={() => setDays(30)}>30 days</button>
+          <button type="button" className={days === 7 ? "on" : ""} onClick={() => setDays(7)}>{copy.days7}</button>
+          <button type="button" className={days === 30 ? "on" : ""} onClick={() => setDays(30)}>{copy.days30}</button>
         </div>
       )}
 
       {inWindow.length === 0 ? (
         <div className="card empty-card">
-          <p className="kicker">{entries.length === 0 ? "A quiet start" : "This stretch"}</p>
-          <p className="empty-title">{entries.length === 0 ? "The week is still open." : "Nothing from these days yet."}</p>
+          <p className="kicker">{entries.length === 0 ? copy.quietStart : copy.thisStretch}</p>
+          <p className="empty-title">{entries.length === 0 ? copy.weekOpen : copy.nothingTheseDays}</p>
           <p>
             {entries.length === 0
-              ? "Speak or write one moment, and the first mark will land here. A few days together is enough to see how the time has felt."
+              ? copy.trendsEmptyBody
               : signedIn
-                ? "A moment today would start the line again. The days you already kept are still with your account."
-                : "A moment today would start the line again. The days you already kept are still in your journal."}
+                ? copy.trendsRestartAccount
+                : copy.trendsRestartJournal}
           </p>
         </div>
       ) : (
         <>
       <div className="card">
-        <Chart points={series} />
-        {livedDays === 1 ? <p className="chart-caption">One day is marked. The rest of this stretch is still open.</p> : null}
+        <Chart points={series} label={copy.moodOverDays} />
+        {livedDays === 1 ? <p className="chart-caption">{copy.oneDayMarked}</p> : null}
       </div>
 
       <div className="insight">
-        <p className="kicker">This stretch</p>
+        <p className="kicker">{copy.thisStretch}</p>
         <p>{insight}</p>
       </div>
         </>
@@ -94,11 +99,11 @@ export function TrendsScreen({
 
       {inWindow.length > 0 && (
         <>
-          <p className="section-label">Top moods</p>
+          <p className="section-label">{copy.topMoods}</p>
           <div className="bars">
             {moods.map((row) => (
               <div key={row.mood} className="bar-row">
-                <span>{row.mood}</span>
+                <span>{moodCopy(preferredLanguage, row.mood)}</span>
                 <i>
                   <b style={{ width: `${(row.count / maxMood) * 100}%`, background: MOOD_COLOR[row.mood] }} />
                 </i>
@@ -109,7 +114,7 @@ export function TrendsScreen({
 
           {themes.length > 0 && (
             <>
-              <p className="section-label">Recurring themes</p>
+              <p className="section-label">{copy.recurringThemes}</p>
               <div className="pills">
                 {themes.map((theme) => (
                   <span key={theme.theme} className="pill static">
@@ -126,7 +131,7 @@ export function TrendsScreen({
       {entries.length > 0 && (
         <>
           <div className="journal-head">
-            <p className="section-label">Journal</p>
+            <p className="section-label">{copy.journal}</p>
             <button
               type="button"
               className="text-btn"
@@ -140,12 +145,12 @@ export function TrendsScreen({
                 }
               }}
             >
-              {selecting ? "Cancel" : "Select"}
+              {selecting ? copy.cancel : copy.select}
             </button>
           </div>
           {selecting ? (
             <div className="journal-toolbar">
-              <p>{selected.length === 0 ? "Choose the moments to delete." : `${selected.length} selected`}</p>
+              <p>{selected.length === 0 ? copy.chooseToDelete : fillCopy(copy.selectedCount, { count: selected.length })}</p>
               <button
                 type="button"
                 className="btn ghost danger"
@@ -159,7 +164,7 @@ export function TrendsScreen({
                   confirmDelete(selected);
                 }}
               >
-                {armedBatch ? "Tap again to delete" : selected.length === 1 ? "Delete moment" : "Delete selected"}
+                {armedBatch ? copy.tapAgainDelete : selected.length === 1 ? copy.deleteMoment : copy.deleteSelected}
               </button>
             </div>
           ) : null}
@@ -173,7 +178,7 @@ export function TrendsScreen({
                       type="button"
                       className="journal-pick"
                       aria-pressed={checked}
-                      aria-label={checked ? "Deselect this moment" : "Select this moment"}
+                      aria-label={checked ? copy.deselectMoment : copy.selectMoment}
                       onClick={() => toggleSelected(entry.id)}
                     >
                       <span className={checked ? "check on" : "check"} />
@@ -190,7 +195,7 @@ export function TrendsScreen({
                     <span className="dot" style={{ background: MOOD_COLOR[entry.mood] }} />
                     <span className="row-body">
                       <span className="row-title">{entry.text}</span>
-                      <span className="row-kicker">{moodLabel(entry)} · {entry.verseId}</span>
+                      <span className="row-kicker">{moodLabel(entry, preferredLanguage)} · {entry.verseId}</span>
                     </span>
                   </button>
                   {!selecting ? (
@@ -207,7 +212,7 @@ export function TrendsScreen({
                         confirmDelete([entry.id]);
                       }}
                     >
-                      {armedId === entry.id ? "Confirm" : "Delete"}
+                      {armedId === entry.id ? copy.confirm : copy.delete}
                     </button>
                   ) : null}
                 </div>
@@ -232,7 +237,7 @@ export function TrendsScreen({
               onClear();
             }}
           >
-            {armedClear ? "Tap again to clear" : "Clear history"}
+            {armedClear ? copy.tapAgainClear : copy.clearHistory}
           </button>
         </div>
       )}
@@ -247,7 +252,7 @@ function dayKeyOf(iso: string): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function Chart({ points }: { points: DayPoint[] }) {
+function Chart({ points, label }: { points: DayPoint[]; label: string }) {
   const width = 320;
   const height = 176;
   const padX = 14;
@@ -276,7 +281,7 @@ function Chart({ points }: { points: DayPoint[] }) {
   if (current) segments.push(current);
 
   return (
-    <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Mood over the selected days">
+    <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
       {[0, 1, 2, 3].map((row) => (
         <line key={row} x1={padX} x2={width - padX} y1={padTop + (innerH * row) / 3} y2={padTop + (innerH * row) / 3} className="grid" />
       ))}

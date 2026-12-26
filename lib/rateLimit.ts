@@ -1,6 +1,7 @@
 export const DEFAULT_DAILY_REFLECT_LIMIT = 20;
 export const DEFAULT_DAILY_TRANSCRIBE_LIMIT = 20;
 export const DEFAULT_DAILY_PRONOUNCE_LIMIT = 60;
+export const DEFAULT_DAILY_TRANSLATE_LIMIT = 60;
 export const REFLECT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type ReflectQuota = { count: number; resetAt: number };
@@ -9,6 +10,7 @@ export type ReflectQuotaStore = Map<string, ReflectQuota>;
 const buckets: ReflectQuotaStore = new Map();
 const transcribeBuckets: ReflectQuotaStore = new Map();
 const pronounceBuckets: ReflectQuotaStore = new Map();
+const translateBuckets: ReflectQuotaStore = new Map();
 
 export function dailyReflectLimit(raw: string | undefined = process.env.DAILY_REFLECT_LIMIT): number {
   const value = raw?.trim();
@@ -92,4 +94,21 @@ export function consumeDailyPronounce(ip: string, now = Date.now()): { allowed: 
 
 export function resetDailyPronounceQuota(): void {
   pronounceBuckets.clear();
+}
+
+export function dailyTranslateLimit(raw: string | undefined = process.env.DAILY_TRANSLATE_LIMIT): number {
+  const value = raw?.trim();
+  if (!value || !/^\d+$/.test(value)) return DEFAULT_DAILY_TRANSLATE_LIMIT;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 10_000) return DEFAULT_DAILY_TRANSLATE_LIMIT;
+  return parsed;
+}
+
+/** Counts one uncached verse translation for this server process. */
+export function consumeDailyTranslate(ip: string, now = Date.now()): { allowed: boolean; limit: number; remaining: number } {
+  return takeReflectSlot(translateBuckets, ip, now, dailyTranslateLimit());
+}
+
+export function resetDailyTranslateQuota(): void {
+  translateBuckets.clear();
 }

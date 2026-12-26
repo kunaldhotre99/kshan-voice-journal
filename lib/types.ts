@@ -104,6 +104,8 @@ export type AlternateVerse = {
   explanation: string;
   takeaway: string;
   themes: Theme[];
+  /** Localized verse meaning for the preferred language, when the model returned one. */
+  verseTranslation?: string;
 };
 
 export type WidgetClusterItem = {
@@ -126,6 +128,8 @@ export type Entry = {
   explanation: string;
   takeaway: string;
   themes: Theme[];
+  /** Localized verse meaning for the preferred language. Older entries fall back to the English corpus translation. */
+  verseTranslation?: string;
   /** English matching copy of the moment, kept so later history can be compared across languages. */
   matchingText?: string;
   reflectionSource: ReflectionSource;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptModelReflection, mentionsUser } from "@/lib/guard";
+import { acceptModelReflection, acceptVerseTranslation, mentionsUser } from "@/lib/guard";
 import { getShloka } from "@/lib/shlokas";
 
 const verse = getShloka("2.47")!;
@@ -216,6 +216,24 @@ describe("model reflection guard", () => {
       preferredLanguage: "hi",
     });
     expect(copied).toEqual({ ok: false, reason: "foreign_sanskrit" });
+  });
+
+  it("checks localized verse translations for native script and long dashes", () => {
+    expect(acceptVerseTranslation(undefined, "hi")).toEqual({ ok: true });
+    expect(acceptVerseTranslation("You have a right to the work, never to its fruit.", "en")).toEqual({ ok: true });
+    expect(
+      acceptVerseTranslation(
+        "कर्म पर तुम्हारा अधिकार है, फल पर कभी नहीं। फल को कर्म का कारण मत बनाओ।",
+        "hi",
+      ).ok,
+    ).toBe(true);
+    expect(acceptVerseTranslation("Karma par tumhara adhikar hai, phal par kabhi nahi.", "hi")).toEqual({
+      ok: false,
+      reason: "wrong_script",
+    });
+    expect(
+      acceptVerseTranslation("कर्म पर तुम्हारा अधिकार है — फल पर कभी नहीं। फल को कर्म का कारण मत बनाओ।", "hi"),
+    ).toEqual({ ok: false, reason: "dash" });
   });
 
   it("rejects a reflection that pastes the raw minute", () => {

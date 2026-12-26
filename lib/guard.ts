@@ -116,6 +116,7 @@ export type GuardInput = {
   devanagari: string;
   userText: string;
   preferredLanguage?: string;
+  verseTranslation?: string;
 };
 
 function hasLongDash(text: string): boolean {
@@ -150,11 +151,35 @@ function nativeScriptRatio(text: string, range: RegExp): number {
   return native / letters.length;
 }
 
-function failsNativeScript(language: string, explanation: string, takeaway: string): boolean {
+function failsNativeScript(language: string, ...texts: string[]): boolean {
   const range = NATIVE_SCRIPT_RANGE[language];
   if (!range) return false;
-  return nativeScriptRatio(explanation, range) < NATIVE_SCRIPT_MIN_RATIO
-    || nativeScriptRatio(takeaway, range) < NATIVE_SCRIPT_MIN_RATIO;
+  return texts.some((text) => nativeScriptRatio(text, range) < NATIVE_SCRIPT_MIN_RATIO);
+}
+
+export function nativeScriptRange(language: string): RegExp | null {
+  return NATIVE_SCRIPT_RANGE[language] ?? null;
+}
+
+export function textUsesNativeScript(text: string, language: string): boolean {
+  const range = NATIVE_SCRIPT_RANGE[language];
+  if (!range) return language === "en";
+  return nativeScriptRatio(text, range) >= NATIVE_SCRIPT_MIN_RATIO;
+}
+
+/** Optional localized verse meaning. Omitted translations stay valid for older clients. */
+export function acceptVerseTranslation(
+  translation: string | undefined,
+  preferredLanguage?: string,
+): { ok: true; translation?: string } | { ok: false; reason: string } {
+  const language = preferredLanguage?.trim().toLowerCase() ?? "";
+  if (!language || language === "en") return { ok: true };
+  if (translation == null || translation.trim() === "") return { ok: true };
+  const text = translation.trim();
+  if (text.length < 12 || text.length > 800) return { ok: false, reason: "translation_length" };
+  if (hasLongDash(text)) return { ok: false, reason: "dash" };
+  if (failsNativeScript(language, text)) return { ok: false, reason: "wrong_script" };
+  return { ok: true, translation: text };
 }
 
 function compactDevanagari(text: string): string {
@@ -189,6 +214,8 @@ export function acceptModelReflection(input: GuardInput): { ok: true } | { ok: f
 
   const language = input.preferredLanguage?.trim().toLowerCase() ?? "";
   if (failsNativeScript(language, explanation, takeaway)) return { ok: false, reason: "wrong_script" };
+  const translated = acceptVerseTranslation(input.verseTranslation, language);
+  if (!translated.ok) return translated;
 
   const allowDevanagariNote = language === "hi" || language === "mr";
   if (allowDevanagariNote) {

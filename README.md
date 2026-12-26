@@ -13,7 +13,7 @@ npm run dev
 
 Open it on a phone, or in a narrow browser window. Voice recording uses the microphone, then the server transcribes the minute in memory and discards the audio. Any browser can use **Write instead**. The **Gita** tab reads all 700 verses.
 
-You can speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. After the first sign-in, Kshan asks for a preferred language for the reflection. You can change it later on the Profile tab. Verse matching uses an English rendering of the moment. The verse card still shows Sanskrit, the plain transliteration, and the English translation.
+You can speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. After the first sign-in, Kshan asks for a preferred language. The whole app, including tabs, headings, and buttons, then uses that language in its native script. You can change it later on the Profile tab. Verse matching uses an English rendering of the moment. The verse card still shows Sanskrit and the plain transliteration. When the preferred language is not English, the verse meaning is shown in that language.
 
 ```bash
 npm test
@@ -44,6 +44,8 @@ Live reflections are capped so a forwarded link cannot spend the API credit. `DA
 `POST /api/transcribe` uses the same kind of IP cap. `DAILY_TRANSCRIBE_LIMIT` defaults to 20. The route accepts a compact recording, asks OpenAI for the original transcript, and adds an English matching copy when the speech is not English. Audio is not saved to disk, a database, or logs.
 
 `GET /api/pronounce?verseId=2.47` recites one verified verse. The id must exist in `data/corpus.json`. The server sends that verse's Sanskrit to OpenAI `gpt-4o-mini-tts`, then `tts-1` if needed. Successful audio is cached at the edge. `DAILY_PRONOUNCE_LIMIT` defaults to 60 uncached requests per IP.
+
+`GET /api/translate-verse?verseId=2.47&lang=hi` returns a native-script translation of one verified verse. The id must exist in `data/corpus.json`, and `lang` must be `hi`, `mr`, `kn`, `gu`, or `ta`. The model translates only from the verified English meaning in the corpus. Successful translations are cached at the edge. `DAILY_TRANSLATE_LIMIT` defaults to 60 uncached requests per IP.
 
 To bake the vectors into the deploy so a cold start does not wait on the embeddings API:
 

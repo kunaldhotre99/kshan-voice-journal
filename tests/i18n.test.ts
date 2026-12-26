@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { COPY_KEYS, LATIN_OK_KEYS, MESSAGES, copyFor } from "@/lib/i18n";
+import { PREFERRED_LANGUAGES } from "@/lib/language";
+import { textUsesNativeScript } from "@/lib/guard";
+
+const ALLOWED_LATIN = /\b(Kshan|KSHAN|Safari|Chrome|WhatsApp|Google|Pro|iOS|Android)\b/g;
+
+function leftoverLatin(text: string): string {
+  return text
+    .replace(ALLOWED_LATIN, " ")
+    .replace(/you@example.com/g, " ")
+    .replace(/\$1\.99/g, " ")
+    .replace(/\{[a-z]+\}/gi, " ")
+    .replace(/[0-9$:/.,·…'"!?()\-]/g, " ");
+}
+
+describe("app localization dictionary", () => {
+  it("covers every key in all six languages", () => {
+    const englishKeys = Object.keys(MESSAGES.en).sort();
+    expect([...COPY_KEYS].sort()).toEqual(englishKeys);
+    for (const language of PREFERRED_LANGUAGES) {
+      const copy = copyFor(language);
+      expect(Object.keys(copy).sort()).toEqual(englishKeys);
+      for (const key of COPY_KEYS) {
+        expect(copy[key].trim().length, `${language}.${key}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps non-English copy in native script and free of long dashes", () => {
+    for (const language of PREFERRED_LANGUAGES) {
+      const copy = copyFor(language);
+      for (const key of COPY_KEYS) {
+        const value = copy[key];
+        expect(value, `${language}.${key}`).not.toMatch(/[—–]/);
+        if (language === "en" || LATIN_OK_KEYS.has(key)) continue;
+        const stripped = leftoverLatin(value);
+        if (!/\p{L}/u.test(stripped)) continue;
+        expect(textUsesNativeScript(stripped, language), `${language}.${key}: ${value}`).toBe(true);
+        expect(stripped, `${language}.${key}`).not.toMatch(/[A-Za-z]{3,}/);
+      }
+    }
+  });
+});

@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { dayLabel, formatLongDate, formatTime, greeting } from "@/lib/format";
 import { detectInAppBrowser } from "@/lib/browser";
+import { copyFor } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
 import { moodLabel } from "@/lib/mood";
 import { getShloka } from "@/lib/shlokas";
+import { todayHintLine, todayLiveLine } from "@/lib/todayStatus";
 import type { Entry, EntrySource } from "@/lib/types";
 import { MOOD_COLOR } from "@/lib/types";
 import { Mark } from "./Mark";
@@ -33,6 +35,7 @@ export function TodayScreen({
   signedIn?: boolean;
   preferredLanguage: PreferredLanguage;
 }) {
+  const copy = copyFor(preferredLanguage);
   const [compose, setCompose] = useState(false);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -65,6 +68,9 @@ export function TodayScreen({
 
   const recent = entries.slice(0, 4);
   const busy = saving || recorder.transcribing;
+  const phase = recorder.transcribing ? "transcribing" : recorder.recording ? "recording" : "idle";
+  const hint = todayHintLine(phase, recorder.speechSupported, copy);
+  const liveLine = todayLiveLine(phase, copy);
 
   return (
     <section className="screen" data-screen="today">
@@ -72,31 +78,31 @@ export function TodayScreen({
         <div className="brand">
           <Mark />
           <div>
-            <p className="brand-name">Kshan</p>
-            <p className="brand-sub">A minute with the Gita</p>
+            <p className="brand-name">{copy.brandName}</p>
+            <p className="brand-sub">{copy.tagline}</p>
           </div>
         </div>
-        <p className="dateline">{formatLongDate(now)}</p>
+        <p className="dateline">{formatLongDate(now, preferredLanguage)}</p>
       </header>
 
       {compose ? (
         <div className="compose">
-          <p className="eyebrow">Write this moment</p>
-          <h1 className="display">Ordinary words are enough.</h1>
+          <p className="eyebrow">{copy.writeThisMoment}</p>
+          <h1 className="display">{copy.ordinaryWords}</h1>
           {note && <p className="note">{note}</p>}
           <textarea
             className="ph-no-capture"
             data-ph-no-capture="true"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="What happened, without polishing it."
+            placeholder={copy.writePlaceholder}
             rows={6}
             maxLength={1200}
             autoFocus
           />
           <div className="row-actions">
             <button type="button" className="btn primary" disabled={!draft.trim() || busy} onClick={() => void onCreate(draft, "text")}>
-              Find the verse
+              {copy.findTheVerse}
             </button>
             <button
               type="button"
@@ -106,25 +112,25 @@ export function TodayScreen({
                 setNote(null);
               }}
             >
-              Back
+              {copy.back}
             </button>
           </div>
         </div>
       ) : (
         <>
-          <p className="eyebrow">{greeting(now, signedIn ? firstName : undefined)}</p>
-          <h1 className="display">Say the day as it was.</h1>
-          <p className="lede">Sixty seconds. One verse, chosen for what you actually said. Private to your journal.</p>
+          <p className="eyebrow">{greeting(now, signedIn ? firstName : undefined, preferredLanguage)}</p>
+          <h1 className="display">{copy.todayTitle}</h1>
+          <p className="lede">{copy.todayLede}</p>
 
           {inApp ? (
             <div className="inapp-tip" data-testid="inapp-tip">
-              <p>If the microphone is blocked in this app, copy the link and open Kshan in Safari or Chrome. You can also write instead.</p>
+              <p>{copy.inAppTip}</p>
               <div className="row-actions">
                 <button type="button" className="btn ghost" data-testid="copy-link" onClick={() => void copyLink()}>
-                  {copied ? "Link copied" : "Copy Link"}
+                  {copied ? copy.linkCopied : copy.copyLink}
                 </button>
                 <button type="button" className="btn ghost" onClick={() => { setNote(null); setCompose(true); }}>
-                  Write instead
+                  {copy.writeInstead}
                 </button>
               </div>
             </div>
@@ -150,60 +156,52 @@ export function TodayScreen({
               className={recorder.recording ? "record is-on" : "record"}
               data-testid="record"
               aria-pressed={recorder.recording}
-              aria-label={recorder.recording ? "Finish the moment" : "Begin a 60 second recording"}
+              aria-label={recorder.recording ? copy.finishMoment : copy.beginRecording}
               disabled={busy}
               onClick={() => (recorder.recording ? recorder.stop() : void recorder.start())}
             >
               {recorder.recording ? (
                 <>
                   <span ref={recorder.numberRef} className="record-num">60</span>
-                  <span className="record-unit">sec</span>
+                  <span className="record-unit">{copy.sixtySec}</span>
                 </>
               ) : (
                 <>
-                  <span className="record-word">Begin</span>
-                  <span className="record-unit">60 sec</span>
+                  <span className="record-word">{copy.begin}</span>
+                  <span className="record-unit">{copy.sixtySec}</span>
                 </>
               )}
             </button>
           </div>
-          <p className="hint">
-            {recorder.transcribing
-              ? "Transcribing your moment..."
-              : recorder.recording
-                ? "Listening..."
-                : recorder.speechSupported
-                  ? "Tap once. Speak as you would to someone who loves you."
-                  : "Tap for the moment, or write it below."}
-          </p>
+          {hint ? (
+            <p className="hint" role={recorder.transcribing ? "status" : undefined} data-testid="today-status">
+              {hint}
+            </p>
+          ) : null}
 
-          {recorder.recording && (
+          {recorder.recording && liveLine ? (
             <div className="live ph-no-capture" data-ph-no-capture="true" aria-live="polite">
               <div className={recorder.cssWave ? "wave is-css" : "wave"} aria-hidden="true">
                 {recorder.bars.map((level, index) => (
                   <i key={index} style={recorder.cssWave ? undefined : { transform: `scaleY(${level})` }} />
                 ))}
               </div>
-              <p>Listening...</p>
+              <p data-testid="today-listening">{liveLine}</p>
             </div>
-          )}
-
-          {recorder.transcribing ? (
-            <p className="hint" role="status">Transcribing your moment...</p>
           ) : null}
 
           <div className="split">
             <button type="button" className="btn ghost" disabled={recorder.recording || recorder.transcribing} onClick={() => { setNote(null); setCompose(true); }}>
-              Write instead
+              {copy.writeInstead}
             </button>
           </div>
 
-          <p className="section-label">Recent</p>
+          <p className="section-label">{copy.recent}</p>
           {recent.length === 0 ? (
             <div className="card empty-card">
-              <p className="kicker">Your journal</p>
-              <p className="empty-title">No moments yet.</p>
-              <p>When you speak or write a moment, it will wait here for you.</p>
+              <p className="kicker">{copy.journalKicker}</p>
+              <p className="empty-title">{copy.noMomentsYet}</p>
+              <p>{copy.noMomentsBody}</p>
             </div>
           ) : (
             <div className="stack">
@@ -215,7 +213,7 @@ export function TodayScreen({
                     <span className="row-body">
                       <span className="row-title">{entry.text}</span>
                       <span className="row-kicker">
-                        {dayLabel(entry.createdAt, now)} · {formatTime(entry.createdAt)} · {moodLabel(entry)}
+                        {dayLabel(entry.createdAt, now, preferredLanguage)} · {formatTime(entry.createdAt, preferredLanguage)} · {moodLabel(entry, preferredLanguage)}
                         {verse ? ` · ${verse.chapter}.${verse.verse}` : ""}
                       </span>
                     </span>

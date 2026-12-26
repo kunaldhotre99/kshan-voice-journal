@@ -131,7 +131,7 @@ export async function POST(request: Request) {
     if (!verdict.ok) {
       return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine }, { status: 422 });
     }
-    const { verseId, explanation, takeaway, mood, alternates } = verdict.reflection;
+    const { verseId, explanation, takeaway, mood, alternates, verseTranslation } = verdict.reflection;
     const chosen = [verseId, ...alternates.map((note) => note.verseId)];
     const clusterIds = [
       ...chosen,
@@ -142,6 +142,7 @@ export async function POST(request: Request) {
       takeaway,
       explanation,
       reflection: explanation,
+      ...(verseTranslation ? { verseTranslation } : {}),
       ...(mood ? { mood } : {}),
       provider: provider.id,
       model: completion.model,
@@ -151,6 +152,7 @@ export async function POST(request: Request) {
         takeaway: note.takeaway,
         explanation: note.explanation,
         reflection: note.explanation,
+        ...(note.verseTranslation ? { verseTranslation: note.verseTranslation } : {}),
       })),
       alternateIds: alternates.map((note) => note.verseId),
       clusterIds,

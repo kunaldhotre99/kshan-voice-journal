@@ -1,9 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { copyFor, fillCopy } from "@/lib/i18n";
+import type { PreferredLanguage } from "@/lib/language";
 import { subscribeVerseAudio, toggleVerseAudio, verseAudioSnapshot, type VerseAudioStatus } from "@/lib/verseAudio";
 
-export function PronounceButton({ verseId, label }: { verseId: string; label?: string }) {
+export function PronounceButton({
+  verseId,
+  label,
+  preferredLanguage = "en",
+}: {
+  verseId: string;
+  label?: string;
+  preferredLanguage?: PreferredLanguage;
+}) {
+  const copy = copyFor(preferredLanguage);
   const [snap, setSnap] = useState(verseAudioSnapshot);
 
   useEffect(() => subscribeVerseAudio(() => setSnap(verseAudioSnapshot())), []);
@@ -11,7 +22,7 @@ export function PronounceButton({ verseId, label }: { verseId: string; label?: s
   const mine = snap.verseId === verseId;
   const status: VerseAudioStatus = mine ? snap.status : "idle";
   const playing = status === "playing" || status === "loading";
-  const name = label ?? `Hear Bhagavad Gita ${verseId}`;
+  const name = label ?? fillCopy(copy.hearVerse, { id: verseId });
 
   return (
     <>
@@ -19,7 +30,7 @@ export function PronounceButton({ verseId, label }: { verseId: string; label?: s
         type="button"
         className={playing ? "speak is-on" : "speak"}
         data-testid={`pronounce-${verseId}`}
-        aria-label={playing ? `Stop the recitation of ${verseId}` : name}
+        aria-label={playing ? fillCopy(copy.stopRecitation, { id: verseId }) : name}
         aria-pressed={playing}
         onClick={(event) => {
           event.preventDefault();
@@ -29,7 +40,7 @@ export function PronounceButton({ verseId, label }: { verseId: string; label?: s
       >
         {status === "loading" ? <span className="speak-wait" aria-hidden="true" /> : <SpeakerIcon playing={status === "playing"} />}
       </button>
-      {status === "unavailable" ? <span className="speak-note">The recitation is not available just now.</span> : null}
+      {status === "unavailable" ? <span className="speak-note">{copy.recitationUnavailable}</span> : null}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { acceptModelReflection, containsVerbatimPassage } from "./guard";
+import { acceptModelReflection, acceptVerseTranslation, containsVerbatimPassage } from "./guard";
 import {
   arcPromptBlock,
   followUpPromptBlock,
@@ -32,6 +32,7 @@ Choose the primary verse whose meaning meets this minute. For a high-stakes exam
 
 Return JSON only, with this shape:
 {"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
+When the preferred language is not English, also include verseTranslation on the primary and on each alternate. Translate the verified English meaning given in that candidate, faithfully, into the requested language and native script. Do not invent scripture. Do not copy the Sanskrit.
 
 For the primary and for each alternate:
 takeaway: one line, under 140 characters, no line break, specific to their situation, the line they can carry.
@@ -256,12 +257,14 @@ export type VerseNote = {
   verseId: string;
   explanation: string;
   takeaway: string;
+  verseTranslation?: string;
 };
 
 export type ChosenReflection = {
   verseId: string;
   explanation: string;
   takeaway: string;
+  verseTranslation?: string;
   mood: Mood | null;
   alternates: VerseNote[];
 };
@@ -293,7 +296,7 @@ export function reflectionLanguageInstruction(language: PreferredLanguage): stri
     return "Write the takeaway and the reflection in English. Use warm, natural everyday language.";
   }
   const name = languageName(language);
-  return `Write both \`takeaway\` and \`reflection\` (for the primary verse and both alternates) strictly in ${name} using ${nativeScriptLabel(language)}. Do not use Romanized ${name} or Latin letters. Use warm, natural everyday language.`;
+  return `Write both \`takeaway\` and \`reflection\` (for the primary verse and both alternates) strictly in ${name} using ${nativeScriptLabel(language)}. Do not use Romanized ${name} or Latin letters. Use warm, natural everyday language. Also return \`verseTranslation\` for the primary verse and for each alternate, translating that candidate's verified English meaning faithfully into ${name} using ${nativeScriptLabel(language)}.`;
 }
 
 export function nativeScriptRetryHint(language: PreferredLanguage): string {
@@ -311,7 +314,7 @@ function openingKey(text: string): string {
   return text.trim().slice(0, 48);
 }
 
-function readNote(value: unknown): { verseId: string; explanation: string; takeaway: string } | null {
+function readNote(value: unknown): { verseId: string; explanation: string; takeaway: string; verseTranslation?: string } | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const rawId = typeof record.verseId === "string" ? record.verseId : typeof record.verse_id === "string" ? record.verse_id : "";
@@ -319,16 +322,17 @@ function readNote(value: unknown): { verseId: string; explanation: string; takea
   const explanationSource = typeof record.reflection === "string" ? record.reflection : record.explanation;
   const explanation = typeof explanationSource === "string" ? humanizeDashes(explanationSource.trim()) : "";
   const takeaway = typeof record.takeaway === "string" ? humanizeDashes(record.takeaway.trim()) : "";
+  const verseTranslation = typeof record.verseTranslation === "string" ? humanizeDashes(record.verseTranslation.trim()) : undefined;
   if (!verseId || !explanation || !takeaway) return null;
-  return { verseId, explanation, takeaway };
+  return { verseId, explanation, takeaway, ...(verseTranslation ? { verseTranslation } : {}) };
 }
 
 function acceptVerseNote(
-  note: { verseId: string; explanation: string; takeaway: string },
+  note: { verseId: string; explanation: string; takeaway: string; verseTranslation?: string },
   candidateIds: string[],
   userText: string,
   preferredLanguage?: string,
-): { ok: true; verseId: string; explanation: string; takeaway: string } | { ok: false; reason: string } {
+): { ok: true; verseId: string; explanation: string; takeaway: string; verseTranslation?: string } | { ok: false; reason: string } {
   const verse = getShloka(note.verseId);
   if (!verse) return { ok: false, reason: "not_in_corpus" };
   if (verse.kind !== "guidance") return { ok: false, reason: "not_guidance" };
@@ -343,9 +347,18 @@ function acceptVerseNote(
     devanagari: verse.devanagari,
     userText,
     preferredLanguage,
+    verseTranslation: note.verseTranslation,
   });
   if (!verdict.ok) return verdict;
-  return { ok: true, verseId: verse.id, explanation: note.explanation, takeaway: note.takeaway };
+  const translated = acceptVerseTranslation(note.verseTranslation, preferredLanguage);
+  if (!translated.ok) return translated;
+  return {
+    ok: true,
+    verseId: verse.id,
+    explanation: note.explanation,
+    takeaway: note.takeaway,
+    ...(translated.translation ? { verseTranslation: translated.translation } : {}),
+  };
 }
 
 export function acceptChosenReflection(input: {
@@ -401,6 +414,7 @@ export function acceptChosenReflection(input: {
       verseId: acceptedPrimary.verseId,
       explanation: acceptedPrimary.explanation,
       takeaway: acceptedPrimary.takeaway,
+      ...(acceptedPrimary.verseTranslation ? { verseTranslation: acceptedPrimary.verseTranslation } : {}),
       mood: parseMood(parsed.mood),
       alternates,
     },

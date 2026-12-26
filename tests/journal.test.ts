@@ -89,6 +89,9 @@ describe("multi emotion moods", () => {
     expect(normalizeMoodList("Grateful", ["Calm", "Grateful", "Nope", "Anxious"])).toEqual(["Grateful", "Calm", "Anxious"]);
     expect(entryMoods(entry("m-1"))).toEqual(["Grateful"]);
     expect(moodLabel(entry("m-1", { moods: ["Grateful", "Calm"] }))).toBe("Grateful, Calm");
+    expect(canonicalEntry(entry("m-tr", { verseTranslation: "कर्म पर अधिकार है, फल पर नहीं।" }))?.verseTranslation).toBe(
+      "कर्म पर अधिकार है, फल पर नहीं।",
+    );
 
     const loaded = readEntryList(JSON.stringify([entry("old")]));
     expect(loaded[0]?.mood).toBe("Grateful");
