@@ -1,5 +1,6 @@
 import { sortEntries } from "./entries";
 import { entryMoods, normalizeMoodList } from "./mood";
+import { parseCountryCode } from "./support";
 import type { AlternateVerse, Entry, EntrySource, Mood, ReflectionSource, RetrievalEngine, Theme, WidgetClusterItem } from "./types";
 import { MOODS, THEMES } from "./types";
 
@@ -29,6 +30,8 @@ type PackedClusterItem = WidgetClusterItem & {
   moods?: Mood[];
   match?: string;
   verseTranslation?: string;
+  showSupportResources?: boolean;
+  supportCountry?: string;
 };
 
 /** Extra moods and the English matching copy ride on the first widget cluster item. */
@@ -37,12 +40,15 @@ export function packWidgetCluster(entry: Entry): PackedClusterItem[] {
   const moods = entryMoods(entry);
   const match = entry.matchingText?.trim() ?? "";
   const verseTranslation = entry.verseTranslation?.trim() ?? "";
+  const supportCountry = parseCountryCode(entry.supportCountry) ?? "";
   const extra = {
     ...(moods.length > 1 ? { moods } : {}),
     ...(match ? { match } : {}),
     ...(verseTranslation ? { verseTranslation } : {}),
+    ...(entry.showSupportResources ? { showSupportResources: true } : {}),
+    ...(supportCountry ? { supportCountry } : {}),
   };
-  if (moods.length <= 1 && !match && !verseTranslation) return cluster;
+  if (moods.length <= 1 && !match && !verseTranslation && !entry.showSupportResources && !supportCountry) return cluster;
   if (cluster.length === 0) {
     return [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway, ...extra }];
   }
@@ -77,6 +83,19 @@ export function matchingTextFromRow(record: Record<string, unknown>): string | u
     if (typeof packed === "string" && packed.trim()) return packed.trim();
   }
   return undefined;
+}
+
+export function supportFromRow(record: Record<string, unknown>): { showSupportResources?: true; supportCountry?: string } {
+  const cluster = record.widget_cluster;
+  const packed = Array.isArray(cluster) && cluster[0] && typeof cluster[0] === "object"
+    ? cluster[0] as { showSupportResources?: unknown; supportCountry?: unknown }
+    : null;
+  const show = record.show_support_resources === true || packed?.showSupportResources === true;
+  const country = parseCountryCode(record.support_country) ?? parseCountryCode(packed?.supportCountry);
+  return {
+    ...(show ? { showSupportResources: true as const } : {}),
+    ...(country ? { supportCountry: country } : {}),
+  };
 }
 
 export function entryToRow(entry: Entry, userId: string): JournalRow {
@@ -124,6 +143,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
   const moods = moodsFromRow(record, mood);
   const matchingText = matchingTextFromRow(record);
   const verseTranslation = verseTranslationFromRow(record);
+  const support = supportFromRow(record);
   return {
     id,
     createdAt,
@@ -138,6 +158,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
     themes: readThemes(record.themes),
     ...(verseTranslation ? { verseTranslation } : {}),
     ...(matchingText ? { matchingText } : {}),
+    ...support,
     reflectionSource,
     ...(duration != null ? { durationSec: duration } : {}),
     ...(retrieval ? { retrievalEngine: retrieval } : {}),

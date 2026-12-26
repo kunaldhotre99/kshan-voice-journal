@@ -141,6 +141,10 @@ export type Entry = {
   alternates?: AlternateVerse[];
   /** Five or six relatable shlokas, led by the verse on the card. */
   widgetCluster?: WidgetClusterItem[];
+  /** Set when this moment used crisis language. The card then shows real human support. */
+  showSupportResources?: boolean;
+  /** ISO country used to choose a local helpline, when one is known. */
+  supportCountry?: string;
 };
 
 export type Speaker = "Krishna" | "Sanjaya" | "Arjuna" | "Dhritarashtra";

@@ -98,6 +98,14 @@ export function ProScreen({
       </section>
 
       <BetaFeedback preferredLanguage={preferredLanguage} />
+
+      <section className="account" data-testid="privacy-note" aria-labelledby="privacy-title">
+        <p className="eyebrow">{copy.privacyTitle}</p>
+        <h2 id="privacy-title" className="account-name">{copy.privacyTitle}</h2>
+        <p className="fine">{copy.privacyBody}</p>
+      </section>
+
+      <p className="fine boundary-note" data-testid="boundary-note">{copy.boundaryNote}</p>
     </section>
   );
 }

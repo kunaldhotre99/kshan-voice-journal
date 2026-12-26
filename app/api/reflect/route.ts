@@ -11,6 +11,8 @@ import { parsePreferredLanguage } from "@/lib/language";
 import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates } from "@/lib/match";
 import type { MatchOptions, Neighbourhood } from "@/lib/match";
 import { clientAddress, consumeDailyReflect } from "@/lib/rateLimit";
+import { detectsAcuteDistress } from "@/lib/safety";
+import { countryFromRequest, supportResourceForCountry } from "@/lib/support";
 import { englishMatchingText } from "@/lib/transcribe";
 import type { RetrievalEngine, Shloka } from "@/lib/types";
 
@@ -58,6 +60,11 @@ export async function POST(request: Request) {
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length < 2) return Response.json({ error: "bad_request" }, { status: 400 });
   const preferredLanguage = parsePreferredLanguage(body.preferredLanguage) ?? "en";
+  const matchingHint = typeof body.matchingText === "string" ? body.matchingText : "";
+  let distress = detectsAcuteDistress(text, matchingHint);
+  let support = distress
+    ? { showSupportResources: true as const, supportResource: supportResourceForCountry(countryFromRequest(request)) }
+    : {};
   const quota = consumeDailyReflect(clientAddress(request));
   if (!quota.allowed) {
     return Response.json({
@@ -65,6 +72,7 @@ export async function POST(request: Request) {
       reason: "rate_limited",
       rateLimited: true,
       retrievalEngine: "tfidf",
+      ...support,
     });
   }
   const history = sanitizeRecentHistory(body.recentHistory);
@@ -82,6 +90,13 @@ export async function POST(request: Request) {
       matchingText: body.matchingText,
       signal: controller.signal,
     });
+    if (!distress && detectsAcuteDistress(text, matchingText)) {
+      distress = true;
+      support = {
+        showSupportResources: true,
+        supportResource: supportResourceForCountry(countryFromRequest(request)),
+      };
+    }
     const englishHistory = await englishRecentHistory(history, { signal: controller.signal });
     const memory = readHistoryMemory(matchingText, englishHistory);
     const avoidVerseIds = avoidedVerseIds({ recent, history: englishHistory, recurring: memory.recurring });
@@ -96,10 +111,11 @@ export async function POST(request: Request) {
       recurring: memory.recurring,
       arc: memory.arc,
       followUp: memory.followUp,
+      distress,
     };
     let completion = await completeReflection(provider, text, briefs, controller.signal, recent, undefined, options);
     if (!completion.ok) {
-      return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine }, { status: 502 });
+      return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine, ...support }, { status: 502 });
     }
     let verdict = acceptChosenReflection({
       content: completion.content,
@@ -118,7 +134,7 @@ export async function POST(request: Request) {
         options,
       );
       if (!retry.ok) {
-        return Response.json({ fallback: true, reason: retry.reason, retrievalEngine: retrieved.engine }, { status: 502 });
+        return Response.json({ fallback: true, reason: retry.reason, retrievalEngine: retrieved.engine, ...support }, { status: 502 });
       }
       completion = retry;
       verdict = acceptChosenReflection({
@@ -129,7 +145,7 @@ export async function POST(request: Request) {
       });
     }
     if (!verdict.ok) {
-      return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine }, { status: 422 });
+      return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine, ...support }, { status: 422 });
     }
     const { verseId, explanation, takeaway, mood, alternates, verseTranslation } = verdict.reflection;
     const chosen = [verseId, ...alternates.map((note) => note.verseId)];
@@ -156,9 +172,10 @@ export async function POST(request: Request) {
       })),
       alternateIds: alternates.map((note) => note.verseId),
       clusterIds,
+      ...support,
     });
   } catch {
-    return Response.json({ fallback: true, reason: "error", retrievalEngine: "tfidf" }, { status: 502 });
+    return Response.json({ fallback: true, reason: "error", retrievalEngine: "tfidf", ...support }, { status: 502 });
   } finally {
     clearTimeout(timer);
   }

@@ -184,7 +184,7 @@ describe("continuity prompt and guard", () => {
     const block = recurringPromptBlock(recurring!);
     expect(block).toContain("returned to the same worry");
     expect(block).toContain("2.47");
-    expect(block).toContain("Do not repeat the earlier advice");
+    expect(block).toContain("Do not repeat the earlier teaching");
     expect(block).not.toMatch(DASH);
     const payload = reflectionUserPayload(EXAM_AGAIN, [{ id: "2.14", meaning: "Pleasure and pain come and go.", themes: ["equanimity"] }], [{ verseId: "2.47", daysAgo: 1 }], undefined, {
       preferredLanguage: "en",

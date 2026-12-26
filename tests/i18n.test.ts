@@ -27,6 +27,21 @@ describe("app localization dictionary", () => {
     }
   });
 
+  it("includes the new trust and safety notes in every language", () => {
+    for (const language of PREFERRED_LANGUAGES) {
+      const copy = copyFor(language);
+      expect(copy.boundaryNote.length).toBeGreaterThan(20);
+      expect(copy.boundaryFooter.length).toBeGreaterThan(12);
+      expect(copy.privacyBody.length).toBeGreaterThan(20);
+      expect(copy.supportTitle.length).toBeGreaterThan(8);
+      expect(copy.supportBody.length).toBeGreaterThan(20);
+      expect(copy.supportDirectory.length).toBeGreaterThan(8);
+      expect(copy.boundaryNote).not.toMatch(/[—–]/);
+      expect(copy.privacyBody).not.toMatch(/[—–]/);
+      expect(copy.supportBody).not.toMatch(/[—–]/);
+    }
+  });
+
   it("keeps non-English copy in native script and free of long dashes", () => {
     for (const language of PREFERRED_LANGUAGES) {
       const copy = copyFor(language);

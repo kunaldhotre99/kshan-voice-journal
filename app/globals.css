@@ -466,6 +466,33 @@ html:not([lang="en"]) .feedback-title {
 .explain { margin-top: 14px; padding: 16px 18px 18px; }
 .explain p:last-child { margin: 0; line-height: 1.55; font-size: 1.02rem; }
 .badge { margin: 14px 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.boundary-note, .boundary-footer {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.support-card {
+  margin-top: 16px;
+  padding: 16px 18px 18px;
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--saffron) 34%, var(--line));
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.support-card p { margin: 0; line-height: 1.5; }
+.support-lines {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.support-lines li { margin: 0 0 8px; }
+.support-lines a, .support-directory a {
+  color: var(--saffron-deep);
+  font-weight: 560;
+  text-decoration: none;
+}
+.support-directory { margin: 10px 0 0; }
 
 .seg {
   margin-top: 16px;

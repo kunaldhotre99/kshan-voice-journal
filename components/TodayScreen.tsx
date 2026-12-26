@@ -222,6 +222,7 @@ export function TodayScreen({
               })}
             </div>
           )}
+          <p className="fine boundary-footer" data-testid="boundary-footer">{copy.boundaryFooter}</p>
         </>
       )}
     </section>
