@@ -22,6 +22,7 @@ import {
   savePreferredLanguage,
   type PreferredLanguage,
 } from "@/lib/language";
+import { copyFor, fillCopy } from "@/lib/i18n";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import {
   addPendingDeletes,
@@ -151,13 +152,14 @@ export function App() {
         }
       }
     }
-    if (result.offline) notify("Your account is open. Saved moments will reach your journal when the connection is back.");
+    if (result.offline) notify(copyFor(readPreferredLanguage()).offlineAccount);
   }
 
   useEffect(() => {
     let cancelled = false;
     const supabase = getSupabaseBrowserClient();
     initAnalytics();
+    hydrateLanguage(null);
     if (!supabase) {
       const local = sortEntries(loadEntries());
       entriesRef.current = local;
@@ -229,7 +231,7 @@ export function App() {
         .catch(() => {
           if (cancelled) return;
           settling = false;
-          setAuthError("We could not sign you in with Google just now. Try again in a moment.");
+          setAuthError(copyFor(readPreferredLanguage()).googleFailed);
           setPhase("auth");
         });
     }
@@ -268,6 +270,10 @@ export function App() {
     window.scrollTo(0, 0);
   }, [view, activeId]);
 
+  useEffect(() => {
+    document.documentElement.lang = preferredLanguage;
+  }, [preferredLanguage]);
+
   function commit(next: Entry[]) {
     const sorted = sortEntries(next);
     const previous = entriesRef.current;
@@ -297,8 +303,8 @@ export function App() {
         markPendingSync(id, plan.clearAll ? "clear" : "sync");
         if (!plan.clearAll && plan.removeIds.length > 0) addPendingDeletes(id, plan.removeIds);
         notify(plan.clearAll
-          ? "Cleared on this phone. The account will catch up when the connection is back."
-          : "Saved on this phone. The account will catch up when the connection is back.");
+          ? copyFor(readPreferredLanguage()).clearedOffline
+          : copyFor(readPreferredLanguage()).savedOffline);
       }
     }).finally(() => {
       persistCount.current -= 1;
@@ -340,7 +346,7 @@ export function App() {
     const next = removeEntriesByIds(entries, ids);
     commit(next);
     if (activeId && ids.includes(activeId)) setActiveId(null);
-    notify(ids.length === 1 ? "Moment deleted" : `${ids.length} moments deleted`);
+    notify(ids.length === 1 ? copyFor(preferredLanguage).momentDeleted : fillCopy(copyFor(preferredLanguage).momentsDeleted, { count: ids.length }));
   }
 
   function onChoose(id: string, verseId: string) {
@@ -355,7 +361,7 @@ export function App() {
   function onClear() {
     commit([]);
     setActiveId(null);
-    notify("History cleared");
+    notify(copyFor(preferredLanguage).historyCleared);
   }
 
   async function onSignOut() {
@@ -408,6 +414,7 @@ export function App() {
           <AuthScreen
             client={client}
             initialError={authError}
+            preferredLanguage={preferredLanguage}
             onSignedIn={(next) => void enterAccount(next, client)}
           />
         </main>
@@ -431,7 +438,7 @@ export function App() {
           />
         )}
         {view === "reflect" && active && (
-          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} />
+          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} preferredLanguage={preferredLanguage} />
         )}
         {view === "reflect" && !active && (
           <TodayScreen
@@ -453,10 +460,11 @@ export function App() {
             onDelete={onDelete}
             onOpen={(id) => { setActiveId(id); setView("reflect"); }}
             signedIn={Boolean(account)}
+            preferredLanguage={preferredLanguage}
           />
         )}
-        {view === "gita" && <BrowseScreen />}
-        {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} />}
+        {view === "gita" && <BrowseScreen preferredLanguage={preferredLanguage} />}
+        {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} preferredLanguage={preferredLanguage} />}
         {view === "pro" && (
           <ProScreen
             onContinue={() => setView("today")}
@@ -472,12 +480,12 @@ export function App() {
           <LanguageScreen value={preferredLanguage} onContinue={applyLanguageChoice} />
         </div>
       ) : (
-        <TabBar current={tab} onChange={setView} />
+        <TabBar current={tab} onChange={setView} preferredLanguage={preferredLanguage} />
       )}
       {saving && (
         <div className="veil" role="status">
           <span className="veil-ring" />
-          <p>Sitting with what you said</p>
+          <p>{copyFor(preferredLanguage).sittingWith}</p>
         </div>
       )}
       {toast && <p className="toast" role="status">{toast}</p>}

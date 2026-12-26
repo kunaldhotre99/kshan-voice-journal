@@ -3,8 +3,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  GOOGLE_CONTINUE_LABEL,
-  GOOGLE_CONTINUE_PENDING,
   googleOAuthRequest,
   interpretGoogleOAuth,
   interpretSignIn,
@@ -12,6 +10,8 @@ import {
   validateAccountForm,
   type AccountProfile,
 } from "@/lib/account";
+import { copyFor, fillCopy, localizeAuthMessage } from "@/lib/i18n";
+import type { PreferredLanguage } from "@/lib/language";
 import { Mark } from "./Mark";
 
 function GoogleGlyph() {
@@ -29,11 +29,14 @@ export function AuthScreen({
   client,
   onSignedIn,
   initialError = null,
+  preferredLanguage,
 }: {
   client: SupabaseClient;
   onSignedIn: (account: AccountProfile) => void;
   initialError?: string | null;
+  preferredLanguage: PreferredLanguage;
 }) {
+  const copy = copyFor(preferredLanguage);
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,7 +69,7 @@ export function AuthScreen({
         setBusy(null);
       }
     } catch {
-      setError("We could not sign you in with Google just now. Try again in a moment.");
+      setError(copy.googleFailed);
       setBusy(null);
     }
   }
@@ -123,14 +126,13 @@ export function AuthScreen({
         if (outcome.status === "error") setError(outcome.message);
       }
     } catch {
-      setError(mode === "sign-up"
-        ? "We could not create the account just now. Try again in a moment."
-        : "We could not sign you in just now. Try again in a moment.");
+      setError(mode === "sign-up" ? copy.createFailed : copy.signInFailed);
     }
     setBusy(null);
   }
 
   const creating = mode === "sign-up";
+  const shownError = error ? localizeAuthMessage(error, preferredLanguage) : null;
 
   return (
     <section className="screen auth-screen" data-testid="auth-screen" data-mode={mode}>
@@ -138,37 +140,35 @@ export function AuthScreen({
         <div className="brand">
           <Mark />
           <div>
-            <p className="brand-name">Kshan</p>
-            <p className="brand-sub">A minute with the Gita</p>
+            <p className="brand-name">{copy.brandName}</p>
+            <p className="brand-sub">{copy.tagline}</p>
           </div>
         </div>
       </header>
 
       {pendingEmail ? (
         <div data-testid="auth-confirm">
-          <p className="eyebrow">Almost there</p>
-          <h1 className="display">Check your email.</h1>
-          <p className="lede">We sent a confirmation link to {pendingEmail}. Open it, then come back and sign in.</p>
+          <p className="eyebrow">{copy.almostThere}</p>
+          <h1 className="display">{copy.checkEmail}</h1>
+          <p className="lede">{fillCopy(copy.confirmEmailBody, { email: pendingEmail })}</p>
           <button type="button" className="btn primary wide" onClick={() => switchMode("sign-in")}>
-            Back to sign in
+            {copy.backToSignIn}
           </button>
         </div>
       ) : (
         <>
-          <p className="eyebrow">{creating ? "Create account" : "Welcome back"}</p>
-          <h1 className="display">{creating ? "A place with your name." : "Sign in to your journal."}</h1>
+          <p className="eyebrow">{creating ? copy.createAccount : copy.welcomeBack}</p>
+          <h1 className="display">{creating ? copy.placeWithName : copy.signInJournal}</h1>
           <p className="lede">
-            {creating
-              ? "Add your name and email. Your journal can then meet you on the next phone."
-              : "The same account opens your week on any phone."}
+            {creating ? copy.signUpLede : copy.signInLede}
           </p>
 
-          <div className="seg auth-switch" role="tablist" aria-label="Account">
+          <div className="seg auth-switch" role="tablist" aria-label={copy.account}>
             <button type="button" className={!creating ? "on" : ""} disabled={busy !== null} onClick={() => switchMode("sign-in")}>
-              Sign in
+              {copy.signIn}
             </button>
             <button type="button" className={creating ? "on" : ""} disabled={busy !== null} onClick={() => switchMode("sign-up")}>
-              Create account
+              {copy.createAccount}
             </button>
           </div>
 
@@ -181,14 +181,14 @@ export function AuthScreen({
             onClick={() => void continueWithGoogle()}
           >
             <GoogleGlyph />
-            {busy === "google" ? GOOGLE_CONTINUE_PENDING : GOOGLE_CONTINUE_LABEL}
+            {busy === "google" ? copy.continuingGoogle : copy.continueGoogle}
           </button>
-          <p className="auth-or" data-testid="auth-or">or</p>
+          <p className="auth-or" data-testid="auth-or">{copy.or}</p>
 
           <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
             {creating && (
               <label className="field">
-                <span>Name</span>
+                <span>{copy.name}</span>
                 <input
                   data-testid="auth-name"
                   className="ph-no-capture"
@@ -198,14 +198,14 @@ export function AuthScreen({
                   autoComplete="name"
                   autoCapitalize="words"
                   maxLength={80}
-                  placeholder="First name"
+                  placeholder={copy.firstName}
                   enterKeyHint="next"
                   disabled={busy !== null}
                 />
               </label>
             )}
             <label className="field">
-              <span>Email</span>
+              <span>{copy.email}</span>
               <input
                 data-testid="auth-email"
                 className="ph-no-capture"
@@ -218,13 +218,13 @@ export function AuthScreen({
                 autoCapitalize="none"
                 spellCheck={false}
                 maxLength={180}
-                placeholder="you@example.com"
+                placeholder={copy.emailPlaceholder}
                 enterKeyHint="next"
                 disabled={busy !== null}
               />
             </label>
             <label className="field">
-              <span>Password</span>
+              <span>{copy.password}</span>
               <input
                 data-testid="auth-password"
                 className="ph-no-capture"
@@ -239,14 +239,14 @@ export function AuthScreen({
                 disabled={busy !== null}
               />
             </label>
-            {creating && <p className="fine field-hint">At least 6 characters.</p>}
-            {error && (
+            {creating && <p className="fine field-hint">{copy.passwordHint}</p>}
+            {shownError && (
               <p className="note" role="alert" data-testid="auth-error">
-                {error}
+                {shownError}
               </p>
             )}
             <button type="submit" className="btn primary wide" data-testid="auth-submit" disabled={busy !== null}>
-              {busy === "form" ? (creating ? "Creating account" : "Signing in") : creating ? "Create account" : "Sign in"}
+              {busy === "form" ? (creating ? copy.creatingAccount : copy.signingIn) : creating ? copy.createAccount : copy.signIn}
             </button>
           </form>
         </>

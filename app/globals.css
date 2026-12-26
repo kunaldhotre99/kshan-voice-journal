@@ -22,7 +22,7 @@ html {
 body {
   min-height: 100%;
   color: var(--ink);
-  font-family: var(--font-outfit), "Avenir Next", "Segoe UI", sans-serif;
+  font-family: var(--font-outfit), var(--font-noto-deva), var(--font-noto-gu), var(--font-noto-kn), var(--font-noto-ta), "Avenir Next", "Segoe UI", sans-serif;
   font-weight: 420;
   background:
     radial-gradient(900px 420px at 50% -10%, #fff8ef 0%, transparent 60%),
@@ -112,6 +112,23 @@ textarea { resize: none; }
   display: block;
 }
 .lede.widget-note { max-width: none; }
+html:not([lang="en"]) .eyebrow,
+html:not([lang="en"]) .section-label,
+html:not([lang="en"]) .record-unit,
+html:not([lang="en"]) .kicker {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+html:not([lang="en"]) .display,
+html:not([lang="en"]) .record-word,
+html:not([lang="en"]) .brand-name,
+html:not([lang="en"]) .verse-title,
+html:not([lang="en"]) .empty-title,
+html:not([lang="en"]) .account-name,
+html:not([lang="en"]) .feedback-title {
+  font-family: var(--font-noto-deva), var(--font-noto-gu), var(--font-noto-kn), var(--font-noto-ta), var(--font-fraunces), Palatino, Georgia, serif;
+  letter-spacing: 0;
+}
 .display {
   font-family: var(--font-fraunces), Palatino, Georgia, serif;
   font-weight: 520;

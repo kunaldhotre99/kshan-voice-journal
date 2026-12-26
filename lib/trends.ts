@@ -1,6 +1,8 @@
+import { copyFor, fillCopy, localeFor, moodCopy, themeCopy } from "./i18n";
+import type { PreferredLanguage } from "./language";
 import { entryMoods } from "./mood";
 import type { Entry, Mood, Theme } from "./types";
-import { MOOD_VALENCE, THEME_LABEL } from "./types";
+import { MOOD_VALENCE } from "./types";
 
 export function startOfDay(date: Date): Date {
   const copy = new Date(date);
@@ -30,8 +32,9 @@ export type DayPoint = {
   count: number;
 };
 
-export function dailySeries(entries: Entry[], now: Date, days: number): DayPoint[] {
+export function dailySeries(entries: Entry[], now: Date, days: number, language: PreferredLanguage = "en"): DayPoint[] {
   const points: DayPoint[] = [];
+  const locale = localeFor(language);
   for (let ago = days - 1; ago >= 0; ago -= 1) {
     const date = startOfDay(now);
     date.setDate(date.getDate() - ago);
@@ -41,7 +44,7 @@ export function dailySeries(entries: Entry[], now: Date, days: number): DayPoint
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     points.push({
       key,
-      label: days <= 7 ? date.toLocaleDateString("en-GB", { weekday: "short" }) : String(date.getDate()),
+      label: days <= 7 ? date.toLocaleDateString(locale, { weekday: "short" }) : String(date.getDate()),
       mood: onDay.length ? onDay[onDay.length - 1].mood : null,
       count: onDay.length,
     });
@@ -59,13 +62,16 @@ export function topMoods(entries: Entry[]): Array<{ mood: Mood; count: number }>
     .sort((a, b) => b.count - a.count || a.mood.localeCompare(b.mood));
 }
 
-export function topThemes(entries: Entry[]): Array<{ theme: Theme; label: string; count: number }> {
+export function topThemes(
+  entries: Entry[],
+  language: PreferredLanguage = "en",
+): Array<{ theme: Theme; label: string; count: number }> {
   const counts = new Map<Theme, number>();
   for (const entry of entries) {
     for (const theme of entry.themes) counts.set(theme, (counts.get(theme) ?? 0) + 1);
   }
   return [...counts.entries()]
-    .map(([theme, count]) => ({ theme, label: THEME_LABEL[theme], count }))
+    .map(([theme, count]) => ({ theme, label: themeCopy(language, theme), count }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
@@ -81,26 +87,30 @@ function valenceShift(entries: Entry[], now: Date, days: number): "lighter" | "h
   return "steady";
 }
 
-export function weeklyInsight(entries: Entry[], now: Date, days: 7 | 30): string {
+export function weeklyInsight(
+  entries: Entry[],
+  now: Date,
+  days: 7 | 30,
+  language: PreferredLanguage = "en",
+): string {
+  const copy = copyFor(language);
   const ranged = entriesInRange(entries, now, days);
   if (ranged.length === 0) {
-    return "The week is still open. One honest moment is enough for the first mark.";
+    return copy.insightEmpty;
   }
   if (ranged.length === 1) {
-    const felt = entryMoods(ranged[0]).map((mood) => mood.toLowerCase()).join(" and ");
-    return `One moment is already a true start. It landed as ${felt}, and the other days will fill in as you return.`;
+    const felt = entryMoods(ranged[0])
+      .map((mood) => (language === "en" ? moodCopy(language, mood).toLowerCase() : moodCopy(language, mood)))
+      .join(language === "en" ? " and " : ", ");
+    return fillCopy(copy.insightOne, { felt });
   }
   const moods = topMoods(ranged);
-  const themes = topThemes(ranged);
+  const themes = topThemes(ranged, language);
   const top = moods[0]?.mood ?? "Calm";
-  const themeBit = themes[0] ? `Most often the verse was about ${themes[0].label}. ` : "";
+  const themeBit = themes[0] ? fillCopy(copy.themeMost, { theme: themes[0].label }) : "";
   const shift = valenceShift(ranged, now, days);
   const shiftBit =
-    shift === "lighter"
-      ? "The later days sit a little lighter."
-      : shift === "heavier"
-        ? "The later days have been heavier."
-        : "The line of these days is fairly steady.";
-  const span = days === 7 ? "these 7 days" : "these 30 days";
-  return `Over ${span}, ${top} showed up most. ${themeBit}${shiftBit}`;
+    shift === "lighter" ? copy.shiftLighter : shift === "heavier" ? copy.shiftHeavier : copy.shiftSteady;
+  const span = days === 7 ? copy.span7 : copy.span30;
+  return fillCopy(copy.insightMany, { span, mood: moodCopy(language, top), theme: themeBit, shift: shiftBit });
 }

@@ -1,16 +1,28 @@
+import { copyFor } from "@/lib/i18n";
+import type { PreferredLanguage } from "@/lib/language";
+
 export type Tab = "today" | "trends" | "gita" | "widget" | "pro";
 
-const TABS: Array<{ id: Tab; label: string; icon: "today" | "trends" | "gita" | "widget" | "profile" }> = [
-  { id: "today", label: "Today", icon: "today" },
-  { id: "trends", label: "Trends", icon: "trends" },
-  { id: "gita", label: "Gita", icon: "gita" },
-  { id: "widget", label: "Widget", icon: "widget" },
-  { id: "pro", label: "Profile", icon: "profile" },
+const TABS: Array<{ id: Tab; labelKey: "tabToday" | "tabTrends" | "tabGita" | "tabWidget" | "tabProfile"; icon: "today" | "trends" | "gita" | "widget" | "profile" }> = [
+  { id: "today", labelKey: "tabToday", icon: "today" },
+  { id: "trends", labelKey: "tabTrends", icon: "trends" },
+  { id: "gita", labelKey: "tabGita", icon: "gita" },
+  { id: "widget", labelKey: "tabWidget", icon: "widget" },
+  { id: "pro", labelKey: "tabProfile", icon: "profile" },
 ];
 
-export function TabBar({ current, onChange }: { current: Tab; onChange: (tab: Tab) => void }) {
+export function TabBar({
+  current,
+  onChange,
+  preferredLanguage,
+}: {
+  current: Tab;
+  onChange: (tab: Tab) => void;
+  preferredLanguage: PreferredLanguage;
+}) {
+  const copy = copyFor(preferredLanguage);
   return (
-    <nav className="tabs" aria-label="Primary">
+    <nav className="tabs" aria-label={copy.navPrimary}>
       {TABS.map((tab) => (
         <button
           key={tab.id}
@@ -20,7 +32,7 @@ export function TabBar({ current, onChange }: { current: Tab; onChange: (tab: Ta
           onClick={() => onChange(tab.id)}
         >
           <Icon name={tab.icon} />
-          <span>{tab.label}</span>
+          <span>{copy[tab.labelKey]}</span>
         </button>
       ))}
     </nav>

@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Fraunces, Outfit, Tiro_Devanagari_Sanskrit } from "next/font/google";
+import {
+  Fraunces,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Gujarati,
+  Noto_Sans_Kannada,
+  Noto_Sans_Tamil,
+  Outfit,
+  Tiro_Devanagari_Sanskrit,
+} from "next/font/google";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -22,6 +30,34 @@ const tiro = Tiro_Devanagari_Sanskrit({
   display: "swap",
 });
 
+const notoDeva = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  weight: ["400", "600"],
+  variable: "--font-noto-deva",
+  display: "swap",
+});
+
+const notoGu = Noto_Sans_Gujarati({
+  subsets: ["gujarati"],
+  weight: ["400", "600"],
+  variable: "--font-noto-gu",
+  display: "swap",
+});
+
+const notoKn = Noto_Sans_Kannada({
+  subsets: ["kannada"],
+  weight: ["400", "600"],
+  variable: "--font-noto-kn",
+  display: "swap",
+});
+
+const notoTa = Noto_Sans_Tamil({
+  subsets: ["tamil"],
+  weight: ["400", "600"],
+  variable: "--font-noto-ta",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Kshan: a minute with the Gita",
   description: "A 60-second voice journal with a verified Bhagavad Gita verse for the day you actually had.",
@@ -39,7 +75,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} ${fraunces.variable} ${tiro.variable}`}>{children}</body>
+      <body className={`${outfit.variable} ${fraunces.variable} ${tiro.variable} ${notoDeva.variable} ${notoGu.variable} ${notoKn.variable} ${notoTa.variable}`}>{children}</body>
     </html>
   );
 }

@@ -11,7 +11,7 @@ import {
 import { matchNeighbourhood, type RecentHero } from "./match";
 import { composeReflection, humanizeDashes, pickTopic } from "./reflect";
 import { getShloka } from "./shlokas";
-import { acceptModelReflection, containsVerbatimPassage } from "./guard";
+import { acceptModelReflection, acceptVerseTranslation, containsVerbatimPassage } from "./guard";
 import { parsePreferredLanguage, type PreferredLanguage } from "./language";
 import { normalize } from "./normalize";
 import { SAMPLE_HISTORY } from "./samples";
@@ -172,13 +172,14 @@ export function chooseAlternate(entry: Entry, verseId: string): Entry | null {
     explanation: alt.explanation,
     takeaway: alt.takeaway,
     themes: alt.themes,
+    ...(alt.verseTranslation ? { verseTranslation: alt.verseTranslation } : {}),
   });
 }
 
 export function focusVerse(
   entry: Entry,
   verseId: string,
-  note: { explanation: string; takeaway: string; themes: Theme[] },
+  note: { explanation: string; takeaway: string; themes: Theme[]; verseTranslation?: string },
   extra?: { mood?: Mood; reflectionSource?: Entry["reflectionSource"] },
 ): Entry | null {
   const verse = getShloka(verseId);
@@ -188,6 +189,7 @@ export function focusVerse(
     explanation: entry.explanation,
     takeaway: entry.takeaway,
     themes: entry.themes,
+    ...(entry.verseTranslation ? { verseTranslation: entry.verseTranslation } : {}),
   };
   const alternates = verseId === entry.verseId
     ? (entry.alternates ?? []).slice(0, 2)
@@ -198,7 +200,7 @@ export function focusVerse(
     takeaway: note.takeaway,
   };
   const widgetCluster = [lead, ...(entry.widgetCluster ?? []).filter((item) => item.verseId !== verse.id)].slice(0, 6);
-  return {
+  const next: Entry = {
     ...entry,
     verseId: verse.id,
     explanation: note.explanation,
@@ -209,6 +211,9 @@ export function focusVerse(
     ...(extra?.mood ? { mood: extra.mood, moods: undefined } : {}),
     ...(extra?.reflectionSource ? { reflectionSource: extra.reflectionSource } : {}),
   };
+  if (note.verseTranslation) next.verseTranslation = note.verseTranslation;
+  else delete next.verseTranslation;
+  return next;
 }
 
 export function sortEntries(entries: Entry[]): Entry[] {
@@ -278,6 +283,7 @@ export function applyModelReflection(
     retrievalEngine?: unknown;
     clusterIds?: unknown;
     alternates?: unknown;
+    verseTranslation?: unknown;
   },
   options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
 ): Entry | null {
@@ -294,6 +300,7 @@ export function applyModelReflection(
   if (!verse || verse.kind !== "guidance") return null;
   const guardText = options.matchingText?.trim() || local.text;
   const preferredLanguage = parsePreferredLanguage(options.preferredLanguage) ?? undefined;
+  const rawTranslation = typeof data.verseTranslation === "string" ? humanizeDashes(data.verseTranslation.trim()) : undefined;
   const verdict = acceptModelReflection({
     explanation,
     takeaway,
@@ -301,14 +308,24 @@ export function applyModelReflection(
     devanagari: verse.devanagari,
     userText: guardText,
     preferredLanguage,
+    verseTranslation: rawTranslation,
   });
   if (!verdict.ok) return null;
+  const translated = acceptVerseTranslation(rawTranslation, preferredLanguage);
+  if (!translated.ok) return null;
+  const verseTranslation = translated.translation;
   const mood = parseMood(data.mood);
   const retrievalEngine: RetrievalEngine | undefined =
     data.retrievalEngine === "openai-embeddings" || data.retrievalEngine === "tfidf" ? data.retrievalEngine : undefined;
   const written = readWrittenAlternates(data.alternates, guardText, verse.id, preferredLanguage);
   if (written && written.length > 0) {
-    const primary: AlternateVerse = { verseId: verse.id, explanation, takeaway, themes: verse.themes };
+    const primary: AlternateVerse = {
+      verseId: verse.id,
+      explanation,
+      takeaway,
+      themes: verse.themes,
+      ...(verseTranslation ? { verseTranslation } : {}),
+    };
     const writtenIds = written.map((item) => item.verseId);
     if (sameOpening([primary.explanation, ...written.map((item) => item.explanation)])) return null;
     const clusterIds = guidanceIds(data.clusterIds, 6);
@@ -329,6 +346,7 @@ export function applyModelReflection(
       explanation,
       takeaway,
       themes: verse.themes,
+      ...(verseTranslation ? { verseTranslation } : {}),
       alternates: written,
       widgetCluster,
       reflectionSource: "model",
@@ -341,7 +359,7 @@ export function applyModelReflection(
   const focused = focusVerse(
     base,
     verse.id,
-    { explanation, takeaway, themes: verse.themes },
+    { explanation, takeaway, themes: verse.themes, ...(verseTranslation ? { verseTranslation } : {}) },
     { mood: mood ?? undefined, reflectionSource: "model" },
   );
   if (!focused) return null;
@@ -390,6 +408,7 @@ function readWrittenAlternates(
     const verse = getShloka(verseId);
     if (!verse || verse.kind !== "guidance") return null;
     if (containsVerbatimPassage(explanation, verse.translation) || containsVerbatimPassage(takeaway, verse.translation)) return null;
+    const rawTranslation = typeof record.verseTranslation === "string" ? humanizeDashes(record.verseTranslation.trim()) : undefined;
     const verdict = acceptModelReflection({
       explanation,
       takeaway,
@@ -397,10 +416,19 @@ function readWrittenAlternates(
       devanagari: verse.devanagari,
       userText,
       preferredLanguage,
+      verseTranslation: rawTranslation,
     });
     if (!verdict.ok) return null;
+    const translated = acceptVerseTranslation(rawTranslation, preferredLanguage);
+    if (!translated.ok) return null;
     seen.add(verse.id);
-    notes.push({ verseId: verse.id, explanation, takeaway, themes: verse.themes });
+    notes.push({
+      verseId: verse.id,
+      explanation,
+      takeaway,
+      themes: verse.themes,
+      ...(translated.translation ? { verseTranslation: translated.translation } : {}),
+    });
     if (notes.length === 2) break;
   }
   if (notes.length === 0) return null;
@@ -454,6 +482,7 @@ export async function createEntry(input: {
       retrievalEngine?: unknown;
       clusterIds?: unknown;
       alternates?: unknown;
+      verseTranslation?: unknown;
     };
     return applyReflectPayload(local, data, { preferredLanguage, matchingText });
   } catch {

@@ -14,6 +14,7 @@ import {
   isMobileOs,
   mediaRecorderSupported,
 } from "@/lib/browser";
+import { copyFor } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
 import type { VoiceErrorCategory } from "@/lib/analytics";
 
@@ -38,18 +39,15 @@ function micErrorCategory(error: unknown): VoiceErrorCategory {
   return "unavailable";
 }
 
-function micErrorMessage(category: VoiceErrorCategory, inApp: boolean): string {
+function micErrorMessage(category: VoiceErrorCategory, inApp: boolean, language: PreferredLanguage): string {
+  const copy = copyFor(language);
   if (category === "permission_denied") {
-    return inApp
-      ? "This in-app browser blocked the microphone. Copy the link, open Kshan in Safari or Chrome, or write the moment instead."
-      : "Microphone access is off. Allow the microphone for Kshan, or write the moment instead.";
+    return inApp ? copy.micBlockedInApp : copy.micOff;
   }
   if (category === "unsupported") {
-    return "This browser cannot record audio. Write the moment instead.";
+    return copy.micUnsupported;
   }
-  return inApp
-    ? "This in-app browser could not open the microphone. Copy the link into Safari or Chrome, or write the moment instead."
-    : "This browser could not open the microphone. Write the moment instead.";
+  return inApp ? copy.micFailedInApp : copy.micFailed;
 }
 
 export function useMinuteRecorder(
@@ -128,25 +126,26 @@ export function useMinuteRecorder(
       const response = await fetch("/api/transcribe", { method: "POST", body: form, signal: controller.signal });
       window.clearTimeout(timer);
       discardChunks();
+      const copy = copyFor(languageRef.current);
       if (response.status === 429) {
-        fail("Today's voice notes are full. Write the moment instead.", "rate_limited");
+        fail(copy.voiceFull, "rate_limited");
         return;
       }
       if (!response.ok) {
-        fail("We could not turn that recording into words. Write the moment instead.", "transcribe_failed");
+        fail(copy.transcribeFailed, "transcribe_failed");
         return;
       }
       const data = (await response.json()) as { transcript?: unknown; matchingText?: unknown };
       const transcript = typeof data.transcript === "string" ? data.transcript.trim() : "";
       const matchingText = typeof data.matchingText === "string" ? data.matchingText.trim() : "";
       if (!transcript) {
-        fail("We did not catch words that time. Write the moment. It counts the same.", "empty");
+        fail(copy.emptyRecording, "empty");
         return;
       }
       setPhase("idle");
       onTextRef.current(transcript, seconds, matchingText || undefined);
     } catch {
-      fail("We could not turn that recording into words. Write the moment instead.", "transcribe_failed");
+      fail(copyFor(languageRef.current).transcribeFailed, "transcribe_failed");
     }
   }
 
@@ -161,7 +160,7 @@ export function useMinuteRecorder(
       discardChunks();
       releaseMic();
       if (blob.size < 256) {
-        fail("We did not catch words that time. Write the moment. It counts the same.", "empty");
+        fail(copyFor(languageRef.current).emptyRecording, "empty");
         return;
       }
       void transcribe(blob, seconds);
@@ -221,7 +220,7 @@ export function useMinuteRecorder(
     setCssWave(mobile);
 
     if (typeof window === "undefined" || !mediaRecorderSupported(window) || !navigator.mediaDevices?.getUserMedia) {
-      fail(micErrorMessage("unsupported", inApp), inApp ? "in_app_blocked" : "unsupported");
+      fail(micErrorMessage("unsupported", inApp, languageRef.current), inApp ? "in_app_blocked" : "unsupported");
       return;
     }
 
@@ -237,7 +236,7 @@ export function useMinuteRecorder(
       });
     } catch (error) {
       const category = micErrorCategory(error);
-      fail(micErrorMessage(category, inApp), inApp && category !== "permission_denied" ? "in_app_blocked" : category);
+      fail(micErrorMessage(category, inApp, languageRef.current), inApp && category !== "permission_denied" ? "in_app_blocked" : category);
       return;
     }
 
@@ -256,7 +255,7 @@ export function useMinuteRecorder(
       try {
         recorder = new MediaRecorder(stream);
       } catch {
-        fail(micErrorMessage("unsupported", inApp), "unsupported");
+        fail(micErrorMessage("unsupported", inApp, languageRef.current), "unsupported");
         return;
       }
     }
@@ -265,7 +264,7 @@ export function useMinuteRecorder(
       if (event.data && event.data.size > 0) chunksRef.current.push(event.data);
     };
     recorder.onerror = () => {
-      fail("The recording stopped early. Write the moment instead.", "unavailable");
+      fail(copyFor(languageRef.current).recordingStopped, "unavailable");
     };
 
     if (!mobile) {
@@ -285,7 +284,7 @@ export function useMinuteRecorder(
     try {
       recorder.start(250);
     } catch {
-      fail(micErrorMessage("unavailable", inApp), "unavailable");
+      fail(micErrorMessage("unavailable", inApp, languageRef.current), "unavailable");
       return;
     }
 

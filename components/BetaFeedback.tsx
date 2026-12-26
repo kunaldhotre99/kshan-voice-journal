@@ -2,19 +2,42 @@
 
 import { useState } from "react";
 import { trackBetaFeedback } from "@/components/analytics";
+import { copyFor } from "@/lib/i18n";
+import type { PreferredLanguage } from "@/lib/language";
 import { DAILY_OPTIONS, FEEDBACK_NOTE_MAX, HELPFUL_OPTIONS, PAY_OPTIONS, parseBetaFeedback } from "@/lib/feedback";
 
 function toggle(current: string[], value: string): string[] {
   return current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
 }
 
-export function BetaFeedback() {
+export function BetaFeedback({ preferredLanguage }: { preferredLanguage: PreferredLanguage }) {
+  const copy = copyFor(preferredLanguage);
   const [helpful, setHelpful] = useState<string[]>([]);
   const [daily, setDaily] = useState<string[]>([]);
   const [pay, setPay] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [thanks, setThanks] = useState(false);
   const parsed = parseBetaFeedback({ helpful, daily, would_pay: pay, note });
+
+  const helpfulLabels: Record<(typeof HELPFUL_OPTIONS)[number], string> = {
+    "60-sec check-in": copy.helpfulCheckin,
+    "The matched shloka": copy.helpfulShloka,
+    "Personal reflection": copy.helpfulReflection,
+    "Alternate verses": copy.helpfulAlternates,
+    "Mood trends": copy.helpfulTrends,
+  };
+  const dailyLabels: Record<(typeof DAILY_OPTIONS)[number], string> = {
+    "Home-screen widget": copy.dailyWidget,
+    "Daily reminder": copy.dailyReminder,
+    "Audio verse recitation": copy.dailyAudio,
+    "More verse variety": copy.dailyVariety,
+    "Already would": copy.dailyAlready,
+  };
+  const payLabels: Record<(typeof PAY_OPTIONS)[number], string> = {
+    Yes: copy.payYes,
+    Maybe: copy.payMaybe,
+    "Free only": copy.payFree,
+  };
 
   function send() {
     if (!parsed.ok) return;
@@ -24,12 +47,12 @@ export function BetaFeedback() {
 
   return (
     <section className="feedback" aria-labelledby="beta-feedback-title" data-testid="beta-feedback">
-      <p className="eyebrow">For this week together</p>
-      <h2 id="beta-feedback-title" className="feedback-title">How is Kshan feeling?</h2>
-      <p className="feedback-lede">Only if you feel like saying. The moment itself stays uninterrupted.</p>
+      <p className="eyebrow">{copy.feedbackEyebrow}</p>
+      <h2 id="beta-feedback-title" className="feedback-title">{copy.feedbackTitle}</h2>
+      <p className="feedback-lede">{copy.feedbackLede}</p>
 
       <fieldset>
-        <legend>What felt most helpful?</legend>
+        <legend>{copy.feedbackHelpful}</legend>
         <div className="choices">
           {HELPFUL_OPTIONS.map((option) => (
             <button
@@ -39,14 +62,14 @@ export function BetaFeedback() {
               aria-pressed={helpful.includes(option)}
               onClick={() => setHelpful((current) => toggle(current, option))}
             >
-              {option}
+              {helpfulLabels[option]}
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>What would make you open Kshan daily?</legend>
+        <legend>{copy.feedbackDaily}</legend>
         <div className="choices">
           {DAILY_OPTIONS.map((option) => (
             <button
@@ -56,14 +79,14 @@ export function BetaFeedback() {
               aria-pressed={daily.includes(option)}
               onClick={() => setDaily((current) => toggle(current, option))}
             >
-              {option}
+              {dailyLabels[option]}
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Would you pay $1.99 a month once the home-screen widget is ready?</legend>
+        <legend>{copy.feedbackPay}</legend>
         <div className="choices">
           {PAY_OPTIONS.map((option) => (
             <button
@@ -73,14 +96,14 @@ export function BetaFeedback() {
               aria-pressed={pay === option}
               onClick={() => setPay(option)}
             >
-              {option}
+              {payLabels[option]}
             </button>
           ))}
         </div>
       </fieldset>
 
       <label className="feedback-label">
-        Anything else on your mind? (optional)
+        {copy.feedbackNote}
         <input
           className="feedback-note ph-no-capture"
           data-ph-no-capture="true"
@@ -93,11 +116,11 @@ export function BetaFeedback() {
       </label>
 
       <button type="button" className="btn primary wide" data-testid="beta-feedback-send" disabled={!parsed.ok} onClick={send}>
-        Send feedback
+        {copy.sendFeedback}
       </button>
       {thanks ? (
         <p className="feedback-thanks" role="status" data-testid="beta-feedback-thanks">
-          Thank you. It helps to hear it.
+          {copy.feedbackThanks}
         </p>
       ) : null}
     </section>

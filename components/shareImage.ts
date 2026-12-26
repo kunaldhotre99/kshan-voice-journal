@@ -23,7 +23,11 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-export async function downloadShareCard(verse: Shloka, takeaway: string): Promise<void> {
+export async function downloadShareCard(
+  verse: Shloka,
+  takeaway: string,
+  options: { translation?: string; tagline?: string; speaker?: string } = {},
+): Promise<void> {
   await document.fonts.ready;
   const probe = document.querySelector(".deva");
   const devaFamily = probe ? getComputedStyle(probe).fontFamily : "serif";
@@ -62,7 +66,7 @@ export async function downloadShareCard(verse: Shloka, takeaway: string): Promis
   ctx.fillText("KSHAN", 168, 112);
   ctx.fillStyle = "#7a6a5c";
   ctx.font = `400 28px ${sansFamily}`;
-  ctx.fillText("A minute with the Gita", 168, 152);
+  ctx.fillText(options.tagline ?? "A minute with the Gita", 168, 152);
 
   ctx.strokeStyle = "rgba(180, 120, 60, 0.35)";
   ctx.lineWidth = 2;
@@ -91,7 +95,7 @@ export async function downloadShareCard(verse: Shloka, takeaway: string): Promis
   y += 18;
   ctx.fillStyle = "#2a2118";
   ctx.font = `400 34px ${displayFamily}`;
-  for (const line of wrap(ctx, verse.translation, 900).slice(0, 6)) {
+  for (const line of wrap(ctx, options.translation ?? verse.translation, 900).slice(0, 6)) {
     ctx.fillText(line, 88, y);
     y += 48;
   }
@@ -109,7 +113,7 @@ export async function downloadShareCard(verse: Shloka, takeaway: string): Promis
 
   ctx.fillStyle = "#6d5c4e";
   ctx.font = `500 28px ${sansFamily}`;
-  ctx.fillText(`Bhagavad Gita ${verse.chapter}.${verse.verse}  ·  ${verse.speaker}`, 88, 1288);
+  ctx.fillText(`${verse.chapter}.${verse.verse}  ·  ${options.speaker ?? verse.speaker}`, 88, 1288);
 
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");

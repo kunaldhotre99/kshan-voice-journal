@@ -1,3 +1,5 @@
+import { moodCopy } from "./i18n";
+import type { PreferredLanguage } from "./language";
 import type { Mood } from "./types";
 import { MOODS } from "./types";
 import { normalize } from "./normalize";
@@ -27,8 +29,11 @@ export function entryMoods(entry: { mood: Mood; moods?: readonly Mood[] | null }
   return normalizeMoodList(entry.mood, entry.moods ?? []);
 }
 
-export function moodLabel(entry: { mood: Mood; moods?: readonly Mood[] | null }): string {
-  return entryMoods(entry).join(", ");
+export function moodLabel(
+  entry: { mood: Mood; moods?: readonly Mood[] | null },
+  language: PreferredLanguage = "en",
+): string {
+  return entryMoods(entry).map((mood) => moodCopy(language, mood)).join(", ");
 }
 
 export function withMoods<T extends { mood: Mood; moods?: Mood[] }>(entry: T, moods: readonly Mood[]): T {
