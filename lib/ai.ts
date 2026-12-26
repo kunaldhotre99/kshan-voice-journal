@@ -26,23 +26,28 @@ export type ProviderConfig = {
 
 export const REFLECT_SERVER_TIMEOUT_MS = 48000;
 
-export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Never quote or echo the Sanskrit shloka text itself in Devanagari or transliteration.
+export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal with the Bhagavad Gita. You are a quiet companion to the verse, never a counsellor, therapist, or life coach. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Never quote or echo the Sanskrit shloka text itself in Devanagari or transliteration.
 
-Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. When the entry expresses warm gratitude, love, family closeness, or quiet contentment, prefer verses about contentment, peace, and steady equanimity (such as 12.14, 6.19, 2.64, or 2.65 when that id is in the list) over a renunciation verse such as 2.71 (giving up all desires and the sense of mine). The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same advice, across the three notes.
+Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. If the minute expresses acute distress, prefer 2.14, then 2.15, then 6.5, when that id is in the list. Do not choose a verse that calls the person weak or tells them to stand up. When the entry expresses warm gratitude, love, family closeness, or quiet contentment, prefer verses about contentment, peace, and steady equanimity (such as 12.14, 6.19, 2.64, or 2.65 when that id is in the list) over a renunciation verse such as 2.71 (giving up all desires and the sense of mine). The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same teaching, across the three notes.
 
 Return JSON only, with this shape:
 {"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
 When the preferred language is not English, also include verseTranslation on the primary and on each alternate. Translate the verified English meaning given in that candidate, faithfully, into the requested language and native script. Do not invent scripture. Do not copy the Sanskrit.
 
 For the primary and for each alternate:
-takeaway: one line, under 140 characters, no line break, specific to their situation, the line they can carry.
-reflection: 3 or 4 warm, grounded sentences. Weave their concrete situation into that verse in your own words.
+Explain what the shloka teaches, and how that teaching meets what the person shared, in warm, grounded, everyday language.
+takeaway: one line, under 140 characters, no line break, drawn directly from the verse's teaching for this moment. It is not a behavioral tip, a task, or a coping instruction.
+reflection: 3 or 4 warm, grounded sentences. Stay with the verse's perspective on this moment.
+Do not use therapist or counsellor phrasing, clinical reassurance, diagnosis, or step-by-step practical life-coaching tips. Do not tell the person to write a list, talk to a manager, take deep breaths, set boundaries, put the phone down, or follow any other action plan.
 Never paste their raw text, and never begin with "This minute was specific".
 Never copy, quote, or paraphrase the verse translation inside reflection. The translation is already shown above the note.
 No greeting. Do not say you are a model.
 Never use an em dash or an en dash in a takeaway or a reflection. Write with periods, commas, and clean sentence breaks. A hyphen inside a word is fine. Those long dashes are not.
 Write the takeaway and the reflection in the requested preferred language, in warm everyday speech. If that language is not English, do not switch back to English.
 mood: exactly one of Calm, Stressed, Anxious, Grateful, Frustrated, Hopeful, Overwhelmed, Energised, Sad, Peaceful. Put mood only on the primary.`;
+
+export const DISTRESS_REFLECTION_PROMPT =
+  "This moment may involve acute distress. Keep the reflection brief, calm, and strictly with the verse. Do not counsel, diagnose, or try to talk the person through a crisis. Do not offer a plan, a breathing exercise, or clinical reassurance. Do not include phone numbers. The app will show real human support separately.";
 
 /** Tried in order when the preferred OpenAI model is missing or rejects the request. */
 export const OPENAI_REFLECTION_FALLBACKS = ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-4o-mini"] as const;
@@ -448,6 +453,7 @@ export function reflectionUserPayload(
     recurring?: RecurringTheme | null;
     arc?: EmotionalArc | null;
     followUp?: FollowUpContext | null;
+    distress?: boolean;
   } = {},
 ): string {
   const preferredLanguage = options.preferredLanguage ?? "en";
@@ -457,7 +463,7 @@ export function reflectionUserPayload(
   const note = recentHeroNote(recent, Boolean(options.recurring));
   return JSON.stringify({
     style:
-      "Write the takeaway and the reflection in natural sentences. Never use an em dash or an en dash. Use periods, commas, and clean sentence breaks instead.",
+      "Write the takeaway and the reflection in natural sentences. Explain what the verse teaches and how it meets this moment. Do not give practical life-coaching tips. Never use an em dash or an en dash. Use periods, commas, and clean sentence breaks instead.",
     words: text,
     matchingText: options.matchingText?.trim() || text,
     preferredLanguage,
@@ -467,6 +473,7 @@ export function reflectionUserPayload(
     ...(recurring ? { recurringTheme: recurring } : {}),
     ...(arc ? { emotionalArc: arc } : {}),
     ...(followUp ? { followUpContext: followUp } : {}),
+    ...(options.distress ? { distress: DISTRESS_REFLECTION_PROMPT } : {}),
     ...(retryHint ? { retry: retryHint } : {}),
   });
 }
@@ -484,6 +491,7 @@ export async function completeReflection(
     recurring?: RecurringTheme | null;
     arc?: EmotionalArc | null;
     followUp?: FollowUpContext | null;
+    distress?: boolean;
   } = {},
 ): Promise<Completion> {
   const models = provider.id === "openai" ? openaiModelChain(provider.model) : [provider.model];
@@ -494,9 +502,10 @@ export async function completeReflection(
     arc: options.arc ?? null,
     followUp: options.followUp ?? null,
   }).join("\n\n");
+  const distressLine = options.distress ? DISTRESS_REFLECTION_PROMPT : "";
   const system = retryHint
-    ? `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}\n\nRetry: ${retryHint}`
-    : `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}`;
+    ? `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}${distressLine ? `\n\n${distressLine}` : ""}\n\nRetry: ${retryHint}`
+    : `${REFLECTION_SYSTEM_PROMPT}\n\n${languageLine}${memoryLine ? `\n\n${memoryLine}` : ""}${distressLine ? `\n\n${distressLine}` : ""}`;
   const user = reflectionUserPayload(text, briefs, recent, retryHint, { ...options, preferredLanguage });
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];

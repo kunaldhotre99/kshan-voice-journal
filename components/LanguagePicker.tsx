@@ -55,6 +55,7 @@ export function LanguageScreen({
       <button type="button" className="btn primary wide" data-testid="language-continue" onClick={() => onContinue(selected)}>
         {copy.continueLabel}
       </button>
+      <p className="fine boundary-footer" data-testid="boundary-footer">{copy.boundaryFooter}</p>
     </section>
   );
 }

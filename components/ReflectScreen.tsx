@@ -12,6 +12,8 @@ import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry, Mood } from "@/lib/types";
 import { MOOD_COLOR, MOODS } from "@/lib/types";
+import { detectsAcuteDistress } from "@/lib/safety";
+import { detectClientCountry, supportResourceForCountry } from "@/lib/support";
 import { displayedVerseTranslation } from "@/lib/verseTranslationCache";
 
 export function ReflectScreen({
@@ -44,6 +46,9 @@ export function ReflectScreen({
   }
 
   const translation = displayedVerseTranslation(verse.translation, preferredLanguage, entry.verseTranslation);
+  const showSupport = entry.showSupportResources === true
+    || detectsAcuteDistress(entry.text, entry.matchingText);
+  const support = supportResourceForCountry(entry.supportCountry ?? detectClientCountry());
 
   async function share() {
     const text = sharePlainText(verse!, entry.takeaway, translation, preferredLanguage);
@@ -157,6 +162,25 @@ export function ReflectScreen({
 
       <p className="badge">{entry.reflectionSource === "model" ? copy.sourceModel : copy.sourceLocal}</p>
       {entry.rateLimited ? <p className="fine rate-note">{copy.rateLimitNote}</p> : null}
+
+      {showSupport ? (
+        <aside className="support-card" data-testid="support-card" role="complementary" aria-labelledby="support-title">
+          <p className="kicker" id="support-title">{copy.supportTitle}</p>
+          <p>{copy.supportBody}</p>
+          {support.lines.length > 0 ? (
+            <ul className="support-lines">
+              {support.lines.map((line) => (
+                <li key={`${line.name}-${line.tel}`}>
+                  <a href={`tel:${line.tel}`}>{line.name} {line.phone}</a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="support-directory">
+            <a href={support.directoryUrl} rel="noreferrer" target="_blank">{copy.supportDirectory}</a>
+          </p>
+        </aside>
+      ) : null}
 
       <div className="row-actions">
         <button type="button" className="btn primary" onClick={() => void share()}>

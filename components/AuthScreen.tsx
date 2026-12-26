@@ -251,6 +251,7 @@ export function AuthScreen({
           </form>
         </>
       )}
+      <p className="fine boundary-footer" data-testid="boundary-footer">{copy.boundaryFooter}</p>
     </section>
   );
 }

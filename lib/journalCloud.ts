@@ -1,11 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   adoptCloud,
-  entryFromRow,
-  entryToRow,
+  canonicalEntry,
   mergeAccountEntries,
   reconcileEntries,
-  type JournalRow,
 } from "./journalSync";
 import {
   clearPendingDeletes,
@@ -22,36 +20,52 @@ import {
 } from "./storage";
 import type { Entry } from "./types";
 
-const TABLE = "journal_entries";
+async function journalAuthHeaders(client: SupabaseClient): Promise<HeadersInit> {
+  const { data } = await client.auth.getSession();
+  const token = data.session?.access_token?.trim() ?? "";
+  if (!token) throw new Error("Could not reach the journal");
+  return {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
+}
+
+async function journalRequest(client: SupabaseClient, init: RequestInit): Promise<Response> {
+  const headers = await journalAuthHeaders(client);
+  const response = await fetch("/api/journal", { ...init, headers });
+  if (!response.ok) throw new Error("Could not reach the journal");
+  return response;
+}
 
 export async function fetchCloudEntries(client: SupabaseClient, userId: string): Promise<Entry[]> {
-  const { data, error } = await client.from(TABLE).select("*").eq("user_id", userId).order("created_at", { ascending: false });
-  if (error) throw new Error("Could not reach the journal");
-  const rows = Array.isArray(data) ? data : [];
+  const response = await journalRequest(client, { method: "GET" });
+  const payload = (await response.json()) as { entries?: unknown };
+  const rows = Array.isArray(payload.entries) ? payload.entries : [];
   const entries: Entry[] = [];
   for (const row of rows) {
-    const entry = entryFromRow(row, userId);
+    if (!row || typeof row !== "object") continue;
+    const entry = canonicalEntry(row as Entry);
     if (entry) entries.push(entry);
   }
+  void userId;
   return entries;
 }
 
 export async function upsertCloudEntries(client: SupabaseClient, userId: string, entries: Entry[]): Promise<void> {
   if (entries.length === 0) return;
-  const rows: JournalRow[] = entries.map((entry) => entryToRow(entry, userId));
-  const { error } = await client.from(TABLE).upsert(rows, { onConflict: "user_id,id" });
-  if (error) throw new Error("Could not save the journal");
+  void userId;
+  await journalRequest(client, { method: "POST", body: JSON.stringify({ entries }) });
 }
 
 export async function deleteCloudEntries(client: SupabaseClient, userId: string, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
-  const { error } = await client.from(TABLE).delete().eq("user_id", userId).in("id", ids);
-  if (error) throw new Error("Could not update the journal");
+  void userId;
+  await journalRequest(client, { method: "DELETE", body: JSON.stringify({ ids }) });
 }
 
 export async function deleteAllCloudEntries(client: SupabaseClient, userId: string): Promise<void> {
-  const { error } = await client.from(TABLE).delete().eq("user_id", userId);
-  if (error) throw new Error("Could not clear the journal");
+  void userId;
+  await journalRequest(client, { method: "DELETE", body: JSON.stringify({ all: true }) });
 }
 
 async function flushPendingDeletes(client: SupabaseClient, userId: string): Promise<string[]> {

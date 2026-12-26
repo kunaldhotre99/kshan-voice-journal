@@ -14,7 +14,9 @@ import { getShloka } from "./shlokas";
 import { acceptModelReflection, acceptVerseTranslation, containsVerbatimPassage } from "./guard";
 import { parsePreferredLanguage, type PreferredLanguage } from "./language";
 import { normalize } from "./normalize";
+import { detectsAcuteDistress } from "./safety";
 import { SAMPLE_HISTORY } from "./samples";
+import { parseCountryCode } from "./support";
 import { startOfDay } from "./trends";
 
 function shortMeaning(translation: string): string {
@@ -33,7 +35,7 @@ function namedTopic(text: string, fallback: string): string {
 function recurringLead(text: string, count: number): string {
   const named = namedTopic(text, "This worry");
   if (count <= 1) {
-    return `${named} has come back, and it is still weighing on you. A different verse can meet it without repeating the earlier step.`;
+    return `${named} has come back, and it is still weighing on you. A different verse can meet it without repeating the earlier teaching.`;
   }
   return `${named} is still with you. This minute can take a fresh angle, without repeating the advice already offered.`;
 }
@@ -50,6 +52,7 @@ function followUpLead(topic: string, today: string): string {
 }
 
 function entryMood(text: string): Mood {
+  if (detectsAcuteDistress(text)) return "Sad";
   const detected = detectMood(text);
   const norm = text.toLowerCase();
   if (/grateful|thankful/.test(norm) && /got through|it is over|finally|relieved|relief/.test(norm)) return "Grateful";
@@ -158,6 +161,7 @@ export function createLocalEntry(input: {
     reflectionSource: "local",
     alternates,
     widgetCluster,
+    ...(detectsAcuteDistress(text, matchText) ? { showSupportResources: true } : {}),
   };
 }
 
@@ -284,6 +288,8 @@ export function applyModelReflection(
     clusterIds?: unknown;
     alternates?: unknown;
     verseTranslation?: unknown;
+    showSupportResources?: unknown;
+    supportResource?: unknown;
   },
   options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
 ): Entry | null {
@@ -340,7 +346,7 @@ export function applyModelReflection(
         takeaway: note?.takeaway ?? (shloka ? composeReflection(local.text, shloka, index).takeaway : takeaway),
       };
     });
-    return {
+    return withSupportFlags({
       ...local,
       verseId: verse.id,
       explanation,
@@ -352,7 +358,7 @@ export function applyModelReflection(
       reflectionSource: "model",
       ...(mood ? { mood, moods: undefined } : {}),
       ...(retrievalEngine ? { retrievalEngine } : {}),
-    };
+    }, data, options.matchingText);
   }
   const clusterIds = retrievalEngine === "openai-embeddings" ? guidanceIds(data.clusterIds, 6) : [];
   const base = clusterIds.length >= 3 ? entryFromCluster(local, clusterIds) : local;
@@ -363,7 +369,30 @@ export function applyModelReflection(
     { mood: mood ?? undefined, reflectionSource: "model" },
   );
   if (!focused) return null;
-  return retrievalEngine ? { ...focused, retrievalEngine } : focused;
+  return withSupportFlags(retrievalEngine ? { ...focused, retrievalEngine } : focused, data, options.matchingText);
+}
+
+function supportCountryFromPayload(value: unknown): string | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const country = parseCountryCode((value as { country?: unknown }).country);
+  return country ?? undefined;
+}
+
+function withSupportFlags(
+  entry: Entry,
+  data: { showSupportResources?: unknown; supportResource?: unknown },
+  matchingText?: string,
+): Entry {
+  const flagged = data.showSupportResources === true
+    || entry.showSupportResources === true
+    || detectsAcuteDistress(entry.text, matchingText, entry.matchingText);
+  const supportCountry = supportCountryFromPayload(data.supportResource) ?? entry.supportCountry;
+  if (!flagged && !supportCountry) return entry;
+  return {
+    ...entry,
+    ...(flagged ? { showSupportResources: true } : {}),
+    ...(supportCountry ? { supportCountry } : {}),
+  };
 }
 
 /** Keeps the on-phone verse when the server asks the client to fall back. */
@@ -372,8 +401,8 @@ export function applyReflectPayload(
   data: Record<string, unknown>,
   options: { preferredLanguage?: PreferredLanguage; matchingText?: string } = {},
 ): Entry {
-  if (data.rateLimited === true) return { ...local, rateLimited: true };
-  return applyModelReflection(local, data, options) ?? local;
+  if (data.rateLimited === true) return withSupportFlags({ ...local, rateLimited: true }, data, options.matchingText);
+  return withSupportFlags(applyModelReflection(local, data, options) ?? local, data, options.matchingText);
 }
 
 function sameOpening(notes: string[]): boolean {
@@ -471,7 +500,6 @@ export async function createEntry(input: {
       signal: controller.signal,
     });
     clearTimeout(timer);
-    if (!response.ok) return local;
     const data = (await response.json()) as {
       rateLimited?: unknown;
       verseId?: unknown;
@@ -483,9 +511,12 @@ export async function createEntry(input: {
       clusterIds?: unknown;
       alternates?: unknown;
       verseTranslation?: unknown;
+      showSupportResources?: unknown;
+      supportResource?: unknown;
     };
+    if (!response.ok) return withSupportFlags(local, data, matchingText);
     return applyReflectPayload(local, data, { preferredLanguage, matchingText });
   } catch {
-    return local;
+    return withSupportFlags(local, {}, matchingText);
   }
 }

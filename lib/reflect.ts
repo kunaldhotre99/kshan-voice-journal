@@ -1,5 +1,6 @@
 import { containsVerbatimPassage } from "./guard";
 import { normalize } from "./normalize";
+import { detectsAcuteDistress } from "./safety";
 import type { ReflectionSource, RetrievalEngine, Shloka, Theme } from "./types";
 
 const TOPIC_CUES: Array<{ label: string; pattern: RegExp }> = [
@@ -190,7 +191,18 @@ function practiceLine(text: string, verse: Shloka, topic: string): string {
   return fill(verse.practice, topic);
 }
 
+function distressReflection(verse: Shloka): Reflection {
+  const teaching = verse.takeaway.replace(/\s+/g, " ").trim();
+  const explanation = humanizeDashes(
+    `This minute is heavier than a plan can hold. Bhagavad Gita ${verse.id} stays with that weight and does not try to manage it. ${teaching}`,
+  );
+  let takeaway = humanizeDashes(teaching);
+  if (takeaway.length > 140) takeaway = `${takeaway.slice(0, 139).trimEnd()}…`;
+  return { explanation, takeaway, topic: verse.topicFallback, themes: verse.themes };
+}
+
 export function composeReflection(text: string, verse: Shloka, slot = 0, continuity?: string): Reflection {
+  if (detectsAcuteDistress(text)) return distressReflection(verse);
   const topic = pickTopic(text) ?? verse.topicFallback;
   const place = ((slot % 3) + 3) % 3;
   const bridge = fill(verse.bridge, topic);

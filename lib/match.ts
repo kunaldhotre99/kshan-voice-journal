@@ -1,4 +1,5 @@
 import { normalize } from "./normalize";
+import { detectsAcuteDistress } from "./safety";
 import { neighbourBoost } from "./similarity";
 import { FALLBACK_VERSE_ID, getShloka, GUIDANCE } from "./shlokas";
 import type { Shloka, Theme } from "./types";
@@ -30,6 +31,12 @@ export const PRESSURE_ANCHORS = ["2.47", "2.48", "6.5"] as const;
 
 /** Contentment and steady peace, preferred over renunciation for warm gratitude. */
 export const CONTENTMENT_ANCHORS = ["12.14", "6.19", "2.64", "2.65"] as const;
+
+/** Calm verses for acute distress. 2.14 leads. 2.3 is kept out of this set. */
+export const DISTRESS_ANCHORS = ["2.14", "2.15", "6.5"] as const;
+
+/** Verses that call a person weak or tell them to stand up. Not offered in crisis. */
+const HARSH_IN_DISTRESS = new Set(["2.2", "2.3"]);
 
 const PRESSURE_SIGNAL =
   /\bexams?\b|\btests?\b|\binterviews?\b|deadlines?|\burgent\b|need to pass|driving|vicroads|licen[cs]e|\bperformance\b|\boutcome\b|\bwork\b|\bjob\b|\brole\b|\bcareer\b|good enough|the review|\bstudying\b|\bstudies\b|\bstudy\b/;
@@ -321,12 +328,40 @@ function buildCluster(primary: Shloka, ordered: Scored[]): Shloka[] {
   return picked.slice(0, CLUSTER_SIZE);
 }
 
+function distressPrimary(avoid: Set<string>): Scored | null {
+  for (const id of DISTRESS_ANCHORS) {
+    if (avoid.has(id)) continue;
+    const verse = getShloka(id);
+    if (verse && verse.kind === "guidance") return { verse, score: 1, hits: [] };
+  }
+  return null;
+}
+
+function calmCluster(primary: Shloka, ordered: Scored[]): Shloka[] {
+  const picked: Shloka[] = [primary];
+  for (const id of DISTRESS_ANCHORS) {
+    const verse = getShloka(id);
+    if (!verse || verse.kind !== "guidance" || HARSH_IN_DISTRESS.has(verse.id)) continue;
+    if (picked.some((item) => item.id === verse.id)) continue;
+    picked.push(verse);
+  }
+  for (const row of ordered) {
+    if (picked.length >= CLUSTER_SIZE) break;
+    if (row.verse.kind !== "guidance" || HARSH_IN_DISTRESS.has(row.verse.id)) continue;
+    if (picked.some((item) => item.id === row.verse.id)) continue;
+    picked.push(row.verse);
+  }
+  return picked.slice(0, CLUSTER_SIZE);
+}
+
 export function matchNeighbourhood(text: string, options?: MatchOptions): Neighbourhood {
   const avoid = avoidedIds(options);
   const ordered = nudgePrevious(rowsFor(text, options), previousVerseId(options));
-  const chosen = choosePrimary(ordered, avoid);
+  const distress = detectsAcuteDistress(text);
+  const chosen = (distress ? distressPrimary(avoid) : null) ?? choosePrimary(ordered, avoid);
   const clusterSource = withoutAvoided(ordered, avoid);
-  const cluster = buildCluster(chosen.verse, clusterSource).filter((verse) => verse.kind === "guidance");
+  const cluster = (distress ? calmCluster(chosen.verse, clusterSource) : buildCluster(chosen.verse, clusterSource))
+    .filter((verse) => verse.kind === "guidance");
   const alternates = cluster.filter((verse) => verse.id !== chosen.verse.id).slice(0, 2);
   return {
     primary: chosen.verse,
@@ -362,8 +397,10 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
   const picked: Shloka[] = [];
   const themeCount = new Map<string, number>();
 
+  const distress = detectsAcuteDistress(text);
   function add(verse: Shloka | undefined, force: boolean, allowAvoided = false): void {
     if (!verse || verse.kind !== "guidance") return;
+    if (distress && HARSH_IN_DISTRESS.has(verse.id)) return;
     if (!allowAvoided && avoid.has(verse.id)) return;
     if (picked.some((item) => item.id === verse.id)) return;
     if (picked.length >= CANDIDATE_MAX) return;
@@ -374,10 +411,12 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
     themeCount.set(theme, count + 1);
   }
 
-  if (hasPressureSignal(text)) {
+  if (detectsAcuteDistress(text)) {
+    for (const id of DISTRESS_ANCHORS) add(getShloka(id), true);
+  } else if (hasPressureSignal(text)) {
     for (const id of PRESSURE_ANCHORS) add(getShloka(id), true);
   }
-  if (hasContentmentSignal(text)) {
+  if (!detectsAcuteDistress(text) && hasContentmentSignal(text)) {
     for (const id of CONTENTMENT_ANCHORS) add(getShloka(id), true);
   }
 

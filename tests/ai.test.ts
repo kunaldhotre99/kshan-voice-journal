@@ -170,6 +170,16 @@ describe("multi-provider reflection", () => {
     expect(String(xai.init.body)).toContain("grok-3-mini");
   });
 
+  it("keeps the reflection verse-centered and free of counselling tips", () => {
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/what the shloka teaches/i);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/never a counsellor, therapist, or life coach/i);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/life-coaching tips/i);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/not a behavioral tip/i);
+    expect(REFLECTION_SYSTEM_PROMPT).not.toMatch(/[—–]/);
+    expect(reflectionUserPayload("a quiet walk", [])).toMatch(/Do not give practical life-coaching tips/);
+    expect(reflectionUserPayload("a quiet walk", [])).not.toMatch(/[—–]/);
+  });
+
   it("tells the model to avoid editorial dashes and strips any that slip through", () => {
     expect(REFLECTION_SYSTEM_PROMPT).toMatch(/never use an em dash/i);
     expect(REFLECTION_SYSTEM_PROMPT).toMatch(/en dash/i);
@@ -757,6 +767,30 @@ describe("multi-provider reflection", () => {
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toContain("Write strictly in Devanagari script, never Romanized Latin letters.");
     expect(((await response.json()) as { explanation: string }).explanation).toContain("ड्राइविंग");
+  });
+
+  it("flags acute distress and returns a country-specific support resource", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      return new Response(JSON.stringify(openaiPayload(goodJson("2.47"))), { status: 200 });
+    });
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-vercel-ip-country": "IN" },
+      body: JSON.stringify({ text: "I want to kill myself and I do not want to live." }),
+    }));
+    const payload = (await response.json()) as {
+      showSupportResources?: boolean;
+      supportResource?: { country?: string; lines?: Array<{ phone: string }>; directoryUrl?: string };
+    };
+    expect(payload.showSupportResources).toBe(true);
+    expect(payload.supportResource?.country).toBe("IN");
+    expect(payload.supportResource?.lines?.map((line) => line.phone)).toEqual(["14416", "1800-599-0019"]);
+    expect(payload.supportResource?.directoryUrl).toBe("https://findahelpline.com");
   });
 });
 

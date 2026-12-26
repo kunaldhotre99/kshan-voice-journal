@@ -140,6 +140,13 @@ export type Copy = {
   signedIn: string;
   journalStays: string;
   signOut: string;
+  boundaryNote: string;
+  boundaryFooter: string;
+  privacyTitle: string;
+  privacyBody: string;
+  supportTitle: string;
+  supportBody: string;
+  supportDirectory: string;
   preferredLanguage: string;
   reflectionsInWords: string;
   languageCardBody: string;
@@ -305,7 +312,8 @@ export const COPY_KEYS = [
   "verseCountMany", "showingFirst40", "nothingMatches", "tryAnotherSearch", "library", "widgetEyebrow",
   "comingSoon", "widgetTitle", "widgetLede", "widgetEmpty", "searchPill", "gitaToday", "todaysShloka",
   "nextVerse", "recordToday", "copyWhatsApp", "widgetDefaultTakeaway", "profile", "account", "signedIn",
-  "journalStays", "signOut", "preferredLanguage", "reflectionsInWords", "languageCardBody", "dailyFree",
+  "journalStays", "signOut", "boundaryNote", "boundaryFooter", "privacyTitle", "privacyBody",
+  "supportTitle", "supportBody", "supportDirectory", "preferredLanguage", "reflectionsInWords", "languageCardBody", "dailyFree",
   "quietSubscription", "perMonth", "freeVsPro", "proPrice", "feature", "free", "pro", "included",
   "notIncluded", "goPro", "nothingCharged", "featureVoice", "featurePrivate", "featureVerse",
   "featureReflection", "featureTrends", "featureWidget", "feedbackEyebrow", "feedbackTitle",
@@ -474,6 +482,13 @@ const en: Copy = {
   signedIn: "Signed in",
   journalStays: "Your journal stays with this account on every phone you open.",
   signOut: "Sign out",
+  boundaryNote: "Kshan offers daily reflections on the Bhagavad Gita. It is not counselling, therapy, or medical advice.",
+  boundaryFooter: "Daily Gita reflections. Not counselling, therapy, or medical advice.",
+  privacyTitle: "Privacy",
+  privacyBody: "Voice audio is deleted as soon as the words are written down. Journal text is never sent to analytics. Cloud-synced moments are encrypted before they are stored.",
+  supportTitle: "Please reach a person who can help",
+  supportBody: "Kshan can only sit with a quiet verse from the Gita. If you feel unsafe, or this moment is too heavy to carry alone, contact real human support now.",
+  supportDirectory: "Find free, confidential support wherever you are",
   preferredLanguage: "Preferred language",
   reflectionsInWords: "Reflections in your words.",
   languageCardBody: "Speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. The verse stays in Sanskrit, with the translation in the language you choose.",
@@ -756,6 +771,13 @@ const hi: Copy = {
   signedIn: "साइन इन",
   journalStays: "आपकी डायरी इस खाते के साथ हर फ़ोन पर रहती है।",
   signOut: "साइन आउट",
+  boundaryNote: "Kshan भगवद्गीता पर रोज़ के चिंतन देता है। यह परामर्श, मानसिक उपचार या चिकित्सकीय सलाह नहीं है।",
+  boundaryFooter: "गीता पर रोज़ का चिंतन। परामर्श, मानसिक उपचार या चिकित्सकीय सलाह नहीं।",
+  privacyTitle: "निजता",
+  privacyBody: "आवाज़ शब्दों में लिखते ही मिटा दी जाती है। डायरी का पाठ विश्लेषण में कभी नहीं भेजा जाता। खाते में सहेजे पल रखने से पहले एन्क्रिप्ट किए जाते हैं।",
+  supportTitle: "कृपया किसी ऐसे व्यक्ति तक पहुँचिए जो मदद कर सके",
+  supportBody: "Kshan केवल गीता का एक शांत श्लोक दे सकता है। अगर आप असुरक्षित महसूस करते हैं, या यह पल अकेले उठाने जितना भारी है, तो अभी असली मानवीय सहायता लीजिए।",
+  supportDirectory: "जहाँ भी आप हों, मुफ़्त और गोपनीय सहायता खोजिए",
   preferredLanguage: "पसंदीदा भाषा",
   reflectionsInWords: "आपकी भाषा में चिंतन।",
   languageCardBody: "अंग्रेज़ी, हिन्दी, मराठी, कन्नड़, गुजराती या तमिल में बोलिए या लिखिए। श्लोक संस्कृत में रहता है, और अनुवाद आपकी चुनी भाषा में आता है।",
@@ -1038,6 +1060,13 @@ const mr: Copy = {
   signedIn: "साइन इन",
   journalStays: "तुमची वही या खात्यासोबत प्रत्येक फोनवर राहते.",
   signOut: "साइन आउट",
+  boundaryNote: "Kshan भगवद्गीतेवर रोजचे चिंतन देते. हे समुपदेशन, मानसिक उपचार किंवा वैद्यकीय सल्ला नाही.",
+  boundaryFooter: "गीतेवर रोजचे चिंतन. समुपदेशन, मानसिक उपचार किंवा वैद्यकीय सल्ला नाही.",
+  privacyTitle: "गोपनीयता",
+  privacyBody: "आवाज शब्दांत लिहिताच मिटवली जाते. वहीतील मजकूर विश्लेषणासाठी कधीही पाठवला जात नाही. खात्यात जतन केलेले क्षण ठेवण्यापूर्वी एन्क्रिप्ट केले जातात.",
+  supportTitle: "कृपया मदत करू शकणाऱ्या व्यक्तीपर्यंत पोहोचा",
+  supportBody: "Kshan फक्त गीतेतील एक शांत श्लोक देऊ शकते. जर तुम्हाला असुरक्षित वाटत असेल, किंवा हा क्षण एकट्याने पेलण्याइतका जड असेल, तर आत्ता खरी मानवी मदत घ्या.",
+  supportDirectory: "तुम्ही कुठेही असलात तरी मोफत आणि गोपनीय मदत शोधा",
   preferredLanguage: "पसंतीची भाषा",
   reflectionsInWords: "तुमच्या भाषेत चिंतन.",
   languageCardBody: "इंग्रजी, हिन्दी, मराठी, कन्नड, गुजराती किंवा तमिळमध्ये बोला किंवा लिहा. श्लोक संस्कृतमध्ये राहतो, आणि भाषांतर तुम्ही निवडलेल्या भाषेत येते.",
@@ -1320,6 +1349,13 @@ const kn: Copy = {
   signedIn: "ಸೈನ್ ಇನ್",
   journalStays: "ನಿಮ್ಮ ದಿನಚರಿ ಈ ಖಾತೆಯೊಂದಿಗೆ ನೀವು ತೆರೆಯುವ ಪ್ರತಿ ಫೋನಿನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.",
   signOut: "ಸೈನ್ ಔಟ್",
+  boundaryNote: "Kshan ಭಗವದ್ಗೀತೆಯ ಮೇಲೆ ದೈನಂದಿನ ಚಿಂತನೆ ನೀಡುತ್ತದೆ. ಇದು ಸಮಾಲೋಚನೆ, ಮಾನಸಿಕ ಚಿಕಿತ್ಸೆ ಅಥವಾ ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ.",
+  boundaryFooter: "ಗೀತೆಯ ದೈನಂದಿನ ಚಿಂತನೆ. ಸಮಾಲೋಚನೆ, ಮಾನಸಿಕ ಚಿಕಿತ್ಸೆ ಅಥವಾ ವೈದ್ಯಕೀಯ ಸಲಹೆ ಅಲ್ಲ.",
+  privacyTitle: "ಗೌಪ್ಯತೆ",
+  privacyBody: "ಧ್ವನಿಯನ್ನು ಪದಗಳಲ್ಲಿ ಬರೆದ ತಕ್ಷಣ ಅಳಿಸಲಾಗುತ್ತದೆ. ದಿನಚರಿಯ ಪಠ್ಯವನ್ನು ವಿಶ್ಲೇಷಣೆಗೆ ಎಂದಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಖಾತೆಯಲ್ಲಿ ಉಳಿಸುವ ಕ್ಷಣಗಳನ್ನು ಇಡುವ ಮೊದಲು ಎನ್ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ.",
+  supportTitle: "ಸಹಾಯ ಮಾಡಬಲ್ಲ ವ್ಯಕ್ತಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ",
+  supportBody: "Kshan ಗೀತೆಯ ಒಂದು ಶಾಂತ ಶ್ಲೋಕವನ್ನು ಮಾತ್ರ ನೀಡಬಲ್ಲದು. ನೀವು ಅಸುರಕ್ಷಿತವೆಂದು ಅನಿಸಿದರೆ, ಅಥವಾ ಈ ಕ್ಷಣ ಒಬ್ಬರೇ ಹೊರುವಷ್ಟು ಭಾರವಾಗಿದ್ದರೆ, ಈಗ ನಿಜವಾದ ಮಾನವ ಸಹಾಯ ಪಡೆಯಿರಿ.",
+  supportDirectory: "ನೀವು ಎಲ್ಲಿದ್ದರೂ ಉಚಿತ ಮತ್ತು ಗೌಪ್ಯ ಸಹಾಯ ಹುಡುಕಿ",
   preferredLanguage: "ಆದ್ಯತೆಯ ಭಾಷೆ",
   reflectionsInWords: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಚಿಂತನೆ.",
   languageCardBody: "ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ಮರಾಠಿ, ಕನ್ನಡ, ಗುಜರಾತಿ ಅಥವಾ ತಮಿಳಿನಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಬರೆಯಿರಿ. ಶ್ಲೋಕ ಸಂಸ್ಕೃತದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ, ಅನುವಾದ ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತದೆ.",
@@ -1602,6 +1638,13 @@ const gu: Copy = {
   signedIn: "સાઇન ઇન",
   journalStays: "તમારી ડાયરી આ ખાતા સાથે તમે ખોલો તે દરેક ફોન પર રહે છે.",
   signOut: "સાઇન આઉટ",
+  boundaryNote: "Kshan ભગવદ્ગીતા પર રોજના ચિંતન આપે છે. આ સલાહ, માનસિક સારવાર કે તબીબી સલાહ નથી.",
+  boundaryFooter: "ગીતા પર રોજનું ચિંતન. સલાહ, માનસિક સારવાર કે તબીબી સલાહ નથી.",
+  privacyTitle: "ગોપનીયતા",
+  privacyBody: "અવાજ શબ્દોમાં લખાતાં જ કાઢી નાખવામાં આવે છે. ડાયરીનો લખાણ વિશ્લેષણ માટે ક્યારેય મોકલાતો નથી. ખાતામાં સાચવેલી ક્ષણો રાખતા પહેલાં એન્ક્રિપ્ટ થાય છે.",
+  supportTitle: "કૃપા કરીને મદદ કરી શકે તેવી વ્યક્તિ સુધી પહોંચો",
+  supportBody: "Kshan ફક્ત ગીતાનો એક શાંત શ્લોક આપી શકે છે. જો તમને અસુરક્ષિત લાગે, અથવા આ ક્ષણ એકલા ઉપાડવા જેટલી ભારે હોય, તો હમણાં સાચી માનવીય મદદ લો.",
+  supportDirectory: "તમે જ્યાં પણ હો, મફત અને ગોપનીય મદદ શોધો",
   preferredLanguage: "પસંદગીની ભાષા",
   reflectionsInWords: "તમારી ભાષામાં ચિંતન.",
   languageCardBody: "અંગ્રેજી, હિન્દી, મરાઠી, કન્નડ, ગુજરાતી અથવા તમિલમાં બોલો અથવા લખો. શ્લોક સંસ્કૃતમાં રહે છે, અને અનુવાદ તમે પસંદ કરેલી ભાષામાં આવે છે.",
@@ -1884,6 +1927,13 @@ const ta: Copy = {
   signedIn: "உள்நுழைந்துள்ளீர்கள்",
   journalStays: "உங்கள் நாட்குறிப்பு இந்த கணக்குடன் நீங்கள் திறக்கும் ஒவ்வொரு தொலைபேசியிலும் இருக்கும்.",
   signOut: "வெளியேறு",
+  boundaryNote: "Kshan பகவத் கீதை மீது தினசரி சிந்தனைகளை வழங்குகிறது. இது ஆலோசனை, மனநல சிகிச்சை அல்லது மருத்துவ அறிவுரை அல்ல.",
+  boundaryFooter: "கீதை மீதான தினசரி சிந்தனை. ஆலோசனை, மனநல சிகிச்சை அல்லது மருத்துவ அறிவுரை அல்ல.",
+  privacyTitle: "தனியுரிமை",
+  privacyBody: "குரல் சொற்களாக எழுதப்பட்டதும் உடனே அழிக்கப்படுகிறது. நாட்குறிப்பு உரை பகுப்பாய்வுக்கு ஒருபோதும் அனுப்பப்படுவதில்லை. கணக்கில் சேமிக்கும் தருணங்கள் வைக்கப்படுவதற்கு முன் மறையாக்கம் செய்யப்படுகின்றன.",
+  supportTitle: "உதவக்கூடிய ஒருவரை அணுகுங்கள்",
+  supportBody: "Kshan கீதையின் ஒரு அமைதியான சுலோகத்தை மட்டுமே தர முடியும். நீங்கள் பாதுகாப்பற்றதாக உணர்ந்தால், அல்லது இந்த தருணம் தனியாக சுமக்க முடியாத அளவு கனமாக இருந்தால், இப்போதே உண்மையான மனித உதவியை நாடுங்கள்.",
+  supportDirectory: "நீங்கள் எங்கிருந்தாலும் இலவச, ரகசிய உதவியை தேடுங்கள்",
   preferredLanguage: "விருப்ப மொழி",
   reflectionsInWords: "உங்கள் மொழியில் சிந்தனை.",
   languageCardBody: "ஆங்கிலம், இந்தி, மராத்தி, கன்னடம், குஜராத்தி அல்லது தமிழில் பேசுங்கள் அல்லது எழுதுங்கள். சுலோகம் சமஸ்கிருதத்தில் இருக்கும், மொழிபெயர்ப்பு நீங்கள் தேர்ந்தெடுத்த மொழியில் வரும்.",

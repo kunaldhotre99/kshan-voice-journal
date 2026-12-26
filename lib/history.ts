@@ -558,9 +558,9 @@ export function recurringPromptBlock(theme: RecurringTheme): string {
   return [
     `The user has returned to the same worry, ${theme.topic}, ${times} over recent check-ins.`,
     "Gently acknowledge that this is still weighing on them. Stay warm and supportive. Do not sound clinical or robotic.",
-    "Do not repeat the earlier advice or the earlier framing.",
+    "Do not repeat the earlier teaching or the earlier framing.",
     "Offer a genuinely fresh angle rooted in the newly matched shloka.",
-    "You may gently ask whether the earlier step felt tough to try, or offer a complementary Gita perspective such as steadiness, self-compassion, letting go of outcomes, or taking a calmer breath.",
+    "Stay with what this new verse teaches. Do not give a practical step, a breathing exercise, or life-coaching advice.",
     "Do not choose a verse already offered for this same worry when another candidate fits.",
     advice ? `Verses and advice already offered: ${advice}` : "",
   ]
