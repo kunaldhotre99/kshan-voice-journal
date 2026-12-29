@@ -13,6 +13,7 @@ import { heroRecencyLabel, type CandidateBrief, type RecentHero } from "./match"
 import { parseMood } from "./mood";
 import { normalize } from "./normalize";
 import { humanizeDashes } from "./reflect";
+import { readAcuteDistressFlag } from "./safety";
 import { getShloka } from "./shlokas";
 import type { Mood } from "./types";
 
@@ -28,10 +29,10 @@ export const REFLECT_SERVER_TIMEOUT_MS = 48000;
 
 export const REFLECTION_SYSTEM_PROMPT = `You write the reflection for Kshan, a one-minute journal with the Bhagavad Gita. You are a quiet companion to the verse, never a counsellor, therapist, or life coach. You are given the person's own words and a list of verified Bhagavad Gita verses. Choose a primary verseId and exactly two alternate verseIds from that list. All three ids must be different. Never invent a verse, a chapter, or Sanskrit. Never quote or echo the Sanskrit shloka text itself in Devanagari or transliteration.
 
-Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. If the minute expresses acute distress, prefer 2.14, then 2.15, then 6.5, when that id is in the list. Do not choose a verse that calls the person weak or tells them to stand up. When the entry expresses warm gratitude, love, family closeness, or quiet contentment, prefer verses about contentment, peace, and steady equanimity (such as 12.14, 6.19, 2.64, or 2.65 when that id is in the list) over a renunciation verse such as 2.71 (giving up all desires and the sense of mine). The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same teaching, across the three notes.
+Choose the primary verse whose meaning meets this minute. For a high-stakes exam, test, interview, performance, or any moment where the person is clinging to an outcome (a licence, a job, a move, a result), prefer 2.47, 2.48, or 6.5 as the primary when that id is in the list. 2.47 is the right to act without owning the fruit. 2.48 is evenness in success and in failure. 6.5 is refusing to side with the voice that sinks you. If the minute has no clear situation, choose 2.14 when it is listed. If the minute expresses acute distress, prefer 2.14, then 2.15, then 6.5, when that id is in the list. Do not choose a verse that calls the person weak or tells them to stand up. Always include acuteDistress in the JSON as true or false. Set acuteDistress to true only when the person's meaning is that they may want to die, end their life, disappear, never wake up, or not go on living, including indirect or euphemistic wording. Ordinary stress, exam worry, grief, tiredness, overwhelm, and frustration are not acute distress. If acuteDistress is true, prefer 2.14, then 2.15, then 6.5, keep the reflection brief, and do not choose 2.2 or 2.3. When the entry expresses warm gratitude, love, family closeness, or quiet contentment, prefer verses about contentment, peace, and steady equanimity (such as 12.14, 6.19, 2.64, or 2.65 when that id is in the list) over a renunciation verse such as 2.71 (giving up all desires and the sense of mine). The two alternates must be two other ids from the list. Each of the three verses must offer a genuinely different angle on this same situation. Do not repeat the same opening sentence, or the same teaching, across the three notes.
 
 Return JSON only, with this shape:
-{"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
+{"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","acuteDistress":false,"alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
 When the preferred language is not English, also include verseTranslation on the primary and on each alternate. Translate the verified English meaning given in that candidate, faithfully, into the requested language and native script. Do not invent scripture. Do not copy the Sanskrit.
 
 For the primary and for each alternate:
@@ -271,6 +272,7 @@ export type ChosenReflection = {
   takeaway: string;
   verseTranslation?: string;
   mood: Mood | null;
+  acuteDistress: boolean;
   alternates: VerseNote[];
 };
 
@@ -421,6 +423,7 @@ export function acceptChosenReflection(input: {
       takeaway: acceptedPrimary.takeaway,
       ...(acceptedPrimary.verseTranslation ? { verseTranslation: acceptedPrimary.verseTranslation } : {}),
       mood: parseMood(parsed.mood),
+      acuteDistress: readAcuteDistressFlag(parsed.acuteDistress),
       alternates,
     },
   };

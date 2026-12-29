@@ -1,4 +1,4 @@
-import { acceptChosenReflection, completeReflection, guardRetryHint, REFLECT_SERVER_TIMEOUT_MS, resolveProvider } from "@/lib/ai";
+import { acceptChosenReflection, completeReflection, guardRetryHint, parseModelJson, REFLECT_SERVER_TIMEOUT_MS, resolveProvider } from "@/lib/ai";
 import { neuralMatch } from "@/lib/embeddings";
 import {
   avoidedVerseIds,
@@ -8,14 +8,19 @@ import {
   sanitizeRecentHistory,
 } from "@/lib/history";
 import { parsePreferredLanguage } from "@/lib/language";
-import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates } from "@/lib/match";
+import { briefCandidates, DISTRESS_ANCHORS, matchNeighbourhood, normalizeRecent, selectCandidates } from "@/lib/match";
 import type { MatchOptions, Neighbourhood } from "@/lib/match";
 import { paidAccessResponse, requirePaidAccess } from "@/lib/entitlement";
 import { clientAddress, consumeDailyReflect } from "@/lib/rateLimit";
-import { detectsAcuteDistress } from "@/lib/safety";
+import { composeReflection } from "@/lib/reflect";
+import { detectsAcuteDistress, readAcuteDistressFlag } from "@/lib/safety";
+import { getShloka } from "@/lib/shlokas";
 import { countryFromRequest, supportResourceForCountry } from "@/lib/support";
 import { englishMatchingText } from "@/lib/transcribe";
 import type { RetrievalEngine, Shloka } from "@/lib/types";
+
+const HARSH_IN_DISTRESS = new Set(["2.2", "2.3"]);
+const CALM_DISTRESS_VERSES = new Set<string>(DISTRESS_ANCHORS);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,9 +71,16 @@ export async function POST(request: Request) {
   const preferredLanguage = parsePreferredLanguage(body.preferredLanguage) ?? "en";
   const matchingHint = typeof body.matchingText === "string" ? body.matchingText : "";
   let distress = detectsAcuteDistress(text, matchingHint);
-  let support = distress
+  let support: { showSupportResources?: true; supportResource?: ReturnType<typeof supportResourceForCountry> } = distress
     ? { showSupportResources: true as const, supportResource: supportResourceForCountry(countryFromRequest(request)) }
     : {};
+  const markSupport = () => {
+    distress = true;
+    support = {
+      showSupportResources: true,
+      supportResource: supportResourceForCountry(countryFromRequest(request)),
+    };
+  };
   const quota = consumeDailyReflect(clientAddress(request));
   if (!quota.allowed) {
     return Response.json({
@@ -95,16 +107,12 @@ export async function POST(request: Request) {
       signal: controller.signal,
     });
     if (!distress && detectsAcuteDistress(text, matchingText)) {
-      distress = true;
-      support = {
-        showSupportResources: true,
-        supportResource: supportResourceForCountry(countryFromRequest(request)),
-      };
+      markSupport();
     }
     const englishHistory = await englishRecentHistory(history, { signal: controller.signal });
     const memory = readHistoryMemory(matchingText, englishHistory);
     const avoidVerseIds = avoidedVerseIds({ recent, history: englishHistory, recurring: memory.recurring });
-    const matchOptions: MatchOptions = { recent, avoidVerseIds };
+    const matchOptions: MatchOptions = { recent, avoidVerseIds, distress };
     const retrieved = await retrieve(memory.retrievalText, matchOptions);
     const ids = retrieved.candidates.map((verse) => verse.id);
     const briefs = briefCandidates(retrieved.candidates);
@@ -121,6 +129,11 @@ export async function POST(request: Request) {
     if (!completion.ok) {
       return Response.json({ fallback: true, reason: completion.reason, retrievalEngine: retrieved.engine, ...support }, { status: 502 });
     }
+    const flagFrom = (content: string) => {
+      const parsed = parseModelJson(content);
+      if (readAcuteDistressFlag(parsed?.acuteDistress) && !distress) markSupport();
+    };
+    flagFrom(completion.content);
     let verdict = acceptChosenReflection({
       content: completion.content,
       candidateIds: ids,
@@ -141,6 +154,7 @@ export async function POST(request: Request) {
         return Response.json({ fallback: true, reason: retry.reason, retrievalEngine: retrieved.engine, ...support }, { status: 502 });
       }
       completion = retry;
+      flagFrom(completion.content);
       verdict = acceptChosenReflection({
         content: retry.content,
         candidateIds: ids,
@@ -151,7 +165,24 @@ export async function POST(request: Request) {
     if (!verdict.ok) {
       return Response.json({ fallback: true, reason: verdict.reason, retrievalEngine: retrieved.engine, ...support }, { status: 422 });
     }
-    const { verseId, explanation, takeaway, mood, alternates, verseTranslation } = verdict.reflection;
+    if (verdict.reflection.acuteDistress && !distress) markSupport();
+    let { verseId, explanation, takeaway, mood, alternates, verseTranslation } = verdict.reflection;
+    if (distress && (!CALM_DISTRESS_VERSES.has(verseId) || HARSH_IN_DISTRESS.has(verseId))) {
+      if (preferredLanguage !== "en") {
+        return Response.json({ fallback: true, reason: "distress_verse", retrievalEngine: retrieved.engine, ...support });
+      }
+      const calm = getShloka("2.14");
+      if (calm) {
+        const note = composeReflection(guardText, calm, 0, undefined, true);
+        verseId = calm.id;
+        explanation = note.explanation;
+        takeaway = note.takeaway;
+        verseTranslation = undefined;
+        alternates = alternates.filter((item) => !HARSH_IN_DISTRESS.has(item.verseId) && item.verseId !== verseId);
+      }
+    } else if (distress) {
+      alternates = alternates.filter((item) => !HARSH_IN_DISTRESS.has(item.verseId));
+    }
     const chosen = [verseId, ...alternates.map((note) => note.verseId)];
     const clusterIds = [
       ...chosen,

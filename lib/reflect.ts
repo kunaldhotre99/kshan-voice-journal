@@ -201,8 +201,14 @@ function distressReflection(verse: Shloka): Reflection {
   return { explanation, takeaway, topic: verse.topicFallback, themes: verse.themes };
 }
 
-export function composeReflection(text: string, verse: Shloka, slot = 0, continuity?: string): Reflection {
-  if (detectsAcuteDistress(text)) return distressReflection(verse);
+export function composeReflection(
+  text: string,
+  verse: Shloka,
+  slot = 0,
+  continuity?: string,
+  distress = detectsAcuteDistress(text),
+): Reflection {
+  if (distress) return distressReflection(verse);
   const topic = pickTopic(text) ?? verse.topicFallback;
   const place = ((slot % 3) + 3) % 3;
   const bridge = fill(verse.bridge, topic);
