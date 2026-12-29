@@ -15,7 +15,7 @@ npm run dev
 
 Open it on a phone, or in a narrow browser window. Voice recording uses the microphone, then the server transcribes the minute in memory and discards the audio. Any browser can use **Write instead**. The **Gita** tab reads all 700 verses.
 
-You can speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. After the first sign-in, Kshan asks for a preferred language. The whole app, including tabs, headings, and buttons, then uses that language in its native script. You can change it later on the Profile tab. Verse matching uses an English rendering of the moment. The verse card still shows Sanskrit and the plain transliteration. When the preferred language is not English, the verse meaning is shown in that language.
+You can speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. After the first sign-in, Kshan asks for a preferred language. Headings, buttons, and most of the app then use that language in its native script. Bottom tab labels stay the English words Today, Trends, Gita, Widget, and Profile, written in that language's script, such as टुडे and ट्रेंड्स. You can change the language later on the Profile tab. Terms of Use and the Privacy Policy live at `/terms` and `/privacy`. Verse matching uses an English rendering of the moment. The verse card still shows Sanskrit and the plain transliteration. When the preferred language is not English, the verse meaning is shown in that language.
 
 ```bash
 npm test
@@ -31,7 +31,7 @@ To let a small model choose the verse and write the note, set one variable on Ve
 
 ```bash
 OPENAI_API_KEY=...   # gpt-6.1-sol, then the neighbours below
-GEMINI_API_KEY=...   # gemini-2.0-flash — free tier at https://aistudio.google.com/apikey
+GEMINI_API_KEY=...   # gemini-2.0-flash, free tier at https://aistudio.google.com/apikey
 XAI_API_KEY=...      # grok-3-mini
 ```
 
@@ -69,7 +69,7 @@ NEXT_PUBLIC_POSTHOG_KEY=phc_...
 
 The host defaults to `https://us.i.posthog.com`. Set `NEXT_PUBLIC_POSTHOG_HOST` only if the project uses another PostHog host.
 
-Each phone keeps an anonymous id in `localStorage` until someone signs in. PostHog uses that id for returning visitors. After sign-in it uses the account id, with the person's name and email. Friends can leave a note from the **Beta feedback** card on the Profile tab. That one optional line is the only free text analytics will accept.
+Each phone keeps an anonymous id in `localStorage` until someone signs in. PostHog uses that id for returning visitors. After sign-in it uses the account id, with the person's name and email. People can leave a note from the **Send feedback** card on the Profile tab. That one optional line is the only free text analytics will accept.
 
 ## Accounts
 

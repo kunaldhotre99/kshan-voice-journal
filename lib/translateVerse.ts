@@ -6,6 +6,9 @@ import { getShloka } from "./shlokas";
 export const TRANSLATE_CACHE_CONTROL =
   "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400";
 
+/** Bump when the translation prompt changes so old cached wording is not reused. */
+export const TRANSLATE_CACHE_VERSION = "v2";
+
 export const TRANSLATE_LANGS = ["hi", "mr", "kn", "gu", "ta"] as const;
 export type TranslateLanguage = (typeof TRANSLATE_LANGS)[number];
 
@@ -31,7 +34,7 @@ export function parseTranslateQuery(verseIdRaw: string | null | undefined, langR
 }
 
 export function translateCacheKey(verseId: string, lang: TranslateLanguage): string {
-  return `${verseId}:${lang}`;
+  return `${TRANSLATE_CACHE_VERSION}:${verseId}:${lang}`;
 }
 
 export function cachedVerseTranslation(verseId: string, lang: TranslateLanguage): string | null {
@@ -61,9 +64,25 @@ function nativeScriptLabel(language: PreferredLanguage): string {
   return "English";
 }
 
+function everydayTranslationGuidance(language: TranslateLanguage): string {
+  if (language === "mr") {
+    return "Write natural everyday Marathi, the way people actually speak at home. Prefer simple words such as काम, फळ, and अडकू नका. Do not use stiff or overly formal wording. For example, write क्रियेवर rather than क्रियावर, and do not write phrases like निष्क्रियतेवर चिकटू नका. A natural rendering of verse 2.47 is close to: तुझा अधिकार फक्त कामावर आहे, फळावर कधीच नाही. फळासाठी काम करू नकोस, आणि हात बांधून बसण्यातही अडकू नकोस.";
+  }
+  if (language === "hi") {
+    return "Write natural everyday Hindi, the way people actually speak. Prefer simple words over stiff or overly Sanskritized phrasing.";
+  }
+  if (language === "kn") {
+    return "Write natural everyday Kannada, the way people actually speak. Prefer simple words over stiff or overly formal phrasing.";
+  }
+  if (language === "gu") {
+    return "Write natural everyday Gujarati, the way people actually speak. Prefer simple words over stiff or overly formal phrasing.";
+  }
+  return "Write natural everyday Tamil, the way people actually speak. Prefer simple words over stiff or overly formal phrasing.";
+}
+
 export function translateSystemPrompt(language: TranslateLanguage): string {
   const name = languageName(language);
-  return `Translate the given verified English meaning of one Bhagavad Gita verse into ${name} using ${nativeScriptLabel(language)}. Stay faithful to that English meaning. Do not invent scripture. Do not add commentary. Do not quote Sanskrit. Never use Romanized ${name} or Latin letters. Never use an em dash or an en dash. Return JSON only: {"verseTranslation":"..."}.`;
+  return `Translate the given verified English meaning of one Bhagavad Gita verse into ${name} using ${nativeScriptLabel(language)}. Stay faithful to that English meaning. ${everydayTranslationGuidance(language)} Do not invent scripture. Do not add commentary. Do not quote Sanskrit. Never use Romanized ${name} or Latin letters. Never use an em dash or an en dash. Return JSON only: {"verseTranslation":"..."}.`;
 }
 
 type FetchLike = typeof fetch;

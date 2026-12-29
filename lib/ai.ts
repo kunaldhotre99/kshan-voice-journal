@@ -33,7 +33,7 @@ Choose the primary verse whose meaning meets this minute. For a high-stakes exam
 
 Return JSON only, with this shape:
 {"verseId":"2.47","takeaway":"...","reflection":"...","mood":"Anxious","acuteDistress":false,"alternates":[{"verseId":"2.48","takeaway":"...","reflection":"..."},{"verseId":"6.5","takeaway":"...","reflection":"..."}]}
-When the preferred language is not English, also include verseTranslation on the primary and on each alternate. Translate the verified English meaning given in that candidate, faithfully, into the requested language and native script. Do not invent scripture. Do not copy the Sanskrit.
+When the preferred language is not English, also include verseTranslation on the primary and on each alternate. Translate the verified English meaning given in that candidate, faithfully, into the requested language and native script, using natural everyday speech rather than stiff or overly formal wording. Do not invent scripture. Do not copy the Sanskrit.
 
 For the primary and for each alternate:
 Explain what the shloka teaches, and how that teaching meets what the person shared, in warm, grounded, everyday language.
@@ -303,7 +303,10 @@ export function reflectionLanguageInstruction(language: PreferredLanguage): stri
     return "Write the takeaway and the reflection in English. Use warm, natural everyday language.";
   }
   const name = languageName(language);
-  return `Write both \`takeaway\` and \`reflection\` (for the primary verse and both alternates) strictly in ${name} using ${nativeScriptLabel(language)}. Do not use Romanized ${name} or Latin letters. Use warm, natural everyday language. Also return \`verseTranslation\` for the primary verse and for each alternate, translating that candidate's verified English meaning faithfully into ${name} using ${nativeScriptLabel(language)}.`;
+  const verseHint = language === "mr"
+    ? " For Marathi verseTranslation, use natural everyday Marathi. Write क्रियेवर rather than क्रियावर, and do not use stiff phrases such as निष्क्रियतेवर चिकटू नका."
+    : " Keep verseTranslation in simple everyday speech, not stiff or overly formal wording.";
+  return `Write both \`takeaway\` and \`reflection\` (for the primary verse and both alternates) strictly in ${name} using ${nativeScriptLabel(language)}. Do not use Romanized ${name} or Latin letters. Use warm, natural everyday language. Also return \`verseTranslation\` for the primary verse and for each alternate, translating that candidate's verified English meaning faithfully into ${name} using ${nativeScriptLabel(language)}.${verseHint}`;
 }
 
 export function nativeScriptRetryHint(language: PreferredLanguage): string {

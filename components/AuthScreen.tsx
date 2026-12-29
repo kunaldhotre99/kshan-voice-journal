@@ -12,6 +12,7 @@ import {
 } from "@/lib/account";
 import { copyFor, fillCopy, localizeAuthMessage } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
+import { LegalLinks } from "./LegalLinks";
 import { Mark } from "./Mark";
 
 function GoogleGlyph() {
@@ -252,6 +253,7 @@ export function AuthScreen({
         </>
       )}
       <p className="fine boundary-footer" data-testid="boundary-footer">{copy.boundaryFooter}</p>
+      <LegalLinks preferredLanguage={preferredLanguage} />
     </section>
   );
 }

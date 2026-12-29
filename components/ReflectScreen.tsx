@@ -16,6 +16,7 @@ import { entryShowsSupport, lockedMomentShowsSubscribe } from "@/lib/entries";
 import { detectClientCountry, supportResourceForCountry } from "@/lib/support";
 import { displayedVerseTranslation } from "@/lib/verseTranslationCache";
 import { LockedPlusCard } from "./LockedPlusCard";
+import { SupportCard } from "./SupportCard";
 
 export function ReflectScreen({
   entry,
@@ -84,22 +85,7 @@ export function ReflectScreen({
           })}
         </div>
         {showSupport ? (
-          <aside className="support-card" data-testid="support-card" role="complementary" aria-labelledby="support-title">
-            <p className="kicker" id="support-title">{copy.supportTitle}</p>
-            <p>{copy.supportBody}</p>
-            {support.lines.length > 0 ? (
-              <ul className="support-lines">
-                {support.lines.map((line) => (
-                  <li key={`${line.name}-${line.tel}`}>
-                    <a href={`tel:${line.tel}`}>{line.name} {line.phone}</a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="support-directory">
-              <a href={support.directoryUrl} rel="noreferrer" target="_blank">{copy.supportDirectory}</a>
-            </p>
-          </aside>
+          <SupportCard support={support} preferredLanguage={preferredLanguage} />
         ) : showSubscribe ? (
           <LockedPlusCard preferredLanguage={preferredLanguage} onUnlock={() => onUnlock?.()} />
         ) : null}
@@ -232,22 +218,7 @@ export function ReflectScreen({
       {entry.rateLimited ? <p className="fine rate-note">{copy.rateLimitNote}</p> : null}
 
       {showSupport ? (
-        <aside className="support-card" data-testid="support-card" role="complementary" aria-labelledby="support-title">
-          <p className="kicker" id="support-title">{copy.supportTitle}</p>
-          <p>{copy.supportBody}</p>
-          {support.lines.length > 0 ? (
-            <ul className="support-lines">
-              {support.lines.map((line) => (
-                <li key={`${line.name}-${line.tel}`}>
-                  <a href={`tel:${line.tel}`}>{line.name} {line.phone}</a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <p className="support-directory">
-            <a href={support.directoryUrl} rel="noreferrer" target="_blank">{copy.supportDirectory}</a>
-          </p>
-        </aside>
+        <SupportCard support={support} preferredLanguage={preferredLanguage} />
       ) : null}
 
       <div className="row-actions">

@@ -14,6 +14,7 @@ describe("country helpline mapping", () => {
       country: "AU",
       lines: [{ name: "Lifeline", phone: "13 11 14", tel: "131114" }],
       directoryUrl: SUPPORT_DIRECTORY_URL,
+      emergency: { phone: "000", tel: "000" },
     });
     expect(supportResourceForCountry("in").lines.map((line) => line.phone)).toEqual(["14416", "1800-599-0019"]);
     expect(supportResourceForCountry("US").lines[0]?.phone).toBe("988");
@@ -28,6 +29,15 @@ describe("country helpline mapping", () => {
     expect(supportResourceForCountry("ZZ").lines).toEqual([]);
     expect(supportResourceForCountry(null).directoryUrl).toBe("https://findahelpline.com");
     expect(supportResourceForCountry("AU").directoryUrl).toBe("https://findahelpline.com");
+    expect(supportResourceForCountry("IN").emergency?.phone).toBe("112");
+    expect(supportResourceForCountry("US").emergency?.phone).toBe("911");
+    expect(supportResourceForCountry("GB").emergency?.phone).toBe("999");
+    expect(supportResourceForCountry("NZ").emergency?.phone).toBe("111");
+    expect(supportResourceForCountry("CA").emergency?.phone).toBe("911");
+    expect(supportResourceForCountry("DE").emergency?.phone).toBe("112");
+    expect(supportResourceForCountry("FR").emergency?.phone).toBe("112");
+    expect(supportResourceForCountry(null).emergency).toBeNull();
+    expect(supportResourceForCountry("ZZ").emergency).toBeNull();
   });
 
   it("reads the Vercel country header and ignores unknown codes", () => {

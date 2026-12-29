@@ -59,10 +59,23 @@ const notoTa = Noto_Sans_Tamil({
 });
 
 export const metadata: Metadata = {
-  title: "Kshan: a minute with the Gita",
-  description: "A 60-second voice journal with a verified Bhagavad Gita verse for the day you actually had.",
+  metadataBase: new URL("https://kshan-voice-journal.vercel.app"),
+  title: "Kshan",
+  description: "A minute with the Gita. A daily Bhagavad Gita reflection journal for the day you actually had.",
   applicationName: "Kshan",
   appleWebApp: { capable: true, title: "Kshan", statusBarStyle: "default" },
+  openGraph: {
+    title: "Kshan",
+    description: "A minute with the Gita. A daily Bhagavad Gita reflection journal for the day you actually had.",
+    siteName: "Kshan",
+    type: "website",
+    locale: "en_AU",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kshan",
+    description: "A minute with the Gita. A daily Bhagavad Gita reflection journal for the day you actually had.",
+  },
 };
 
 export const viewport: Viewport = {

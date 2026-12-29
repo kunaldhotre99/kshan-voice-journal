@@ -3,8 +3,11 @@ import { GET } from "@/app/api/translate-verse/route";
 import { resetDailyTranslateQuota } from "@/lib/rateLimit";
 import {
   TRANSLATE_CACHE_CONTROL,
+  TRANSLATE_CACHE_VERSION,
   parseTranslateQuery,
   resetTranslateCache,
+  translateCacheKey,
+  translateSystemPrompt,
 } from "@/lib/translateVerse";
 import { getShloka } from "@/lib/shlokas";
 
@@ -43,6 +46,20 @@ describe("translate verse query", () => {
     if (checked.ok) {
       expect(checked.english).toBe(getShloka("2.47")?.translation);
     }
+  });
+
+  it("asks for natural everyday Marathi and versions the cache", () => {
+    const prompt = translateSystemPrompt("mr");
+    expect(prompt).toMatch(/everyday Marathi/);
+    expect(prompt).toContain("क्रियेवर");
+    expect(prompt).toContain("निष्क्रियतेवर चिकटू नका");
+    expect(prompt).not.toMatch(/[—–]/);
+    expect(translateSystemPrompt("hi")).toMatch(/everyday Hindi/);
+    expect(translateSystemPrompt("kn")).toMatch(/everyday Kannada/);
+    expect(translateSystemPrompt("gu")).toMatch(/everyday Gujarati/);
+    expect(translateSystemPrompt("ta")).toMatch(/everyday Tamil/);
+    expect(TRANSLATE_CACHE_VERSION).toBe("v2");
+    expect(translateCacheKey("2.47", "mr")).toBe("v2:2.47:mr");
   });
 });
 

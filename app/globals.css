@@ -487,12 +487,26 @@ html:not([lang="en"]) .feedback-title {
   list-style: none;
 }
 .support-lines li { margin: 0 0 8px; }
-.support-lines a, .support-directory a {
+.support-lines a, .support-directory a, .support-emergency a, .legal-links a, .legal-page a {
   color: var(--saffron-deep);
   font-weight: 560;
   text-decoration: none;
 }
 .support-directory { margin: 10px 0 0; }
+.support-emergency { margin: 12px 0 0; }
+.legal-links { margin: 10px 0 0; }
+.legal-main { padding-bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
+.legal-brand { text-decoration: none; color: inherit; }
+.legal-page .display { margin-top: 8px; }
+.legal-updated { margin-top: 8px; }
+.legal-section { margin-top: 22px; }
+.legal-section h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-fraunces), Palatino, Georgia, serif;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+.legal-section p { margin: 0 0 10px; line-height: 1.55; }
 
 .seg {
   margin-top: 16px;
