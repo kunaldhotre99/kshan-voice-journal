@@ -59,6 +59,13 @@ describe("paid route entitlement", () => {
     }));
     expect(reflect.status).toBe(401);
 
+    const crisis = await reflectPost(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-vercel-ip-country": "IN" },
+      body: JSON.stringify({ text: "I am not feeling well. I feel like ending everything." }),
+    }));
+    expect(crisis.status).toBe(401);
+
     const transcribe = await transcribePost(new Request("http://local/api/transcribe", { method: "POST", body: new FormData() }));
     expect(transcribe.status).toBe(401);
 

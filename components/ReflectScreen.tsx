@@ -12,7 +12,7 @@ import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry, Mood } from "@/lib/types";
 import { MOOD_COLOR, MOODS } from "@/lib/types";
-import { detectsAcuteDistress } from "@/lib/safety";
+import { entryShowsSupport, lockedMomentShowsSubscribe } from "@/lib/entries";
 import { detectClientCountry, supportResourceForCountry } from "@/lib/support";
 import { displayedVerseTranslation } from "@/lib/verseTranslationCache";
 import { LockedPlusCard } from "./LockedPlusCard";
@@ -42,8 +42,14 @@ export function ReflectScreen({
   const verse = getShloka(entry.verseId);
   const selected = entryMoods(entry);
   const locked = !entitled || entry.verseLocked === true;
-  const showSupport = entry.showSupportResources === true
-    || detectsAcuteDistress(entry.text, entry.matchingText);
+  const showSupport = entryShowsSupport(entry);
+  const showSubscribe = lockedMomentShowsSubscribe({
+    entitled,
+    verseLocked: entry.verseLocked,
+    text: entry.text,
+    matchingText: entry.matchingText,
+    showSupportResources: entry.showSupportResources,
+  });
   const support = supportResourceForCountry(entry.supportCountry ?? detectClientCountry());
 
   if (locked) {
@@ -94,9 +100,9 @@ export function ReflectScreen({
               <a href={support.directoryUrl} rel="noreferrer" target="_blank">{copy.supportDirectory}</a>
             </p>
           </aside>
-        ) : (
+        ) : showSubscribe ? (
           <LockedPlusCard preferredLanguage={preferredLanguage} onUnlock={() => onUnlock?.()} />
-        )}
+        ) : null}
       </section>
     );
   }

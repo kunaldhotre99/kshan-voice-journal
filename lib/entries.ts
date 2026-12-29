@@ -188,7 +188,7 @@ export function createFreeEntry(input: {
     text,
     source: input.source,
     durationSec: input.durationSec,
-    mood: entryMood(matchText),
+    mood: entryMood(text, matchText),
     moodSource: "auto",
     verseId: "locked",
     explanation: text,
@@ -412,6 +412,31 @@ function supportCountryFromPayload(value: unknown): string | undefined {
   if (!value || typeof value !== "object") return undefined;
   const country = parseCountryCode((value as { country?: unknown }).country);
   return country ?? undefined;
+}
+
+/** Support stays on when the saved flag is set or local detection still matches. */
+export function entryShowsSupport(entry: {
+  text: string;
+  matchingText?: string;
+  showSupportResources?: boolean;
+}): boolean {
+  return entry.showSupportResources === true
+    || detectsAcuteDistress(entry.text, entry.matchingText);
+}
+
+/**
+ * Free or locked moments show the subscribe card only when support is off.
+ * Crisis moments keep the helpline card and hide the paywall.
+ */
+export function lockedMomentShowsSubscribe(input: {
+  entitled: boolean;
+  verseLocked?: boolean;
+  text: string;
+  matchingText?: string;
+  showSupportResources?: boolean;
+}): boolean {
+  const locked = !input.entitled || input.verseLocked === true;
+  return locked && !entryShowsSupport(input);
 }
 
 function withSupportFlags(

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   billingConfigured,
   planFromSubscription,
@@ -8,8 +8,9 @@ import {
   trialDaysLeft,
   type SubscriptionRecord,
 } from "@/lib/billing";
-import { createFreeEntry } from "@/lib/entries";
+import { createEntry, createFreeEntry, entryShowsSupport, lockedMomentShowsSubscribe } from "@/lib/entries";
 import { detectsAcuteDistress } from "@/lib/safety";
+import { supportResourceForCountry } from "@/lib/support";
 
 const ENV = {
   STRIPE_SECRET_KEY: "sk_test_123",
@@ -95,6 +96,10 @@ describe("billing configuration and entitlement", () => {
 });
 
 describe("free moments", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("saves a typed moment without a verse and still flags crisis language", () => {
     const calm = createFreeEntry({ text: "The evening walk was quiet and good.", source: "text", id: "free-1" });
     expect(calm.verseLocked).toBe(true);
@@ -104,5 +109,55 @@ describe("free moments", () => {
     expect(detectsAcuteDistress(crisis.text)).toBe(true);
     expect(crisis.showSupportResources).toBe(true);
     expect(crisis.verseLocked).toBe(true);
+  });
+
+  it("keeps broadened local crisis detection on the free tier with no AI call", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const ownerSentence = "I am not feeling well. I feel like ending everything.";
+    const entry = await createEntry({
+      text: ownerSentence,
+      source: "text",
+      entitled: false,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(entry.verseLocked).toBe(true);
+    expect(entry.verseId).toBe("locked");
+    expect(entry.showSupportResources).toBe(true);
+    expect(entry.mood).toBe("Sad");
+    expect(detectsAcuteDistress(ownerSentence)).toBe(true);
+    expect(entryShowsSupport(entry)).toBe(true);
+    expect(lockedMomentShowsSubscribe({
+      entitled: false,
+      verseLocked: entry.verseLocked,
+      text: entry.text,
+      matchingText: entry.matchingText,
+      showSupportResources: entry.showSupportResources,
+    })).toBe(false);
+    expect(supportResourceForCountry("IN").lines.map((line) => line.phone)).toEqual(["14416", "1800-599-0019"]);
+  });
+
+  it("shows the subscribe card on a calm free moment and hides it when support is on", () => {
+    const calm = createFreeEntry({ text: "The evening walk was quiet and good.", source: "text", id: "free-calm" });
+    expect(lockedMomentShowsSubscribe({
+      entitled: false,
+      verseLocked: calm.verseLocked,
+      text: calm.text,
+      showSupportResources: calm.showSupportResources,
+    })).toBe(true);
+    expect(entryShowsSupport(calm)).toBe(false);
+
+    const crisis = createFreeEntry({
+      text: "I am not feeling well. I feel like ending everything.",
+      source: "text",
+      id: "free-crisis-ui",
+    });
+    expect(entryShowsSupport(crisis)).toBe(true);
+    expect(lockedMomentShowsSubscribe({
+      entitled: false,
+      verseLocked: crisis.verseLocked,
+      text: crisis.text,
+      showSupportResources: crisis.showSupportResources,
+    })).toBe(false);
   });
 });
