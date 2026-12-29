@@ -6,7 +6,7 @@ export function getStripeClient(secret = process.env.STRIPE_SECRET_KEY): Stripe 
   const key = secret?.trim() ?? "";
   if (!key) return null;
   if (cached?.key === key) return cached.client;
-  const client = new Stripe(key);
+  const client = new Stripe(key, { apiVersion: "2025-02-24.acacia" });
   cached = { key, client };
   return client;
 }

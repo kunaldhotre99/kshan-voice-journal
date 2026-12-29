@@ -69,6 +69,20 @@ describe("billing configuration and entitlement", () => {
     expect(subscriptionIsEntitled(null, now)).toBe(false);
   });
 
+  it("keeps an active or trialing subscription entitled when the stored period end is stale", () => {
+    const now = new Date("2026-12-29T00:00:00.000Z");
+    expect(subscriptionIsEntitled(record({
+      status: "active",
+      trialEnd: null,
+      currentPeriodEnd: "2026-12-01T00:00:00.000Z",
+    }), now)).toBe(true);
+    expect(subscriptionIsEntitled(record({
+      status: "trialing",
+      trialEnd: "2026-12-01T00:00:00.000Z",
+      currentPeriodEnd: "2026-12-01T00:00:00.000Z",
+    }), now)).toBe(true);
+  });
+
   it("counts trial days left and maps plan labels", () => {
     const now = new Date("2026-12-29T00:00:00.000Z");
     expect(trialDaysLeft("2026-12-31T00:00:00.000Z", now)).toBe(2);

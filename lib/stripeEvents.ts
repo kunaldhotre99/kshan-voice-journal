@@ -19,14 +19,57 @@ function customerIdOf(value: string | Stripe.Customer | Stripe.DeletedCustomer |
   return value.id;
 }
 
-function priceIdOf(subscription: Stripe.Subscription): string | null {
+type PeriodItem = {
+  current_period_end?: number | null;
+  price?: string | { id?: string; currency?: string | null } | null;
+};
+
+type SubscriptionLike = Omit<Stripe.Subscription, "items"> & {
+  current_period_end?: number | null;
+  items?: { data?: PeriodItem[] | null } | null;
+};
+
+type InvoiceLike = {
+  subscription?: string | { id?: string } | null;
+  parent?: {
+    type?: string | null;
+    subscription_details?: {
+      subscription?: string | { id?: string } | null;
+    } | null;
+  } | null;
+};
+
+function idOf(value: string | { id?: string } | null | undefined): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value.trim() || null;
+  const id = value.id?.trim() ?? "";
+  return id || null;
+}
+
+function unixPeriodEnd(subscription: SubscriptionLike): number | null {
+  const top = subscription.current_period_end;
+  if (typeof top === "number" && Number.isFinite(top) && top > 0) return top;
+  const ends = (subscription.items?.data ?? [])
+    .map((item) => item.current_period_end)
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0);
+  if (ends.length === 0) return null;
+  return Math.max(...ends);
+}
+
+export function invoiceSubscriptionId(invoice: InvoiceLike): string | null {
+  const top = idOf(invoice.subscription ?? null);
+  if (top) return top;
+  return idOf(invoice.parent?.subscription_details?.subscription ?? null);
+}
+
+function priceIdOf(subscription: SubscriptionLike): string | null {
   const item = subscription.items?.data?.[0];
   const price = item?.price;
   if (!price) return null;
-  return typeof price === "string" ? price : price.id;
+  return typeof price === "string" ? price : price.id ?? null;
 }
 
-function currencyOf(subscription: Stripe.Subscription): string | null {
+function currencyOf(subscription: SubscriptionLike): string | null {
   const item = subscription.items?.data?.[0];
   const price = item?.price;
   if (!price || typeof price === "string") return subscription.currency ?? null;
@@ -51,7 +94,7 @@ export function recordFromStripeSubscription(
     priceId: priceIdOf(subscription) ?? previous?.priceId ?? null,
     currency: currencyOf(subscription) ?? previous?.currency ?? null,
     trialEnd: isoFromUnix(subscription.trial_end) ?? previous?.trialEnd ?? null,
-    currentPeriodEnd: isoFromUnix(subscription.current_period_end) ?? previous?.currentPeriodEnd ?? null,
+    currentPeriodEnd: isoFromUnix(unixPeriodEnd(subscription as SubscriptionLike)) ?? previous?.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: subscription.cancel_at_period_end === true,
     trialWillEndAt: previous?.trialWillEndAt ?? null,
   };
@@ -133,9 +176,7 @@ export async function applyStripeEvent(
     }
     case "invoice.payment_failed": {
       const invoice = event.data.object as Stripe.Invoice;
-      const subscriptionId = typeof invoice.subscription === "string"
-        ? invoice.subscription
-        : invoice.subscription?.id ?? null;
+      const subscriptionId = invoiceSubscriptionId(invoice as InvoiceLike);
       if (!subscriptionId) return { handled: true };
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
       await saveSubscription(store, subscription);

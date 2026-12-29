@@ -101,7 +101,7 @@ Until `STRIPE_SECRET_KEY`, both price ids, and `SUPABASE_SERVICE_ROLE_KEY` are s
 
 1. In the Supabase SQL Editor, run `supabase/subscriptions.sql` (also included at the end of `supabase/schema.sql`).
 2. In Stripe test mode, create a product named Kshan Plus with two monthly prices: USD 1.99 and INR 99.
-3. Add a webhook endpoint at `https://YOUR_DOMAIN/api/stripe/webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, and `invoice.payment_failed`.
+3. Add a webhook endpoint at `https://YOUR_DOMAIN/api/stripe/webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, and `invoice.payment_failed`. Set the webhook endpoint API version to `2025-02-24.acacia`, which matches the pinned `stripe` SDK `17.7.0`. The handler also accepts newer payloads that put `current_period_end` on subscription items and the subscription id on `invoice.parent.subscription_details.subscription`.
 4. Turn on the Customer Portal, including cancel anytime.
 5. Turn on Stripe emails for trials that are about to end.
 6. On Vercel, add:

@@ -109,18 +109,11 @@ export function trialDaysLeft(trialEnd: string | null | undefined, now = new Dat
   return Math.max(1, Math.ceil(ms / 86_400_000));
 }
 
-export function subscriptionIsEntitled(record: SubscriptionRecord | null | undefined, now = new Date()): boolean {
+export function subscriptionIsEntitled(record: SubscriptionRecord | null | undefined, _now = new Date()): boolean {
   if (!record) return false;
-  if (!ENTITLED_STATUSES.has(record.status)) return false;
-  if (record.status === "trialing" && record.trialEnd) {
-    const end = new Date(record.trialEnd).getTime();
-    if (Number.isFinite(end) && end <= now.getTime()) return false;
-  }
-  if (record.currentPeriodEnd) {
-    const end = new Date(record.currentPeriodEnd).getTime();
-    if (Number.isFinite(end) && end <= now.getTime() && record.status !== "past_due") return false;
-  }
-  return true;
+  // Trust Stripe status. A stale period end must not cut off a subscription
+  // Stripe still reports as trialing, active, or past_due.
+  return ENTITLED_STATUSES.has(record.status);
 }
 
 export function planFromSubscription(
