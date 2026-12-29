@@ -51,8 +51,8 @@ function followUpLead(topic: string, today: string): string {
   return `This still sounds close to ${topic} from the last few days.${feeling}`;
 }
 
-function entryMood(text: string): Mood {
-  if (detectsAcuteDistress(text)) return "Sad";
+function entryMood(text: string, matchingText?: string): Mood {
+  if (detectsAcuteDistress(text, matchingText)) return "Sad";
   const detected = detectMood(text);
   const norm = text.toLowerCase();
   if (/grateful|thankful/.test(norm) && /got through|it is over|finally|relieved|relief/.test(norm)) return "Grateful";
@@ -60,10 +60,10 @@ function entryMood(text: string): Mood {
   return detected;
 }
 
-function noteFor(text: string, verseId: string, slot = 0, continuity?: string): AlternateVerse | null {
+function noteFor(text: string, verseId: string, slot = 0, continuity?: string, distress?: boolean): AlternateVerse | null {
   const verse = getShloka(verseId);
   if (!verse || verse.kind !== "guidance") return null;
-  const reflection = composeReflection(text, verse, slot, continuity);
+  const reflection = composeReflection(text, verse, slot, continuity, distress);
   return {
     verseId: verse.id,
     explanation: reflection.explanation,
@@ -117,10 +117,12 @@ export function createLocalEntry(input: {
     recurring: memory.recurring,
   });
   const retrievalText = memory.retrievalText;
+  const distress = detectsAcuteDistress(text, matchText);
   const neighbourhood = matchNeighbourhood(retrievalText, {
     recent,
     recentVerseIds: input.recentVerseIds,
     avoidVerseIds: avoid,
+    distress,
   });
   const continuity = memory.arc
     ? arcLead(memory.arc.topic)
@@ -131,10 +133,10 @@ export function createLocalEntry(input: {
         : memory.followUp
           ? followUpLead(memory.followUp.topic, text)
           : undefined;
-  const primary = noteFor(retrievalText, neighbourhood.primary.id, 0, continuity);
+  const primary = noteFor(retrievalText, neighbourhood.primary.id, 0, continuity, distress);
   if (!primary) throw new Error(`Missing guidance verse ${neighbourhood.primary.id}`);
   const alternates = neighbourhood.alternates
-    .map((verse, index) => noteFor(retrievalText, verse.id, index + 1, continuity))
+    .map((verse, index) => noteFor(retrievalText, verse.id, index + 1, continuity, distress))
     .filter((note): note is AlternateVerse => note !== null)
     .slice(0, 2);
   const widgetCluster: WidgetClusterItem[] = neighbourhood.cluster.map((verse, index) => {
@@ -142,7 +144,7 @@ export function createLocalEntry(input: {
     return {
       verseId: verse.id,
       meaning: shortMeaning(verse.translation),
-      takeaway: note?.takeaway ?? composeReflection(retrievalText, verse, index).takeaway,
+      takeaway: note?.takeaway ?? composeReflection(retrievalText, verse, index, undefined, distress).takeaway,
     };
   });
   return {
@@ -151,7 +153,7 @@ export function createLocalEntry(input: {
     text,
     source: input.source,
     durationSec: input.durationSec,
-    mood: entryMood(matchText),
+    mood: entryMood(text, matchText),
     moodSource: "auto",
     verseId: primary.verseId,
     explanation: primary.explanation,
@@ -161,7 +163,7 @@ export function createLocalEntry(input: {
     reflectionSource: "local",
     alternates,
     widgetCluster,
-    ...(detectsAcuteDistress(text, matchText) ? { showSupportResources: true } : {}),
+    ...(distress ? { showSupportResources: true } : {}),
   };
 }
 

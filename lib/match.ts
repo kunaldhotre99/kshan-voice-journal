@@ -108,6 +108,8 @@ export type MatchOptions = {
    * the TF-IDF score is skipped. Cosine scores are left unchanged.
    */
   ranked?: readonly ScoredVerse[];
+  /** When true, keep calm crisis verses even if this retrieval string missed the wording. */
+  distress?: boolean;
 };
 
 export type MatchResult = {
@@ -357,7 +359,7 @@ function calmCluster(primary: Shloka, ordered: Scored[]): Shloka[] {
 export function matchNeighbourhood(text: string, options?: MatchOptions): Neighbourhood {
   const avoid = avoidedIds(options);
   const ordered = nudgePrevious(rowsFor(text, options), previousVerseId(options));
-  const distress = detectsAcuteDistress(text);
+  const distress = options?.distress === true || detectsAcuteDistress(text);
   const chosen = (distress ? distressPrimary(avoid) : null) ?? choosePrimary(ordered, avoid);
   const clusterSource = withoutAvoided(ordered, avoid);
   const cluster = (distress ? calmCluster(chosen.verse, clusterSource) : buildCluster(chosen.verse, clusterSource))
@@ -397,7 +399,7 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
   const picked: Shloka[] = [];
   const themeCount = new Map<string, number>();
 
-  const distress = detectsAcuteDistress(text);
+  const distress = options?.distress === true || detectsAcuteDistress(text);
   function add(verse: Shloka | undefined, force: boolean, allowAvoided = false): void {
     if (!verse || verse.kind !== "guidance") return;
     if (distress && HARSH_IN_DISTRESS.has(verse.id)) return;
@@ -411,12 +413,12 @@ export function selectCandidates(text: string, options?: MatchOptions): Shloka[]
     themeCount.set(theme, count + 1);
   }
 
-  if (detectsAcuteDistress(text)) {
+  if (distress) {
     for (const id of DISTRESS_ANCHORS) add(getShloka(id), true);
   } else if (hasPressureSignal(text)) {
     for (const id of PRESSURE_ANCHORS) add(getShloka(id), true);
   }
-  if (!detectsAcuteDistress(text) && hasContentmentSignal(text)) {
+  if (!distress && hasContentmentSignal(text)) {
     for (const id of CONTENTMENT_ANCHORS) add(getShloka(id), true);
   }
 

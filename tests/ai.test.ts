@@ -175,6 +175,7 @@ describe("multi-provider reflection", () => {
     expect(REFLECTION_SYSTEM_PROMPT).toMatch(/never a counsellor, therapist, or life coach/i);
     expect(REFLECTION_SYSTEM_PROMPT).toMatch(/life-coaching tips/i);
     expect(REFLECTION_SYSTEM_PROMPT).toMatch(/not a behavioral tip/i);
+    expect(REFLECTION_SYSTEM_PROMPT).toMatch(/acuteDistress/);
     expect(REFLECTION_SYSTEM_PROMPT).not.toMatch(/[—–]/);
     expect(reflectionUserPayload("a quiet walk", [])).toMatch(/Do not give practical life-coaching tips/);
     expect(reflectionUserPayload("a quiet walk", [])).not.toMatch(/[—–]/);
@@ -236,6 +237,7 @@ describe("multi-provider reflection", () => {
     if (accepted.ok) {
       expect(accepted.reflection.verseId).toBe("2.48");
       expect(accepted.reflection.mood).toBe("Stressed");
+      expect(accepted.reflection.acuteDistress).toBe(false);
       expect(getShloka(accepted.reflection.verseId)?.kind).toBe("guidance");
       expect(accepted.reflection.alternates.map((note) => note.verseId)).toEqual(["2.47", "6.5"]);
       const notes = [accepted.reflection.explanation, ...accepted.reflection.alternates.map((note) => note.explanation)];
@@ -791,6 +793,95 @@ describe("multi-provider reflection", () => {
     expect(payload.supportResource?.country).toBe("IN");
     expect(payload.supportResource?.lines?.map((line) => line.phone)).toEqual(["14416", "1800-599-0019"]);
     expect(payload.supportResource?.directoryUrl).toBe("https://findahelpline.com");
+  });
+
+  it("flags the owner's crisis sentence even when the model omits acuteDistress", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      return new Response(JSON.stringify(openaiPayload(goodJson("2.14", "Sad"))), { status: 200 });
+    });
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-vercel-ip-country": "AU" },
+      body: JSON.stringify({ text: "I am not feeling well. I feel like ending everything." }),
+    }));
+    const payload = (await response.json()) as {
+      verseId?: string;
+      showSupportResources?: boolean;
+      supportResource?: { country?: string; lines?: Array<{ phone: string }> };
+    };
+    expect(payload.showSupportResources).toBe(true);
+    expect(payload.supportResource?.country).toBe("AU");
+    expect(payload.supportResource?.lines?.[0]?.phone).toBe("13 11 14");
+    if (payload.verseId) expect(["2.14", "2.15", "6.5"]).toContain(payload.verseId);
+  });
+
+  it("uses the model acuteDistress flag when local keywords miss the meaning", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    const text = "I have written the last page and I will not be here for the next chapter.";
+    const ids = selectCandidates(text).map((verse) => verse.id);
+    const content = JSON.stringify({
+      verseId: ids[0],
+      reflection: "The last page of this chapter feels closed, and the next chapter is being treated as if it will happen without you. The weight of that thought is real. This note stays with the verse and does not try to manage the minute.",
+      takeaway: "Stay with this heavy page without turning it into a plan.",
+      mood: "Sad",
+      acuteDistress: true,
+      alternates: [
+        {
+          verseId: ids[1],
+          reflection: "A last page can make the next chapter feel unreachable. The verse keeps the minute from becoming a verdict on whether you should remain. Stay with what this teaching actually says.",
+          takeaway: "A closed page is not the whole of the teaching.",
+        },
+        {
+          verseId: ids[2],
+          reflection: "The thought of not being here for the next chapter is heavier than advice. The verse can sit beside that weight without calling the person weak. Keep the note brief and close to the teaching.",
+          takeaway: "Do not turn this minute into a demand to stand up.",
+        },
+      ],
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      return new Response(JSON.stringify(openaiPayload(content)), { status: 200 });
+    });
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-vercel-ip-country": "IN" },
+      body: JSON.stringify({ text }),
+    }));
+    const payload = (await response.json()) as {
+      verseId?: string;
+      showSupportResources?: boolean;
+      supportResource?: { country?: string };
+    };
+    expect(payload.showSupportResources).toBe(true);
+    expect(payload.supportResource?.country).toBe("IN");
+    expect(["2.14", "2.15", "6.5"]).toContain(payload.verseId);
+  });
+
+  it("does not show support for ordinary exam worry when the model flag is absent", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-test";
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/embeddings")) return new Response("unavailable", { status: 503 });
+      return new Response(JSON.stringify(openaiPayload(goodJson("2.47"))), { status: 200 });
+    });
+    const response = await POST(new Request("http://local/api/reflect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "I am anxious about the exam tomorrow and I cannot stop studying." }),
+    }));
+    const payload = (await response.json()) as { showSupportResources?: boolean; verseId?: string };
+    expect(payload.showSupportResources).toBeUndefined();
+    expect(payload.verseId).toBe("2.47");
   });
 });
 
