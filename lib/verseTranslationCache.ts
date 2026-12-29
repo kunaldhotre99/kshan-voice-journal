@@ -1,3 +1,4 @@
+import { paidFetch } from "./billingClient";
 import type { PreferredLanguage } from "./language";
 import { isTranslateLanguage } from "./translateVerse";
 
@@ -42,7 +43,7 @@ export async function fetchVerseTranslation(verseId: string, lang: PreferredLang
   const cached = readCachedVerseTranslation(verseId, lang);
   if (cached) return cached;
   try {
-    const response = await fetch(`/api/translate-verse?verseId=${encodeURIComponent(verseId)}&lang=${encodeURIComponent(lang)}`);
+    const response = await paidFetch(`/api/translate-verse?verseId=${encodeURIComponent(verseId)}&lang=${encodeURIComponent(lang)}`);
     if (!response.ok) return null;
     const data = (await response.json()) as { verseTranslation?: unknown };
     const translation = typeof data.verseTranslation === "string" ? data.verseTranslation.trim() : "";

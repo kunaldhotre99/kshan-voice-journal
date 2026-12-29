@@ -1,3 +1,5 @@
+import { paidFetch } from "./billingClient";
+
 export type VerseAudioStatus = "idle" | "loading" | "playing" | "unavailable";
 
 type Listener = () => void;
@@ -67,19 +69,38 @@ export function toggleVerseAudio(verseId: string): void {
   const player = new Audio();
   player.preload = "auto";
   player.setAttribute("playsinline", "true");
-  player.src = `/api/pronounce?verseId=${encodeURIComponent(verseId)}`;
   audio = player;
   bind(player, verseId);
   setStatus("loading", verseId);
-  const play = player.play();
-  if (play && typeof play.then === "function") {
-    play.catch(() => {
+  const unlock = player.play();
+  if (unlock && typeof unlock.then === "function") unlock.catch(() => undefined);
+  void paidFetch(`/api/pronounce?verseId=${encodeURIComponent(verseId)}`)
+    .then(async (response) => {
+      if (audio !== player) return;
+      if (!response.ok) {
+        audio = null;
+        setStatus("unavailable", verseId);
+        return;
+      }
+      const blob = await response.blob();
+      if (audio !== player) return;
+      player.src = URL.createObjectURL(blob);
+      const play = player.play();
+      if (play && typeof play.then === "function") {
+        play.catch(() => {
+          if (audio === player) {
+            audio = null;
+            setStatus("unavailable", verseId);
+          }
+        });
+      }
+    })
+    .catch(() => {
       if (audio === player) {
         audio = null;
         setStatus("unavailable", verseId);
       }
     });
-  }
 }
 
 export function resetVerseAudioForTests(): void {

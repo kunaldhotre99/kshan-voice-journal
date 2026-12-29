@@ -25,6 +25,7 @@ export function TodayScreen({
   firstName,
   signedIn,
   preferredLanguage,
+  entitled = true,
 }: {
   now: Date;
   entries: Entry[];
@@ -34,6 +35,7 @@ export function TodayScreen({
   firstName?: string;
   signedIn?: boolean;
   preferredLanguage: PreferredLanguage;
+  entitled?: boolean;
 }) {
   const copy = copyFor(preferredLanguage);
   const [compose, setCompose] = useState(false);
@@ -102,7 +104,7 @@ export function TodayScreen({
           />
           <div className="row-actions">
             <button type="button" className="btn primary" disabled={!draft.trim() || busy} onClick={() => void onCreate(draft, "text")}>
-              {copy.findTheVerse}
+              {entitled ? copy.findTheVerse : copy.saveMoment}
             </button>
             <button
               type="button"
@@ -119,8 +121,8 @@ export function TodayScreen({
       ) : (
         <>
           <p className="eyebrow">{greeting(now, signedIn ? firstName : undefined, preferredLanguage)}</p>
-          <h1 className="display">{copy.todayTitle}</h1>
-          <p className="lede">{copy.todayLede}</p>
+          <h1 className="display">{entitled ? copy.todayTitle : copy.freeTodayTitle}</h1>
+          <p className="lede">{entitled ? copy.todayLede : copy.freeTodayLede}</p>
 
           {inApp ? (
             <div className="inapp-tip" data-testid="inapp-tip">
@@ -136,6 +138,8 @@ export function TodayScreen({
             </div>
           ) : null}
 
+          {entitled ? (
+          <>
           <div className={recorder.recording ? "stage is-on" : "stage"}>
             <svg className="ring" viewBox="0 0 240 240" aria-hidden="true">
               <circle cx="120" cy="120" r={RING_R} className="ring-track" />
@@ -189,9 +193,13 @@ export function TodayScreen({
               <p data-testid="today-listening">{liveLine}</p>
             </div>
           ) : null}
+          </>
+          ) : (
+            <p className="fine">{copy.voiceNeedsPlus}</p>
+          )}
 
           <div className="split">
-            <button type="button" className="btn ghost" disabled={recorder.recording || recorder.transcribing} onClick={() => { setNote(null); setCompose(true); }}>
+            <button type="button" className={entitled ? "btn ghost" : "btn primary"} disabled={recorder.recording || recorder.transcribing} onClick={() => { setNote(null); setCompose(true); }}>
               {copy.writeInstead}
             </button>
           </div>
@@ -214,7 +222,7 @@ export function TodayScreen({
                       <span className="row-title">{entry.text}</span>
                       <span className="row-kicker">
                         {dayLabel(entry.createdAt, now, preferredLanguage)} · {formatTime(entry.createdAt, preferredLanguage)} · {moodLabel(entry, preferredLanguage)}
-                        {verse ? ` · ${verse.chapter}.${verse.verse}` : ""}
+                        {entitled && verse && !entry.verseLocked ? ` · ${verse.chapter}.${verse.verse}` : ""}
                       </span>
                     </span>
                   </button>

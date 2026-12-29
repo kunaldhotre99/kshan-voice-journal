@@ -10,6 +10,7 @@ import {
 import { parsePreferredLanguage } from "@/lib/language";
 import { briefCandidates, matchNeighbourhood, normalizeRecent, selectCandidates } from "@/lib/match";
 import type { MatchOptions, Neighbourhood } from "@/lib/match";
+import { paidAccessResponse, requirePaidAccess } from "@/lib/entitlement";
 import { clientAddress, consumeDailyReflect } from "@/lib/rateLimit";
 import { detectsAcuteDistress } from "@/lib/safety";
 import { countryFromRequest, supportResourceForCountry } from "@/lib/support";
@@ -33,6 +34,9 @@ type Retrieved = {
  * the verified guidance candidates for this minute.
  */
 export async function POST(request: Request) {
+  const access = await requirePaidAccess(request);
+  if (!access.ok) return paidAccessResponse(access);
+
   const provider = resolveProvider(process.env);
   if (!provider) return Response.json({ fallback: true, reason: "no_key", retrievalEngine: "tfidf" });
 

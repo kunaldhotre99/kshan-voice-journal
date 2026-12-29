@@ -10,6 +10,7 @@ import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry } from "@/lib/types";
 import { displayedVerseTranslation } from "@/lib/verseTranslationCache";
+import { LockedPlusCard } from "./LockedPlusCard";
 
 export function WidgetScreen({
   entries,
@@ -17,12 +18,16 @@ export function WidgetScreen({
   notify,
   onRecord,
   preferredLanguage,
+  entitled = true,
+  onUnlock,
 }: {
   entries: Entry[];
   now: Date;
   notify: (message: string) => void;
   onRecord: () => void;
   preferredLanguage: PreferredLanguage;
+  entitled?: boolean;
+  onUnlock?: () => void;
 }) {
   const copy = copyFor(preferredLanguage);
   const [platform, setPlatform] = useState<"ios" | "android">("ios");
@@ -41,6 +46,21 @@ export function WidgetScreen({
   useEffect(() => {
     setCursor(0);
   }, [latest?.id, latest?.verseId]);
+
+  if (!entitled) {
+    return (
+      <section className="screen" data-screen="widget">
+        <p className="eyebrow">{copy.widgetEyebrow}</p>
+        <h1 className="display">{copy.widgetTitle}</h1>
+        <LockedPlusCard
+          preferredLanguage={preferredLanguage}
+          onUnlock={() => onUnlock?.()}
+          title={copy.widgetTitle}
+          body={copy.lockedFeatureBody}
+        />
+      </section>
+    );
+  }
 
   if (!verse) return null;
 

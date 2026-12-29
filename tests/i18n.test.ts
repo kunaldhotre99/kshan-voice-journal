@@ -3,13 +3,14 @@ import { COPY_KEYS, LATIN_OK_KEYS, MESSAGES, copyFor } from "@/lib/i18n";
 import { PREFERRED_LANGUAGES } from "@/lib/language";
 import { textUsesNativeScript } from "@/lib/guard";
 
-const ALLOWED_LATIN = /\b(Kshan|KSHAN|Safari|Chrome|WhatsApp|Google|Pro|iOS|Android)\b/g;
+const ALLOWED_LATIN = /\b(Kshan|KSHAN|Safari|Chrome|WhatsApp|Google|Pro|Plus|iOS|Android)\b/g;
 
 function leftoverLatin(text: string): string {
   return text
     .replace(ALLOWED_LATIN, " ")
     .replace(/you@example.com/g, " ")
     .replace(/\$1\.99/g, " ")
+    .replace(/₹99/g, " ")
     .replace(/\{[a-z]+\}/gi, " ")
     .replace(/[0-9$:/.,·…'"!?()\-]/g, " ");
 }

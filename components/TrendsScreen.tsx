@@ -8,6 +8,7 @@ import { dailySeries, topMoods, topThemes, weeklyInsight } from "@/lib/trends";
 import type { DayPoint } from "@/lib/trends";
 import type { Entry, Mood } from "@/lib/types";
 import { MOOD_COLOR, MOOD_LIFT } from "@/lib/types";
+import { LockedPlusCard } from "./LockedPlusCard";
 
 export function TrendsScreen({
   entries,
@@ -17,6 +18,8 @@ export function TrendsScreen({
   onOpen,
   signedIn,
   preferredLanguage,
+  entitled = true,
+  onUnlock,
 }: {
   entries: Entry[];
   now: Date;
@@ -25,6 +28,8 @@ export function TrendsScreen({
   onOpen: (id: string) => void;
   signedIn?: boolean;
   preferredLanguage: PreferredLanguage;
+  entitled?: boolean;
+  onUnlock?: () => void;
 }) {
   const copy = copyFor(preferredLanguage);
   const [days, setDays] = useState<7 | 30>(7);
@@ -64,14 +69,22 @@ export function TrendsScreen({
     <section className="screen" data-screen="trends">
       <p className="eyebrow">{copy.trendsTitle}</p>
       <h1 className="display">{copy.trendsLede}</h1>
-      {entries.length > 0 && (
+      {!entitled ? (
+        <LockedPlusCard
+          preferredLanguage={preferredLanguage}
+          onUnlock={() => onUnlock?.()}
+          title={copy.trendsTitle}
+          body={copy.lockedFeatureBody}
+        />
+      ) : null}
+      {entitled && entries.length > 0 && (
         <div className="seg" role="tablist">
           <button type="button" className={days === 7 ? "on" : ""} onClick={() => setDays(7)}>{copy.days7}</button>
           <button type="button" className={days === 30 ? "on" : ""} onClick={() => setDays(30)}>{copy.days30}</button>
         </div>
       )}
 
-      {inWindow.length === 0 ? (
+      {entitled && inWindow.length === 0 ? (
         <div className="card empty-card">
           <p className="kicker">{entries.length === 0 ? copy.quietStart : copy.thisStretch}</p>
           <p className="empty-title">{entries.length === 0 ? copy.weekOpen : copy.nothingTheseDays}</p>
@@ -83,7 +96,7 @@ export function TrendsScreen({
                 : copy.trendsRestartJournal}
           </p>
         </div>
-      ) : (
+      ) : entitled ? (
         <>
       <div className="card">
         <Chart points={series} label={copy.moodOverDays} />
@@ -95,9 +108,9 @@ export function TrendsScreen({
         <p>{insight}</p>
       </div>
         </>
-      )}
+      ) : null}
 
-      {inWindow.length > 0 && (
+      {entitled && inWindow.length > 0 && (
         <>
           <p className="section-label">{copy.topMoods}</p>
           <div className="bars">
@@ -195,7 +208,7 @@ export function TrendsScreen({
                     <span className="dot" style={{ background: MOOD_COLOR[entry.mood] }} />
                     <span className="row-body">
                       <span className="row-title">{entry.text}</span>
-                      <span className="row-kicker">{moodLabel(entry, preferredLanguage)} · {entry.verseId}</span>
+                      <span className="row-kicker">{moodLabel(entry, preferredLanguage)}{entitled && !entry.verseLocked ? ` · ${entry.verseId}` : ""}</span>
                     </span>
                   </button>
                   {!selecting ? (

@@ -14,6 +14,7 @@ import {
   isMobileOs,
   mediaRecorderSupported,
 } from "@/lib/browser";
+import { paidFetch } from "@/lib/billingClient";
 import { copyFor } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
 import type { VoiceErrorCategory } from "@/lib/analytics";
@@ -123,7 +124,7 @@ export function useMinuteRecorder(
       form.set("preferredLanguage", languageRef.current);
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), 28000);
-      const response = await fetch("/api/transcribe", { method: "POST", body: form, signal: controller.signal });
+      const response = await paidFetch("/api/transcribe", { method: "POST", body: form, signal: controller.signal });
       window.clearTimeout(timer);
       discardChunks();
       const copy = copyFor(languageRef.current);

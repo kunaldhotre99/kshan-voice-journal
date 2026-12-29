@@ -15,7 +15,8 @@
     "next": "^15.5.7",
     "posthog-js": "^1.458.9",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "stripe": "17.7.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -1,3 +1,4 @@
+import { requirePaidAccess } from "@/lib/entitlement";
 import {
   authenticateJournalRequest,
   deleteEncryptedJournal,
@@ -50,6 +51,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await authenticateJournalRequest(request);
   if (!auth.ok) return jsonError(auth.error, auth.status);
+  const access = await requirePaidAccess(request);
+  if (!access.ok) return jsonError(access.error, access.status);
   let body: { entries?: unknown };
   try {
     body = (await request.json()) as { entries?: unknown };
