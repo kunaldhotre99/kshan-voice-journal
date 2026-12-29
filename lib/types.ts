@@ -145,6 +145,8 @@ export type Entry = {
   showSupportResources?: boolean;
   /** ISO country used to choose a local helpline, when one is known. */
   supportCountry?: string;
+  /** Free-tier moment. The verse stays locked and no paid matching ran. */
+  verseLocked?: boolean;
 };
 
 export type Speaker = "Krishna" | "Sanjaya" | "Arjuna" | "Dhritarashtra";

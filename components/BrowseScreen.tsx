@@ -7,8 +7,17 @@ import { chapterCopy, copyFor, fillCopy, kindCopy, speakerCopy } from "@/lib/i18
 import type { PreferredLanguage } from "@/lib/language";
 import type { Shloka, VerseKind } from "@/lib/types";
 import { displayedVerseTranslation, fetchVerseTranslation, readCachedVerseTranslation } from "@/lib/verseTranslationCache";
+import { LockedPlusCard } from "./LockedPlusCard";
 
-export function BrowseScreen({ preferredLanguage }: { preferredLanguage: PreferredLanguage }) {
+export function BrowseScreen({
+  preferredLanguage,
+  entitled = true,
+  onUnlock,
+}: {
+  preferredLanguage: PreferredLanguage;
+  entitled?: boolean;
+  onUnlock?: () => void;
+}) {
   const copy = copyFor(preferredLanguage);
   const [text, setText] = useState("");
   const [chapter, setChapter] = useState<number | "all">("all");
@@ -45,6 +54,21 @@ export function BrowseScreen({ preferredLanguage }: { preferredLanguage: Preferr
       cancelled = true;
     };
   }, [preferredLanguage, results]);
+
+  if (!entitled) {
+    return (
+      <section className="screen" data-screen="gita">
+        <p className="eyebrow">{copy.gitaEyebrow}</p>
+        <h1 className="display">{copy.gitaTitle}</h1>
+        <LockedPlusCard
+          preferredLanguage={preferredLanguage}
+          onUnlock={() => onUnlock?.()}
+          title={copy.gitaTitle}
+          body={copy.lockedFeatureBody}
+        />
+      </section>
+    );
+  }
 
   return (
     <section className="screen" data-screen="gita">

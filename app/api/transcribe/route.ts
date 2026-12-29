@@ -1,4 +1,5 @@
 import { validateAudioUpload } from "@/lib/audio";
+import { paidAccessResponse, requirePaidAccess } from "@/lib/entitlement";
 import { parsePreferredLanguage } from "@/lib/language";
 import { clientAddress, consumeDailyTranscribe } from "@/lib/rateLimit";
 import { transcribeMoment } from "@/lib/transcribe";
@@ -16,6 +17,9 @@ function errorResponse(reason: string, status: number) {
  * matching copy. Audio is never written to disk, a database, or logs.
  */
 export async function POST(request: Request) {
+  const access = await requirePaidAccess(request);
+  if (!access.ok) return paidAccessResponse(access);
+
   if (!process.env.OPENAI_API_KEY?.trim()) return errorResponse("no_key", 503);
 
   let form: FormData;

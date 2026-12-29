@@ -23,6 +23,8 @@ import {
   type PreferredLanguage,
 } from "@/lib/language";
 import { copyFor, fillCopy } from "@/lib/i18n";
+import type { PlanSnapshot } from "@/lib/billing";
+import { fetchPlanStatus } from "@/lib/billingClient";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import {
   addPendingDeletes,
@@ -66,6 +68,10 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [preferredLanguage, setPreferredLanguage] = useState<PreferredLanguage>(DEFAULT_PREFERRED_LANGUAGE);
   const [needLanguage, setNeedLanguage] = useState(false);
+  const [plan, setPlan] = useState<PlanSnapshot | null>(null);
+  const entitled = plan?.entitled !== false;
+  const entitledRef = useRef(entitled);
+  entitledRef.current = entitled;
 
   const entriesRef = useRef(entries);
   const accountRef = useRef(account);
@@ -131,7 +137,9 @@ export function App() {
     setEntries(baseline);
     setNow(new Date());
     setPhase("ready");
-    const result = await openAccountJournal(supabase, next.id);
+    const status = await fetchPlanStatus();
+    if (accountRef.current?.id === next.id) setPlan(status);
+    const result = await openAccountJournal(supabase, next.id, { syncWrites: status?.entitled !== false });
     if (accountRef.current?.id !== next.id) {
       clearAccountCache(next.id);
       return;
@@ -167,10 +175,12 @@ export function App() {
       setNow(new Date());
       hydrateLanguage(null);
       setPhase("ready");
+      void fetchPlanStatus().then((status) => setPlan(status));
       return;
     }
     clientRef.current = supabase;
     setClient(supabase);
+    void fetchPlanStatus().then((status) => setPlan(status));
     const callback = readAuthCallback(window.location.href);
     let settling = callback.kind !== "none";
     const slowBoot = window.setTimeout(() => {
@@ -249,7 +259,7 @@ export function App() {
       const current = clientRef.current;
       const id = accountRef.current?.id;
       if (!current || !id || savingRef.current || persistCount.current > 0) return;
-      void refreshAccountJournal(current, id, entriesRef.current)
+      void refreshAccountJournal(current, id, entriesRef.current, { syncWrites: entitledRef.current })
         .then((next) => {
           if (accountRef.current?.id !== id) return;
           entriesRef.current = next;
@@ -271,6 +281,18 @@ export function App() {
   }, [view, activeId]);
 
   useEffect(() => {
+    if (phase !== "ready") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("billing") !== "success" && params.get("billing") !== "cancel") return;
+    void fetchPlanStatus().then((status) => {
+      setPlan(status);
+      params.delete("billing");
+      const next = `${window.location.pathname}${params.toString() ? `?${params}` : ""}${window.location.hash}`;
+      window.history.replaceState(window.history.state, "", next);
+    });
+  }, [phase]);
+
+  useEffect(() => {
     document.documentElement.lang = preferredLanguage;
   }, [preferredLanguage]);
 
@@ -286,6 +308,7 @@ export function App() {
       return;
     }
     saveUserEntries(id, sorted);
+    if (!entitledRef.current) return;
     const plan = syncPlan(previous, sorted);
     if (!plan.clearAll && plan.upsert.length === 0 && plan.removeIds.length === 0) return;
     persistCount.current += 1;
@@ -325,6 +348,7 @@ export function App() {
         preferredLanguage,
         recent: recentHeroes(entries, now),
         recentHistory: buildRecentHistory(entries, now),
+        entitled,
       });
       trackMinuteCompleted(entry);
       const wait = 480 - (Date.now() - begun);
@@ -435,10 +459,11 @@ export function App() {
             firstName={account?.firstName}
             signedIn={Boolean(account)}
             preferredLanguage={preferredLanguage}
+            entitled={entitled}
           />
         )}
         {view === "reflect" && active && (
-          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} preferredLanguage={preferredLanguage} />
+          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => setView("pro")} />
         )}
         {view === "reflect" && !active && (
           <TodayScreen
@@ -450,6 +475,7 @@ export function App() {
             firstName={account?.firstName}
             signedIn={Boolean(account)}
             preferredLanguage={preferredLanguage}
+            entitled={entitled}
           />
         )}
         {view === "trends" && (
@@ -461,10 +487,12 @@ export function App() {
             onOpen={(id) => { setActiveId(id); setView("reflect"); }}
             signedIn={Boolean(account)}
             preferredLanguage={preferredLanguage}
+            entitled={entitled}
+            onUnlock={() => setView("pro")}
           />
         )}
-        {view === "gita" && <BrowseScreen preferredLanguage={preferredLanguage} />}
-        {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} preferredLanguage={preferredLanguage} />}
+        {view === "gita" && <BrowseScreen preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => setView("pro")} />}
+        {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => setView("pro")} />}
         {view === "pro" && (
           <ProScreen
             onContinue={() => setView("today")}
@@ -472,6 +500,8 @@ export function App() {
             onSignOut={() => void onSignOut()}
             preferredLanguage={preferredLanguage}
             onPreferredLanguage={applyLanguageChoice}
+            plan={plan}
+            signedIn={Boolean(account)}
           />
         )}
       </main>

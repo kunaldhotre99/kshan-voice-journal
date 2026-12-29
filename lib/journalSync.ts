@@ -32,6 +32,7 @@ type PackedClusterItem = WidgetClusterItem & {
   verseTranslation?: string;
   showSupportResources?: boolean;
   supportCountry?: string;
+  verseLocked?: boolean;
 };
 
 /** Extra moods and the English matching copy ride on the first widget cluster item. */
@@ -47,8 +48,9 @@ export function packWidgetCluster(entry: Entry): PackedClusterItem[] {
     ...(verseTranslation ? { verseTranslation } : {}),
     ...(entry.showSupportResources ? { showSupportResources: true } : {}),
     ...(supportCountry ? { supportCountry } : {}),
+    ...(entry.verseLocked ? { verseLocked: true } : {}),
   };
-  if (moods.length <= 1 && !match && !verseTranslation && !entry.showSupportResources && !supportCountry) return cluster;
+  if (moods.length <= 1 && !match && !verseTranslation && !entry.showSupportResources && !supportCountry && !entry.verseLocked) return cluster;
   if (cluster.length === 0) {
     return [{ verseId: entry.verseId, meaning: "", takeaway: entry.takeaway, ...extra }];
   }
@@ -144,6 +146,11 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
   const matchingText = matchingTextFromRow(record);
   const verseTranslation = verseTranslationFromRow(record);
   const support = supportFromRow(record);
+  const verseLocked = record.verse_locked === true
+    || (Array.isArray(record.widget_cluster)
+      && record.widget_cluster[0]
+      && typeof record.widget_cluster[0] === "object"
+      && (record.widget_cluster[0] as { verseLocked?: unknown }).verseLocked === true);
   return {
     id,
     createdAt,
@@ -165,6 +172,7 @@ export function entryFromRow(row: unknown, userId?: string): Entry | null {
     ...(record.rate_limited === true ? { rateLimited: true } : {}),
     ...(alternates.length ? { alternates } : {}),
     ...(widgetCluster.length ? { widgetCluster } : {}),
+    ...(verseLocked ? { verseLocked: true } : {}),
   };
 }
 

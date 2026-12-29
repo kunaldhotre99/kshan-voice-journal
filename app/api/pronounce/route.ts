@@ -1,3 +1,4 @@
+import { paidAccessResponse, requirePaidAccess } from "@/lib/entitlement";
 import { clientAddress, consumeDailyPronounce } from "@/lib/rateLimit";
 import {
   cachedPronunciation,
@@ -24,6 +25,9 @@ function audioResponse(bytes: Uint8Array) {
  * The route never accepts free text, so it cannot be used as a general TTS proxy.
  */
 export async function GET(request: Request) {
+  const access = await requirePaidAccess(request);
+  if (!access.ok) return paidAccessResponse(access);
+
   const verseId = new URL(request.url).searchParams.get("verseId");
   const checked = parsePronounceVerseId(verseId);
   if (!checked.ok) return errorResponse(checked.reason, checked.status);

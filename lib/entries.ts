@@ -14,6 +14,7 @@ import { getShloka } from "./shlokas";
 import { acceptModelReflection, acceptVerseTranslation, containsVerbatimPassage } from "./guard";
 import { parsePreferredLanguage, type PreferredLanguage } from "./language";
 import { normalize } from "./normalize";
+import { paidFetch } from "./billingClient";
 import { detectsAcuteDistress } from "./safety";
 import { SAMPLE_HISTORY } from "./samples";
 import { parseCountryCode } from "./support";
@@ -164,6 +165,39 @@ export function createLocalEntry(input: {
     alternates,
     widgetCluster,
     ...(distress ? { showSupportResources: true } : {}),
+  };
+}
+
+/**
+ * Free-tier moment. Mood is local, crisis language still raises support, and
+ * no verse matching or paid API runs.
+ */
+export function createFreeEntry(input: {
+  text: string;
+  source: EntrySource;
+  id?: string;
+  createdAt?: string;
+  durationSec?: number;
+  matchingText?: string;
+}): Entry {
+  const text = input.text.trim();
+  const matchText = input.matchingText?.trim() || text;
+  return {
+    id: input.id ?? `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    text,
+    source: input.source,
+    durationSec: input.durationSec,
+    mood: entryMood(text, matchText),
+    moodSource: "auto",
+    verseId: "locked",
+    explanation: text,
+    takeaway: text.slice(0, 140),
+    themes: [],
+    ...(matchText ? { matchingText: matchText } : {}),
+    reflectionSource: "local",
+    verseLocked: true,
+    ...(detectsAcuteDistress(text, matchText) ? { showSupportResources: true } : {}),
   };
 }
 
@@ -380,6 +414,31 @@ function supportCountryFromPayload(value: unknown): string | undefined {
   return country ?? undefined;
 }
 
+/** Support stays on when the saved flag is set or local detection still matches. */
+export function entryShowsSupport(entry: {
+  text: string;
+  matchingText?: string;
+  showSupportResources?: boolean;
+}): boolean {
+  return entry.showSupportResources === true
+    || detectsAcuteDistress(entry.text, entry.matchingText);
+}
+
+/**
+ * Free or locked moments show the subscribe card only when support is off.
+ * Crisis moments keep the helpline card and hide the paywall.
+ */
+export function lockedMomentShowsSubscribe(input: {
+  entitled: boolean;
+  verseLocked?: boolean;
+  text: string;
+  matchingText?: string;
+  showSupportResources?: boolean;
+}): boolean {
+  const locked = !input.entitled || input.verseLocked === true;
+  return locked && !entryShowsSupport(input);
+}
+
 function withSupportFlags(
   entry: Entry,
   data: { showSupportResources?: unknown; supportResource?: unknown },
@@ -477,7 +536,11 @@ export async function createEntry(input: {
   recentHistory?: readonly RecentHistoryItem[] | unknown;
   matchingText?: string;
   preferredLanguage?: PreferredLanguage;
+  entitled?: boolean;
 }): Promise<Entry> {
+  if (input.entitled === false) {
+    return createFreeEntry(input);
+  }
   const history = sanitizeRecentHistory(input.recentHistory);
   const local = createLocalEntry({ ...input, recentHistory: history });
   const recent = mergeRecentHeroes(
@@ -489,7 +552,7 @@ export async function createEntry(input: {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REFLECT_CLIENT_TIMEOUT_MS);
-    const response = await fetch("/api/reflect", {
+    const response = await paidFetch("/api/reflect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

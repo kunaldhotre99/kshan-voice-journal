@@ -12,9 +12,10 @@ import { getShloka } from "@/lib/shlokas";
 import { sharePlainText } from "@/lib/share";
 import type { Entry, Mood } from "@/lib/types";
 import { MOOD_COLOR, MOODS } from "@/lib/types";
-import { detectsAcuteDistress } from "@/lib/safety";
+import { entryShowsSupport, lockedMomentShowsSubscribe } from "@/lib/entries";
 import { detectClientCountry, supportResourceForCountry } from "@/lib/support";
 import { displayedVerseTranslation } from "@/lib/verseTranslationCache";
+import { LockedPlusCard } from "./LockedPlusCard";
 
 export function ReflectScreen({
   entry,
@@ -24,6 +25,8 @@ export function ReflectScreen({
   onChoose,
   notify,
   preferredLanguage,
+  entitled = true,
+  onUnlock,
 }: {
   entry: Entry;
   now: Date;
@@ -32,10 +35,78 @@ export function ReflectScreen({
   onChoose: (id: string, verseId: string) => void;
   notify: (message: string) => void;
   preferredLanguage: PreferredLanguage;
+  entitled?: boolean;
+  onUnlock?: () => void;
 }) {
   const copy = copyFor(preferredLanguage);
   const verse = getShloka(entry.verseId);
   const selected = entryMoods(entry);
+  const locked = !entitled || entry.verseLocked === true;
+  const showSupport = entryShowsSupport(entry);
+  const showSubscribe = lockedMomentShowsSubscribe({
+    entitled,
+    verseLocked: entry.verseLocked,
+    text: entry.text,
+    matchingText: entry.matchingText,
+    showSupportResources: entry.showSupportResources,
+  });
+  const support = supportResourceForCountry(entry.supportCountry ?? detectClientCountry());
+
+  if (locked) {
+    return (
+      <section className="screen" data-screen="reflect">
+        <button type="button" className="back" onClick={onBack}>
+          <span aria-hidden="true">‹</span> {copy.today}
+        </button>
+        <p className="eyebrow">
+          {dayLabel(entry.createdAt, now, preferredLanguage)} · {formatTime(entry.createdAt, preferredLanguage)}
+        </p>
+        <MomentPreview text={entry.text} preferredLanguage={preferredLanguage} />
+        <p className="mood-hint">{copy.moodHint}</p>
+        <div className="moods" role="listbox" aria-label={copy.moodAria} aria-multiselectable="true">
+          {MOODS.map((mood) => {
+            const on = selected.includes(mood);
+            const primary = entry.mood === mood;
+            return (
+              <button
+                key={mood}
+                type="button"
+                role="option"
+                aria-selected={on}
+                className={on ? (primary ? "pill on primary" : "pill on") : "pill"}
+                style={{ ["--mood" as string]: MOOD_COLOR[mood] }}
+                onClick={() => onMood(entry.id, mood)}
+              >
+                <i />
+                {moodCopy(preferredLanguage, mood)}
+              </button>
+            );
+          })}
+        </div>
+        {showSupport ? (
+          <aside className="support-card" data-testid="support-card" role="complementary" aria-labelledby="support-title">
+            <p className="kicker" id="support-title">{copy.supportTitle}</p>
+            <p>{copy.supportBody}</p>
+            {support.lines.length > 0 ? (
+              <ul className="support-lines">
+                {support.lines.map((line) => (
+                  <li key={`${line.name}-${line.tel}`}>
+                    <a href={`tel:${line.tel}`}>{line.name} {line.phone}</a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="support-directory">
+              <a href={support.directoryUrl} rel="noreferrer" target="_blank">{copy.supportDirectory}</a>
+            </p>
+          </aside>
+        ) : showSubscribe ? (
+          <LockedPlusCard preferredLanguage={preferredLanguage} onUnlock={() => onUnlock?.()} />
+        ) : null}
+      </section>
+    );
+  }
+
   if (!verse) {
     return (
       <section className="screen" data-screen="reflect">
@@ -46,9 +117,6 @@ export function ReflectScreen({
   }
 
   const translation = displayedVerseTranslation(verse.translation, preferredLanguage, entry.verseTranslation);
-  const showSupport = entry.showSupportResources === true
-    || detectsAcuteDistress(entry.text, entry.matchingText);
-  const support = supportResourceForCountry(entry.supportCountry ?? detectClientCountry());
 
   async function share() {
     const text = sharePlainText(verse!, entry.takeaway, translation, preferredLanguage);

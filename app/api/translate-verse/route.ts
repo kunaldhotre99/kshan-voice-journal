@@ -1,3 +1,4 @@
+import { paidAccessResponse, requirePaidAccess } from "@/lib/entitlement";
 import { clientAddress, consumeDailyTranslate } from "@/lib/rateLimit";
 import {
   cachedVerseTranslation,
@@ -22,6 +23,9 @@ function translationResponse(verseId: string, lang: string, verseTranslation: st
  * The route never accepts free text, so it cannot be used as a general translator.
  */
 export async function GET(request: Request) {
+  const access = await requirePaidAccess(request);
+  if (!access.ok) return paidAccessResponse(access);
+
   const params = new URL(request.url).searchParams;
   const checked = parseTranslateQuery(params.get("verseId"), params.get("lang"));
   if (!checked.ok) return errorResponse(checked.reason, checked.status);

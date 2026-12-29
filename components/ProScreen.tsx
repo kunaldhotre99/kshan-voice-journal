@@ -1,5 +1,10 @@
+"use client";
+
+import { useState } from "react";
 import type { AccountProfile } from "@/lib/account";
-import { copyFor } from "@/lib/i18n";
+import type { PlanSnapshot } from "@/lib/billing";
+import { openCustomerPortal, startCheckout } from "@/lib/billingClient";
+import { copyFor, fillCopy } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
 import { BetaFeedback } from "./BetaFeedback";
 import { LanguagePicker } from "./LanguagePicker";
@@ -13,28 +18,76 @@ function TierMark({ included, yes, no }: { included: boolean; yes: string; no: s
   );
 }
 
+function planLabel(plan: PlanSnapshot | null, copy: ReturnType<typeof copyFor>): string {
+  if (!plan || !plan.billingEnabled) return copy.planPlus;
+  if (plan.plan === "trial") return copy.planTrial;
+  if (plan.plan === "plus") return copy.planPlus;
+  return copy.planFree;
+}
+
 export function ProScreen({
   onContinue,
   account,
   onSignOut,
   preferredLanguage,
   onPreferredLanguage,
+  plan,
+  signedIn,
 }: {
   onContinue: () => void;
   account?: AccountProfile | null;
   onSignOut?: () => void;
   preferredLanguage: PreferredLanguage;
   onPreferredLanguage: (language: PreferredLanguage) => void;
+  plan: PlanSnapshot | null;
+  signedIn: boolean;
 }) {
   const copy = copyFor(preferredLanguage);
+  const [busy, setBusy] = useState<"checkout" | "portal" | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const billingEnabled = plan?.billingEnabled === true;
+  const entitled = plan?.entitled !== false;
+  const amount = plan?.amountLabel ?? "$1.99";
   const rows = [
-    { feature: copy.featureVoice, free: true, pro: true },
+    { feature: copy.featureTyped, free: true, pro: true },
     { feature: copy.featurePrivate, free: true, pro: true },
+    { feature: copy.featureCrisis, free: true, pro: true },
+    { feature: copy.featureVoice, free: false, pro: true },
     { feature: copy.featureVerse, free: false, pro: true },
     { feature: copy.featureReflection, free: false, pro: true },
     { feature: copy.featureTrends, free: false, pro: true },
+    { feature: copy.featureCloud, free: false, pro: true },
     { feature: copy.featureWidget, free: false, pro: true },
   ];
+
+  async function onCheckout() {
+    if (!billingEnabled) return;
+    if (!signedIn) {
+      setNote(copy.signInToSubscribe);
+      return;
+    }
+    setBusy("checkout");
+    setNote(null);
+    const result = await startCheckout();
+    setBusy(null);
+    if ("url" in result) {
+      window.location.assign(result.url);
+      return;
+    }
+    setNote(copy.checkoutFailed);
+  }
+
+  async function onPortal() {
+    setBusy("portal");
+    setNote(null);
+    const result = await openCustomerPortal();
+    setBusy(null);
+    if ("url" in result) {
+      window.location.assign(result.url);
+      return;
+    }
+    setNote(copy.checkoutFailed);
+  }
 
   return (
     <section className="screen" data-screen="profile" aria-labelledby="profile-title">
@@ -45,7 +98,7 @@ export function ProScreen({
           <p className="eyebrow">{copy.account}</p>
           <h2 id="account-title" className="account-name">{account.fullName || copy.signedIn}</h2>
           {account.email ? <p className="account-email">{account.email}</p> : null}
-          <p className="fine">{copy.journalStays}</p>
+          <p className="fine">{entitled ? copy.journalStays : copy.featurePrivate}</p>
           <button type="button" className="btn ghost wide" data-testid="sign-out" onClick={onSignOut}>
             {copy.signOut}
           </button>
@@ -59,18 +112,23 @@ export function ProScreen({
         <LanguagePicker value={preferredLanguage} onChange={onPreferredLanguage} labelledBy="language-title" preferredLanguage={preferredLanguage} />
       </section>
 
-      <section className="membership" aria-labelledby="membership-title">
-        <h2 id="membership-title" className="display">{copy.dailyFree}</h2>
-        <p className="lede">{copy.quietSubscription}</p>
+      <section className="membership" data-testid="plan-section" aria-labelledby="membership-title">
+        <p className="eyebrow">{copy.planEyebrow}</p>
+        <h2 id="membership-title" className="display">{planLabel(plan, copy)}</h2>
+        {plan?.plan === "trial" && plan.trialDaysLeft != null ? (
+          <p className="lede" data-testid="trial-days">{fillCopy(copy.trialDaysLeft, { count: plan.trialDaysLeft })}</p>
+        ) : (
+          <p className="lede">{copy.quietSubscription}</p>
+        )}
 
         <div className="price">
-          <span>$1.99</span>
+          <span>{amount}</span>
           <em>{copy.perMonth}</em>
         </div>
 
         <div className="compare">
           <h3 id="compare-title" className="section-label">{copy.freeVsPro}</h3>
-          <p className="compare-plan">{copy.proPrice}</p>
+          <p className="compare-plan">{copy.proPrice} · {amount} {copy.perMonth}</p>
           <table aria-labelledby="compare-title">
             <thead>
               <tr>
@@ -91,10 +149,24 @@ export function ProScreen({
           </table>
         </div>
 
-        <button type="button" className="btn primary wide pro-cta" data-testid="go-pro" onClick={onContinue}>
-          {copy.goPro}
-        </button>
-        <p className="fine">{copy.nothingCharged}</p>
+        {!billingEnabled ? (
+          <p className="fine" data-testid="billing-coming-soon">{copy.billingComingSoon}</p>
+        ) : entitled && plan?.canManage ? (
+          <>
+            <button type="button" className="btn primary wide pro-cta" data-testid="manage-subscription" disabled={busy !== null} onClick={() => void onPortal()}>
+              {copy.manageSubscription}
+            </button>
+            <p className="fine">{copy.cancelAnytime}</p>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn primary wide pro-cta" data-testid="go-pro" disabled={busy !== null} onClick={() => void onCheckout()}>
+              {copy.startTrial}
+            </button>
+            <p className="fine">{copy.trialReminder}</p>
+          </>
+        )}
+        {note ? <p className="fine" role="status">{note}</p> : null}
       </section>
 
       <BetaFeedback preferredLanguage={preferredLanguage} />

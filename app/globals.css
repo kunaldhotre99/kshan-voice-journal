@@ -672,6 +672,22 @@ h1.profile-heading {
   font-weight: 500;
 }
 .screen[data-screen="profile"] > .account { margin-top: 14px; }
+.locked-plus {
+  margin-top: 22px;
+  padding: 18px 16px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.locked-plus-title {
+  margin: 6px 0 8px;
+  font-family: var(--font-fraunces), Palatino, Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.locked-plus p { margin: 0 0 14px; color: var(--muted); }
 .membership { margin-top: 28px; }
 .membership .display { margin-top: 0; }
 .compare {

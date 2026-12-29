@@ -2,7 +2,9 @@
 
 A phone-first journal. One minute of voice or writing is matched to a verified Bhagavad Gita verse, with a reflection written for that minute, mood trends, and a home-screen line.
 
-Nothing is billed yet. With Supabase configured, each person signs in with a name and email and the journal is stored in Postgres. Without those variables, the web app keeps entries in `localStorage`. The Expo app keeps them in AsyncStorage.
+Kshan Plus is a monthly subscription. Until the Stripe variables below are set, the friends beta stays open and Profile shows that billing is coming soon. After those variables are live, a signed-in person without a trial or Kshan Plus can keep a typed journal on the phone. Voice, verses, reflections, trends, the Gita reader, and encrypted cloud sync wait for the trial. Crisis helplines stay on for everyone.
+
+With Supabase configured, each person signs in with a name and email and the journal is stored in Postgres. Without those variables, the web app keeps entries in `localStorage`. The Expo app keeps them in AsyncStorage.
 
 ## Web
 
@@ -90,6 +92,31 @@ Newer Supabase dashboards call the anon key a publishable key. You can set `NEXT
 Each person can only read and write their own rows. The SQL enables row level security and adds select, insert, update, and delete policies where `auth.uid()` must match `user_id`. Deleting the auth user removes their journal. Signing out clears the journal cached on that phone, so the next person starts clean. A signed-in person can delete one moment or several from the Journal list. Those rows are removed for that account. Extra emotions stay on the existing row: `mood` remains the primary feeling, and any added feelings travel with the widget cluster JSON so an older table does not need a new column.
 
 Cloud journal reads and writes go through `GET`, `POST`, and `DELETE /api/journal`. The route checks the signed-in Supabase access token and then talks to Postgres with that same user JWT, so the existing row level security policies still apply. Set `JOURNAL_ENCRYPTION_KEY` on Vercel to a 32-byte key, either 64 hex characters or base64. Sensitive text is then stored as `enc:v1:...` ciphertext, so the Table Editor cannot read the minute, the matching copy, the reflection, or the takeaway. Older plaintext rows still open. If the key is unset, local development keeps working and rows stay readable. Google sign-in does not ask for an extra passphrase. Voice audio is deleted after transcription, and journal text is never sent to analytics.
+
+## Kshan Plus
+
+The web app uses Stripe Checkout in test mode. A card is collected up front. The trial lasts 7 days, then renews as Kshan Plus unless the person cancels. India pays ₹99 a month. Every other country pays US$1.99. The server chooses the price from the Vercel `x-vercel-ip-country` header. Price ids stay in environment variables.
+
+Until `STRIPE_SECRET_KEY`, both price ids, and `SUPABASE_SERVICE_ROLE_KEY` are set, billing stays off. Existing beta users keep the full journal, and the paywall says coming soon. After billing is live, anyone without an active trial or subscription moves to the free typed journal. Moments already in the cloud can still be read. New free moments stay on the phone.
+
+1. In the Supabase SQL Editor, run `supabase/subscriptions.sql` (also included at the end of `supabase/schema.sql`).
+2. In Stripe test mode, create a product named Kshan Plus with two monthly prices: USD 1.99 and INR 99.
+3. Add a webhook endpoint at `https://YOUR_DOMAIN/api/stripe/webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, and `invoice.payment_failed`. Set the webhook endpoint API version to `2025-02-24.acacia`, which matches the pinned `stripe` SDK `17.7.0`. The handler also accepts newer payloads that put `current_period_end` on subscription items and the subscription id on `invoice.parent.subscription_details.subscription`.
+4. Turn on the Customer Portal, including cancel anytime.
+5. Turn on Stripe emails for trials that are about to end.
+6. On Vercel, add:
+
+```bash
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_USD_MONTHLY=price_...
+STRIPE_PRICE_INR_MONTHLY=price_...
+SUPABASE_SERVICE_ROLE_KEY=...
+# Optional in the browser. Checkout itself is hosted by Stripe.
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+Paid routes check the signed-in user on the server: `/api/reflect`, `/api/transcribe`, `/api/pronounce`, `/api/translate-verse`, and cloud journal writes. Free users never call those routes from the phone. After a free moment is saved, the card says a verse matched and offers Kshan Plus, without showing the verse or calling a paid model.
 
 ## The 700 verses
 
