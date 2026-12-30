@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { legalFor, type LegalDocument } from "@/lib/legal";
+import { CONTACT_EMAIL, legalFor, type LegalDocument } from "@/lib/legal";
 import {
   DEFAULT_PREFERRED_LANGUAGE,
   parsePreferredLanguage,
@@ -9,6 +9,22 @@ import {
   type PreferredLanguage,
 } from "@/lib/language";
 import { Mark } from "./Mark";
+
+function renderLegalParagraph(text: string) {
+  const parts = text.split(CONTACT_EMAIL);
+  if (parts.length === 1) return text;
+  return parts.flatMap((part, index) => {
+    const nodes = [<span key={`t-${index}`}>{part}</span>];
+    if (index < parts.length - 1) {
+      nodes.push(
+        <a key={`m-${index}`} href={`mailto:${CONTACT_EMAIL}`}>
+          {CONTACT_EMAIL}
+        </a>,
+      );
+    }
+    return nodes;
+  });
+}
 
 export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
   const [language, setLanguage] = useState<PreferredLanguage>(DEFAULT_PREFERRED_LANGUAGE);
@@ -45,7 +61,7 @@ export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
             <section key={section.heading} className="legal-section">
               <h2>{section.heading}</h2>
               {section.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+                <p key={paragraph}>{renderLegalParagraph(paragraph)}</p>
               ))}
             </section>
           ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTACT_EMAIL_TODO, LEGAL_UPDATED, legalFor, legalPlainText } from "@/lib/legal";
+import { CONTACT_EMAIL, LEGAL_UPDATED, legalFor, legalPlainText } from "@/lib/legal";
 import { PREFERRED_LANGUAGES } from "@/lib/language";
 
 describe("terms and privacy copy", () => {
@@ -12,7 +12,13 @@ describe("terms and privacy copy", () => {
       expect(copy.privacy.updated).toBeTruthy();
       expect(terms).toMatch(/Kunal Dhotre|कुणाल धोत्रे|ಕುಣಾಲ್ ಧೋತ್ರೆ|કુણાલ ધોત્રે|குணால் தோத்ரே/);
       expect(privacy).toMatch(/Kunal Dhotre|कुणाल धोत्रे|ಕುಣಾಲ್ ಧೋತ್ರೆ|કુણાલ ધોત્રે|குணால் தோத்ரே/);
-      expect(terms).toContain(CONTACT_EMAIL_TODO);
+      expect(CONTACT_EMAIL).toBe("kshanjournal@gmail.com");
+      expect(terms.split(CONTACT_EMAIL).length - 1).toBeGreaterThanOrEqual(2);
+      expect(privacy.split(CONTACT_EMAIL).length - 1).toBeGreaterThanOrEqual(2);
+      expect(terms).not.toContain("TODO");
+      expect(privacy).not.toContain("TODO");
+      expect(terms).not.toMatch(/not published yet|once it is published/);
+      expect(privacy).not.toMatch(/not published yet|once it is published/);
       expect(privacy).toContain("AES-256-GCM");
       expect(privacy).toContain("OpenAI");
       expect(privacy).toContain("PostHog");
