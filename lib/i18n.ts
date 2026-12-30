@@ -123,6 +123,8 @@ export type Copy = {
   nothingMatches: string;
   tryAnotherSearch: string;
   library: string;
+  previousVerse: string;
+  followingVerse: string;
   widgetEyebrow: string;
   comingSoon: string;
   widgetTitle: string;
@@ -337,7 +339,7 @@ export const COPY_KEYS = [
   "moodOverDays", "insightEmpty", "insightOne", "insightMany", "shiftLighter", "shiftHeavier",
   "shiftSteady", "span7", "span30", "themeMost", "gitaEyebrow", "gitaTitle", "gitaLede", "search",
   "searchPlaceholder", "kindOfVerse", "all", "guidance", "narrative", "chapters", "verseCountOne",
-  "verseCountMany", "showingFirst40", "nothingMatches", "tryAnotherSearch", "library", "widgetEyebrow",
+  "verseCountMany", "showingFirst40", "nothingMatches", "tryAnotherSearch", "library", "previousVerse", "followingVerse", "widgetEyebrow",
   "comingSoon", "widgetTitle", "widgetLede", "widgetEmpty", "searchPill", "gitaToday", "todaysShloka",
   "nextVerse", "recordToday", "copyWhatsApp", "widgetDefaultTakeaway", "profile", "account", "signedIn",
   "journalStays", "signOut", "boundaryNote", "boundaryFooter", "privacyTitle", "privacyBody",
@@ -500,6 +502,8 @@ const en: Copy = {
   nothingMatches: "Nothing matches that.",
   tryAnotherSearch: "Try another word, a feeling, or a verse number such as 2.47.",
   library: "Library",
+  previousVerse: "Previous verse",
+  followingVerse: "Next verse",
   widgetEyebrow: "Home screen",
   comingSoon: "Coming soon",
   widgetTitle: "Today's line, on the glass.",
@@ -817,6 +821,8 @@ const hi: Copy = {
   nothingMatches: "इससे कुछ नहीं मिला।",
   tryAnotherSearch: "दूसरा शब्द, भावना, या श्लोक संख्या जैसे २.४७ आज़माइए।",
   library: "पुस्तकालय",
+  previousVerse: "पिछला श्लोक",
+  followingVerse: "अगला श्लोक",
   widgetEyebrow: "होम स्क्रीन",
   comingSoon: "जल्द आ रहा है",
   widgetTitle: "आज की पंक्ति, काँच पर।",
@@ -1134,6 +1140,8 @@ const mr: Copy = {
   nothingMatches: "याला काही जुळले नाही.",
   tryAnotherSearch: "दुसरा शब्द, भावना, किंवा श्लोक क्रमांक जसे २.४७ वापरून पहा.",
   library: "ग्रंथालय",
+  previousVerse: "मागचा श्लोक",
+  followingVerse: "पुढचा श्लोक",
   widgetEyebrow: "होम स्क्रीन",
   comingSoon: "लवकरच येत आहे",
   widgetTitle: "आजची ओळ, काचेवर.",
@@ -1451,6 +1459,8 @@ const kn: Copy = {
   nothingMatches: "ಅದಕ್ಕೆ ಏನೂ ಹೊಂದಲಿಲ್ಲ.",
   tryAnotherSearch: "ಇನ್ನೊಂದು ಪದ, ಭಾವನೆ, ಅಥವಾ ೨.೪೭ ನಂತಹ ಶ್ಲೋಕ ಸಂಖ್ಯೆ ಪ್ರಯತ್ನಿಸಿ.",
   library: "ಗ್ರಂಥಾಲಯ",
+  previousVerse: "ಹಿಂದಿನ ಶ್ಲೋಕ",
+  followingVerse: "ಮುಂದಿನ ಶ್ಲೋಕ",
   widgetEyebrow: "ಹೋಮ್ ಸ್ಕ್ರೀನ್",
   comingSoon: "ಶೀಘ್ರದಲ್ಲೇ",
   widgetTitle: "ಇಂದಿನ ಸಾಲು, ಗಾಜಿನ ಮೇಲೆ.",
@@ -1768,6 +1778,8 @@ const gu: Copy = {
   nothingMatches: "આ સાથે કંઈ મળ્યું નહીં.",
   tryAnotherSearch: "બીજો શબ્દ, લાગણી, અથવા ૨.૪૭ જેવો શ્લોક નંબર અજમાવો.",
   library: "પુસ્તકાલય",
+  previousVerse: "પાછલો શ્લોક",
+  followingVerse: "આગળનો શ્લોક",
   widgetEyebrow: "હોમ સ્ક્રીન",
   comingSoon: "ટૂંક સમયમાં",
   widgetTitle: "આજની પંક્તિ, કાચ પર.",
@@ -2085,6 +2097,8 @@ const ta: Copy = {
   nothingMatches: "அதற்கு எதுவும் பொருந்தவில்லை.",
   tryAnotherSearch: "வேறு சொல், உணர்வு, அல்லது ௨.௪௭ போன்ற சுலோக எண்ணை முயலுங்கள்.",
   library: "நூலகம்",
+  previousVerse: "முந்தைய சுலோகம்",
+  followingVerse: "அடுத்த சுலோகம்",
   widgetEyebrow: "முகப்பு திரை",
   comingSoon: "விரைவில்",
   widgetTitle: "இன்றைய வரி, கண்ணாடியில்.",
