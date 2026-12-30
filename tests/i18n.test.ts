@@ -37,6 +37,8 @@ describe("app localization dictionary", () => {
       expect(copy.supportTitle.length).toBeGreaterThan(8);
       expect(copy.supportBody.length).toBeGreaterThan(20);
       expect(copy.supportDirectory.length).toBeGreaterThan(8);
+      expect(copy.previousVerse.length).toBeGreaterThan(4);
+      expect(copy.followingVerse.length).toBeGreaterThan(4);
       expect(copy.boundaryNote).not.toMatch(/[—–]/);
       expect(copy.privacyBody).not.toMatch(/[—–]/);
       expect(copy.supportBody).not.toMatch(/[—–]/);
