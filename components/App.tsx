@@ -22,6 +22,7 @@ import {
   savePreferredLanguage,
   type PreferredLanguage,
 } from "@/lib/language";
+import { gitaVerseHref, readGitaVerseId } from "@/lib/gitaNav";
 import { copyFor, fillCopy } from "@/lib/i18n";
 import type { PlanSnapshot } from "@/lib/billing";
 import { fetchPlanStatus } from "@/lib/billingClient";
@@ -282,6 +283,16 @@ export function App() {
 
   useEffect(() => {
     if (phase !== "ready") return;
+    const applyVerseLink = () => {
+      if (readGitaVerseId(window.location.search)) setView("gita");
+    };
+    applyVerseLink();
+    window.addEventListener("popstate", applyVerseLink);
+    return () => window.removeEventListener("popstate", applyVerseLink);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "ready") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("billing") !== "success" && params.get("billing") !== "cancel") return;
     void fetchPlanStatus().then((status) => {
@@ -510,7 +521,18 @@ export function App() {
           <LanguageScreen value={preferredLanguage} onContinue={applyLanguageChoice} />
         </div>
       ) : (
-        <TabBar current={tab} onChange={setView} preferredLanguage={preferredLanguage} />
+        <TabBar
+          current={tab}
+          onChange={(next) => {
+            setView(next);
+            if (next !== "gita") {
+              const href = gitaVerseHref(null, window.location.href);
+              const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+              if (href !== current) window.history.replaceState(window.history.state, "", href);
+            }
+          }}
+          preferredLanguage={preferredLanguage}
+        />
       )}
       {saving && (
         <div className="veil" role="status">
