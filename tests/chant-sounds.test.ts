@@ -20,6 +20,8 @@ describe("recitation mix", () => {
     const notes = readFileSync(path.resolve(__dirname, "../docs/sounds.md"), "utf8");
     expect(notes).toMatch(/synthesized/i);
     expect(notes).toMatch(/Web Audio API/);
+    expect(notes).toMatch(/HTML audio/);
+    expect(notes).toMatch(/audioSession/);
     expect(notes).not.toMatch(/[—–]/);
   });
 });
