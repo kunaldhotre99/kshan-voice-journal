@@ -10,7 +10,7 @@ function toggle(current: string[], value: string): string[] {
   return current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
 }
 
-export function BetaFeedback({ preferredLanguage }: { preferredLanguage: PreferredLanguage }) {
+export function FeedbackCard({ preferredLanguage }: { preferredLanguage: PreferredLanguage }) {
   const copy = copyFor(preferredLanguage);
   const [helpful, setHelpful] = useState<string[]>([]);
   const [daily, setDaily] = useState<string[]>([]);
@@ -46,9 +46,9 @@ export function BetaFeedback({ preferredLanguage }: { preferredLanguage: Preferr
   }
 
   return (
-    <section className="feedback" aria-labelledby="beta-feedback-title" data-testid="beta-feedback">
+    <section className="feedback" aria-labelledby="send-feedback-title" data-testid="send-feedback">
       <p className="eyebrow">{copy.feedbackEyebrow}</p>
-      <h2 id="beta-feedback-title" className="feedback-title">{copy.feedbackTitle}</h2>
+      <h2 id="send-feedback-title" className="feedback-title">{copy.sendFeedback}</h2>
       <p className="feedback-lede">{copy.feedbackLede}</p>
 
       <fieldset>
@@ -115,11 +115,11 @@ export function BetaFeedback({ preferredLanguage }: { preferredLanguage: Preferr
         />
       </label>
 
-      <button type="button" className="btn primary wide" data-testid="beta-feedback-send" disabled={!parsed.ok} onClick={send}>
+      <button type="button" className="btn primary wide" data-testid="send-feedback-submit" disabled={!parsed.ok} onClick={send}>
         {copy.sendFeedback}
       </button>
       {thanks ? (
-        <p className="feedback-thanks" role="status" data-testid="beta-feedback-thanks">
+        <p className="feedback-thanks" role="status" data-testid="send-feedback-thanks">
           {copy.feedbackThanks}
         </p>
       ) : null}

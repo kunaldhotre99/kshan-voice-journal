@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { copyFor } from "@/lib/i18n";
 import { LANGUAGE_OPTIONS, type PreferredLanguage } from "@/lib/language";
+import { LegalLinks } from "./LegalLinks";
 
 export function LanguagePicker({
   value,
@@ -56,6 +57,7 @@ export function LanguageScreen({
         {copy.continueLabel}
       </button>
       <p className="fine boundary-footer" data-testid="boundary-footer">{copy.boundaryFooter}</p>
+      <LegalLinks preferredLanguage={selected} />
     </section>
   );
 }

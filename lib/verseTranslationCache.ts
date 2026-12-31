@@ -1,11 +1,11 @@
 import { paidFetch } from "./billingClient";
 import type { PreferredLanguage } from "./language";
-import { isTranslateLanguage } from "./translateVerse";
+import { isTranslateLanguage, TRANSLATE_CACHE_VERSION } from "./translateVerse";
 
 const memory = new Map<string, string>();
 
 function storageKey(verseId: string, lang: PreferredLanguage): string {
-  return `kshan.verseTranslation.${lang}.${verseId}`;
+  return `kshan.verseTranslation.${TRANSLATE_CACHE_VERSION}.${lang}.${verseId}`;
 }
 
 export function readCachedVerseTranslation(verseId: string, lang: PreferredLanguage): string | null {
@@ -43,7 +43,7 @@ export async function fetchVerseTranslation(verseId: string, lang: PreferredLang
   const cached = readCachedVerseTranslation(verseId, lang);
   if (cached) return cached;
   try {
-    const response = await paidFetch(`/api/translate-verse?verseId=${encodeURIComponent(verseId)}&lang=${encodeURIComponent(lang)}`);
+    const response = await paidFetch(`/api/translate-verse?verseId=${encodeURIComponent(verseId)}&lang=${encodeURIComponent(lang)}&v=${encodeURIComponent(TRANSLATE_CACHE_VERSION)}`);
     if (!response.ok) return null;
     const data = (await response.json()) as { verseTranslation?: unknown };
     const translation = typeof data.verseTranslation === "string" ? data.verseTranslation.trim() : "";

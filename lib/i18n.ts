@@ -149,6 +149,11 @@ export type Copy = {
   supportTitle: string;
   supportBody: string;
   supportDirectory: string;
+  supportEmergency: string;
+  supportEmergencyFallback: string;
+  termsLink: string;
+  privacyLink: string;
+  legalLinks: string;
   preferredLanguage: string;
   reflectionsInWords: string;
   languageCardBody: string;
@@ -338,7 +343,8 @@ export const COPY_KEYS = [
   "comingSoon", "widgetTitle", "widgetLede", "widgetEmpty", "searchPill", "gitaToday", "todaysShloka",
   "nextVerse", "recordToday", "copyWhatsApp", "widgetDefaultTakeaway", "profile", "account", "signedIn",
   "journalStays", "signOut", "boundaryNote", "boundaryFooter", "privacyTitle", "privacyBody",
-  "supportTitle", "supportBody", "supportDirectory", "preferredLanguage", "reflectionsInWords", "languageCardBody", "dailyFree",
+  "supportTitle", "supportBody", "supportDirectory", "supportEmergency", "supportEmergencyFallback",
+  "termsLink", "privacyLink", "legalLinks", "preferredLanguage", "reflectionsInWords", "languageCardBody", "dailyFree",
   "quietSubscription", "perMonth", "freeVsPro", "proPrice", "feature", "free", "pro", "included",
   "notIncluded", "goPro", "nothingCharged", "featureVoice", "featurePrivate", "featureVerse",
   "featureReflection", "featureTrends", "featureWidget",
@@ -522,6 +528,11 @@ const en: Copy = {
   supportTitle: "Please reach a person who can help",
   supportBody: "Kshan can only sit with a quiet verse from the Gita. If you feel unsafe, or this moment is too heavy to carry alone, contact real human support now.",
   supportDirectory: "Find free, confidential support wherever you are",
+  supportEmergency: "In immediate danger? Call {number}",
+  supportEmergencyFallback: "In immediate danger? Call your local emergency number",
+  termsLink: "Terms of Use",
+  privacyLink: "Privacy Policy",
+  legalLinks: "Terms of Use and Privacy Policy",
   preferredLanguage: "Preferred language",
   reflectionsInWords: "Reflections in your words.",
   languageCardBody: "Speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. The verse stays in Sanskrit, with the translation in the language you choose.",
@@ -689,11 +700,11 @@ const en: Copy = {
 };
 
 const hi: Copy = {
-  tabToday: "आज",
-  tabTrends: "रुझान",
+  tabToday: "टुडे",
+  tabTrends: "ट्रेंड्स",
   tabGita: "गीता",
   tabWidget: "विजेट",
-  tabProfile: "प्रोफ़ाइल",
+  tabProfile: "प्रोफाइल",
   navPrimary: "मुख्य",
   brandName: "Kshan",
   tagline: "गीता के साथ एक मिनट",
@@ -836,6 +847,11 @@ const hi: Copy = {
   supportTitle: "कृपया किसी ऐसे व्यक्ति तक पहुँचिए जो मदद कर सके",
   supportBody: "Kshan केवल गीता का एक शांत श्लोक दे सकता है। अगर आप असुरक्षित महसूस करते हैं, या यह पल अकेले उठाने जितना भारी है, तो अभी असली मानवीय सहायता लीजिए।",
   supportDirectory: "जहाँ भी आप हों, मुफ़्त और गोपनीय सहायता खोजिए",
+  supportEmergency: "तुरंत खतरे में हैं? {number} पर कॉल कीजिए",
+  supportEmergencyFallback: "तुरंत खतरे में हैं? अपने यहाँ के इमरजेंसी नंबर पर कॉल कीजिए",
+  termsLink: "इस्तेमाल की शर्तें",
+  privacyLink: "प्राइवेसी पॉलिसी",
+  legalLinks: "इस्तेमाल की शर्तें और प्राइवेसी पॉलिसी",
   preferredLanguage: "पसंदीदा भाषा",
   reflectionsInWords: "आपकी भाषा में चिंतन।",
   languageCardBody: "अंग्रेज़ी, हिन्दी, मराठी, कन्नड़, गुजराती या तमिल में बोलिए या लिखिए। श्लोक संस्कृत में रहता है, और अनुवाद आपकी चुनी भाषा में आता है।",
@@ -1003,8 +1019,8 @@ const hi: Copy = {
 };
 
 const mr: Copy = {
-  tabToday: "आज",
-  tabTrends: "कल",
+  tabToday: "टुडे",
+  tabTrends: "ट्रेंड्स",
   tabGita: "गीता",
   tabWidget: "विजेट",
   tabProfile: "प्रोफाइल",
@@ -1150,6 +1166,11 @@ const mr: Copy = {
   supportTitle: "कृपया मदत करू शकणाऱ्या व्यक्तीपर्यंत पोहोचा",
   supportBody: "Kshan फक्त गीतेतील एक शांत श्लोक देऊ शकते. जर तुम्हाला असुरक्षित वाटत असेल, किंवा हा क्षण एकट्याने पेलण्याइतका जड असेल, तर आत्ता खरी मानवी मदत घ्या.",
   supportDirectory: "तुम्ही कुठेही असलात तरी मोफत आणि गोपनीय मदत शोधा",
+  supportEmergency: "ताबडतोब धोक्यात आहात? {number} वर कॉल करा",
+  supportEmergencyFallback: "ताबडतोब धोक्यात आहात? तुमच्या इथल्या इमर्जन्सी नंबरवर कॉल करा",
+  termsLink: "वापराच्या अटी",
+  privacyLink: "प्रायव्हसी पॉलिसी",
+  legalLinks: "वापराच्या अटी आणि प्रायव्हसी पॉलिसी",
   preferredLanguage: "पसंतीची भाषा",
   reflectionsInWords: "तुमच्या भाषेत चिंतन.",
   languageCardBody: "इंग्रजी, हिन्दी, मराठी, कन्नड, गुजराती किंवा तमिळमध्ये बोला किंवा लिहा. श्लोक संस्कृतमध्ये राहतो, आणि भाषांतर तुम्ही निवडलेल्या भाषेत येते.",
@@ -1317,9 +1338,9 @@ const mr: Copy = {
 };
 
 const kn: Copy = {
-  tabToday: "ಇಂದು",
-  tabTrends: "ಪ್ರವೃತ್ತಿ",
-  tabGita: "ಗೀತೆ",
+  tabToday: "ಟುಡೇ",
+  tabTrends: "ಟ್ರೆಂಡ್ಸ್",
+  tabGita: "ಗೀತಾ",
   tabWidget: "ವಿಜೆಟ್",
   tabProfile: "ಪ್ರೊಫೈಲ್",
   navPrimary: "ಮುಖ್ಯ",
@@ -1464,6 +1485,11 @@ const kn: Copy = {
   supportTitle: "ಸಹಾಯ ಮಾಡಬಲ್ಲ ವ್ಯಕ್ತಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ",
   supportBody: "Kshan ಗೀತೆಯ ಒಂದು ಶಾಂತ ಶ್ಲೋಕವನ್ನು ಮಾತ್ರ ನೀಡಬಲ್ಲದು. ನೀವು ಅಸುರಕ್ಷಿತವೆಂದು ಅನಿಸಿದರೆ, ಅಥವಾ ಈ ಕ್ಷಣ ಒಬ್ಬರೇ ಹೊರುವಷ್ಟು ಭಾರವಾಗಿದ್ದರೆ, ಈಗ ನಿಜವಾದ ಮಾನವ ಸಹಾಯ ಪಡೆಯಿರಿ.",
   supportDirectory: "ನೀವು ಎಲ್ಲಿದ್ದರೂ ಉಚಿತ ಮತ್ತು ಗೌಪ್ಯ ಸಹಾಯ ಹುಡುಕಿ",
+  supportEmergency: "ತಕ್ಷಣ ಅಪಾಯದಲ್ಲಿದ್ದೀರಾ? {number} ಗೆ ಕರೆ ಮಾಡಿ",
+  supportEmergencyFallback: "ತಕ್ಷಣ ಅಪಾಯದಲ್ಲಿದ್ದೀರಾ? ನಿಮ್ಮ ಊರಿನ ಎಮರ್ಜೆನ್ಸಿ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಿ",
+  termsLink: "ಬಳಕೆಯ ನಿಯಮಗಳು",
+  privacyLink: "ಪ್ರೈವಸಿ ಪಾಲಿಸಿ",
+  legalLinks: "ಬಳಕೆಯ ನಿಯಮಗಳು ಮತ್ತು ಪ್ರೈವಸಿ ಪಾಲಿಸಿ",
   preferredLanguage: "ಆದ್ಯತೆಯ ಭಾಷೆ",
   reflectionsInWords: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಚಿಂತನೆ.",
   languageCardBody: "ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ಮರಾಠಿ, ಕನ್ನಡ, ಗುಜರಾತಿ ಅಥವಾ ತಮಿಳಿನಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಬರೆಯಿರಿ. ಶ್ಲೋಕ ಸಂಸ್ಕೃತದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ, ಅನುವಾದ ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತದೆ.",
@@ -1631,8 +1657,8 @@ const kn: Copy = {
 };
 
 const gu: Copy = {
-  tabToday: "આજે",
-  tabTrends: "વલણ",
+  tabToday: "ટુડે",
+  tabTrends: "ટ્રેન્ડ્સ",
   tabGita: "ગીતા",
   tabWidget: "વિજેટ",
   tabProfile: "પ્રોફાઇલ",
@@ -1778,6 +1804,11 @@ const gu: Copy = {
   supportTitle: "કૃપા કરીને મદદ કરી શકે તેવી વ્યક્તિ સુધી પહોંચો",
   supportBody: "Kshan ફક્ત ગીતાનો એક શાંત શ્લોક આપી શકે છે. જો તમને અસુરક્ષિત લાગે, અથવા આ ક્ષણ એકલા ઉપાડવા જેટલી ભારે હોય, તો હમણાં સાચી માનવીય મદદ લો.",
   supportDirectory: "તમે જ્યાં પણ હો, મફત અને ગોપનીય મદદ શોધો",
+  supportEmergency: "તાત્કાલિક જોખમમાં છો? {number} પર કૉલ કરો",
+  supportEmergencyFallback: "તાત્કાલિક જોખમમાં છો? તમારા અહીંના ઇમરજન્સી નંબર પર કૉલ કરો",
+  termsLink: "વપરાશની શરતો",
+  privacyLink: "પ્રાઇવસી પૉલિસી",
+  legalLinks: "વપરાશની શરતો અને પ્રાઇવસી પૉલિસી",
   preferredLanguage: "પસંદગીની ભાષા",
   reflectionsInWords: "તમારી ભાષામાં ચિંતન.",
   languageCardBody: "અંગ્રેજી, હિન્દી, મરાઠી, કન્નડ, ગુજરાતી અથવા તમિલમાં બોલો અથવા લખો. શ્લોક સંસ્કૃતમાં રહે છે, અને અનુવાદ તમે પસંદ કરેલી ભાષામાં આવે છે.",
@@ -1945,11 +1976,11 @@ const gu: Copy = {
 };
 
 const ta: Copy = {
-  tabToday: "இன்று",
-  tabTrends: "போக்கு",
-  tabGita: "கீதை",
+  tabToday: "டுடே",
+  tabTrends: "ட்ரெண்ட்ஸ்",
+  tabGita: "கீதா",
   tabWidget: "விட்ஜெட்",
-  tabProfile: "சுயவிவரம்",
+  tabProfile: "புரொஃபைல்",
   navPrimary: "முதன்மை",
   brandName: "Kshan",
   tagline: "கீதையுடன் ஒரு நிமிடம்",
@@ -2092,6 +2123,11 @@ const ta: Copy = {
   supportTitle: "உதவக்கூடிய ஒருவரை அணுகுங்கள்",
   supportBody: "Kshan கீதையின் ஒரு அமைதியான சுலோகத்தை மட்டுமே தர முடியும். நீங்கள் பாதுகாப்பற்றதாக உணர்ந்தால், அல்லது இந்த தருணம் தனியாக சுமக்க முடியாத அளவு கனமாக இருந்தால், இப்போதே உண்மையான மனித உதவியை நாடுங்கள்.",
   supportDirectory: "நீங்கள் எங்கிருந்தாலும் இலவச, ரகசிய உதவியை தேடுங்கள்",
+  supportEmergency: "உடனடி ஆபத்தில் இருக்கிறீர்களா? {number} ஐ அழைக்கவும்",
+  supportEmergencyFallback: "உடனடி ஆபத்தில் இருக்கிறீர்களா? உங்கள் ஊர் எமர்ஜென்சி நம்பரை அழைக்கவும்",
+  termsLink: "பயன்பாட்டு விதிகள்",
+  privacyLink: "பிரைவசி பாலிசி",
+  legalLinks: "பயன்பாட்டு விதிகள் மற்றும் பிரைவசி பாலிசி",
   preferredLanguage: "விருப்ப மொழி",
   reflectionsInWords: "உங்கள் மொழியில் சிந்தனை.",
   languageCardBody: "ஆங்கிலம், இந்தி, மராத்தி, கன்னடம், குஜராத்தி அல்லது தமிழில் பேசுங்கள் அல்லது எழுதுங்கள். சுலோகம் சமஸ்கிருதத்தில் இருக்கும், மொழிபெயர்ப்பு நீங்கள் தேர்ந்தெடுத்த மொழியில் வரும்.",

@@ -6,8 +6,9 @@ import type { PlanSnapshot } from "@/lib/billing";
 import { openCustomerPortal, startCheckout } from "@/lib/billingClient";
 import { copyFor, fillCopy } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
-import { BetaFeedback } from "./BetaFeedback";
+import { FeedbackCard } from "./FeedbackCard";
 import { LanguagePicker } from "./LanguagePicker";
+import { LegalLinks } from "./LegalLinks";
 
 function TierMark({ included, yes, no }: { included: boolean; yes: string; no: string }) {
   if (included) return <span className="compare-yes" role="img" aria-label={yes} />;
@@ -169,12 +170,13 @@ export function ProScreen({
         {note ? <p className="fine" role="status">{note}</p> : null}
       </section>
 
-      <BetaFeedback preferredLanguage={preferredLanguage} />
+      <FeedbackCard preferredLanguage={preferredLanguage} />
 
       <section className="account" data-testid="privacy-note" aria-labelledby="privacy-title">
         <p className="eyebrow">{copy.privacyTitle}</p>
         <h2 id="privacy-title" className="account-name">{copy.privacyTitle}</h2>
         <p className="fine">{copy.privacyBody}</p>
+        <LegalLinks preferredLanguage={preferredLanguage} />
       </section>
 
       <p className="fine boundary-note" data-testid="boundary-note">{copy.boundaryNote}</p>

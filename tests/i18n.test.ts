@@ -37,6 +37,10 @@ describe("app localization dictionary", () => {
       expect(copy.supportTitle.length).toBeGreaterThan(8);
       expect(copy.supportBody.length).toBeGreaterThan(20);
       expect(copy.supportDirectory.length).toBeGreaterThan(8);
+      expect(copy.supportEmergency).toContain("{number}");
+      expect(copy.supportEmergencyFallback.length).toBeGreaterThan(12);
+      expect(copy.termsLink.length).toBeGreaterThan(4);
+      expect(copy.privacyLink.length).toBeGreaterThan(4);
       expect(copy.previousVerse.length).toBeGreaterThan(4);
       expect(copy.followingVerse.length).toBeGreaterThan(4);
       expect(copy.boundaryNote).not.toMatch(/[—–]/);
@@ -58,5 +62,28 @@ describe("app localization dictionary", () => {
         expect(stripped, `${language}.${key}`).not.toMatch(/[A-Za-z]{3,}/);
       }
     }
+  });
+
+  it("keeps bottom tab labels as everyday phonetic English in each script", () => {
+    expect(copyFor("en").tabToday).toBe("Today");
+    expect(copyFor("en").tabTrends).toBe("Trends");
+    expect(copyFor("en").tabGita).toBe("Gita");
+    expect(copyFor("en").tabWidget).toBe("Widget");
+    expect(copyFor("en").tabProfile).toBe("Profile");
+    for (const language of ["hi", "mr"] as const) {
+      const copy = copyFor(language);
+      expect(copy.tabToday).toBe("टुडे");
+      expect(copy.tabTrends).toBe("ट्रेंड्स");
+      expect(copy.tabGita).toBe("गीता");
+      expect(copy.tabWidget).toBe("विजेट");
+      expect(copy.tabProfile).toBe("प्रोफाइल");
+    }
+    expect(copyFor("kn").tabToday).toBe("ಟುಡೇ");
+    expect(copyFor("kn").tabTrends).toBe("ಟ್ರೆಂಡ್ಸ್");
+    expect(copyFor("kn").tabProfile).toBe("ಪ್ರೊಫೈಲ್");
+    expect(copyFor("gu").tabToday).toBe("ટુડે");
+    expect(copyFor("gu").tabProfile).toBe("પ્રોફાઇલ");
+    expect(copyFor("ta").tabToday).toBe("டுடே");
+    expect(copyFor("ta").tabProfile).toBe("புரொஃபைல்");
   });
 });

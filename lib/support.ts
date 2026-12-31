@@ -6,10 +6,16 @@ export type SupportLine = {
   tel: string;
 };
 
+export type EmergencyLine = {
+  phone: string;
+  tel: string;
+};
+
 export type SupportResource = {
   country: string | null;
   lines: SupportLine[];
   directoryUrl: typeof SUPPORT_DIRECTORY_URL;
+  emergency: EmergencyLine | null;
 };
 
 const COUNTRY_HELPLINES: Record<string, SupportLine[]> = {
@@ -170,12 +176,66 @@ export function countryFromRequest(request: { headers: { get(name: string): stri
   return parseCountryCode(request.headers.get("x-vercel-ip-country"));
 }
 
+const EMERGENCY_NUMBERS: Record<string, EmergencyLine> = {
+  AU: { phone: "000", tel: "000" },
+  NZ: { phone: "111", tel: "111" },
+  IN: { phone: "112", tel: "112" },
+  US: { phone: "911", tel: "911" },
+  CA: { phone: "911", tel: "911" },
+  GB: { phone: "999", tel: "999" },
+  IE: { phone: "112", tel: "112" },
+  SG: { phone: "999", tel: "999" },
+  MY: { phone: "999", tel: "999" },
+  HK: { phone: "999", tel: "999" },
+  AE: { phone: "999", tel: "999" },
+  SA: { phone: "911", tel: "911" },
+  PH: { phone: "911", tel: "911" },
+  MX: { phone: "911", tel: "911" },
+  AR: { phone: "911", tel: "911" },
+  JP: { phone: "110", tel: "110" },
+  KR: { phone: "112", tel: "112" },
+  CN: { phone: "110", tel: "110" },
+  TW: { phone: "110", tel: "110" },
+  TH: { phone: "191", tel: "191" },
+  ID: { phone: "112", tel: "112" },
+  VN: { phone: "113", tel: "113" },
+  LK: { phone: "119", tel: "119" },
+  BD: { phone: "999", tel: "999" },
+  PK: { phone: "15", tel: "15" },
+  NP: { phone: "100", tel: "100" },
+  ZA: { phone: "10111", tel: "10111" },
+  NG: { phone: "112", tel: "112" },
+  KE: { phone: "999", tel: "999" },
+  EG: { phone: "122", tel: "122" },
+  IL: { phone: "100", tel: "100" },
+  BR: { phone: "190", tel: "190" },
+  CL: { phone: "133", tel: "133" },
+  CO: { phone: "123", tel: "123" },
+  TR: { phone: "112", tel: "112" },
+  RU: { phone: "112", tel: "112" },
+};
+
+const EU_112 = new Set([
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU",
+  "IS", "IT", "LV", "LI", "LT", "LU", "MT", "NL", "NO", "PL", "PT", "RO", "SK",
+  "SI", "ES", "SE", "CH",
+]);
+
+export function emergencyNumberForCountry(country: string | null | undefined): EmergencyLine | null {
+  const code = parseCountryCode(country ?? null);
+  if (!code) return null;
+  if (EMERGENCY_NUMBERS[code]) return EMERGENCY_NUMBERS[code];
+  if (EU_112.has(code)) return { phone: "112", tel: "112" };
+  return null;
+}
+
 export function supportResourceForCountry(country: string | null | undefined): SupportResource {
   const code = parseCountryCode(country ?? null);
   return {
     country: code,
     lines: code ? [...(COUNTRY_HELPLINES[code] ?? [])] : [],
     directoryUrl: SUPPORT_DIRECTORY_URL,
+    emergency: emergencyNumberForCountry(code),
   };
 }
 
