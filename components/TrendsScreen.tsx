@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { currentHistoryState, navState, overlayState, pushNav, registerOverlay } from "@/lib/appNav";
 import { copyFor, fillCopy, moodCopy } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
 import { moodLabel } from "@/lib/mood";
@@ -53,6 +54,13 @@ export function TrendsScreen({
     setArmedBatch(false);
     setArmedId(null);
   }
+
+  useEffect(() => {
+    if (!selecting) return;
+    const current = currentHistoryState() ?? navState({ view: "trends" });
+    if (current.overlay !== "journal-select") pushNav(overlayState({ ...current, view: "trends" }, "journal-select"));
+    return registerOverlay("journal-select", () => leaveSelect());
+  }, [selecting]);
 
   function toggleSelected(id: string) {
     setArmedBatch(false);
@@ -150,8 +158,10 @@ export function TrendsScreen({
               className="text-btn"
               data-testid="journal-select"
               onClick={() => {
-                if (selecting) leaveSelect();
-                else {
+                if (selecting) {
+                  if (currentHistoryState()?.overlay === "journal-select") window.history.back();
+                  else leaveSelect();
+                } else {
                   setSelecting(true);
                   setArmedId(null);
                   setArmedClear(false);

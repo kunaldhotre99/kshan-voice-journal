@@ -6,9 +6,16 @@ import type { PlanSnapshot } from "@/lib/billing";
 import { openCustomerPortal, startCheckout } from "@/lib/billingClient";
 import { copyFor, fillCopy } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
+import {
+  applyThemePreference,
+  readThemePreference,
+  saveThemePreference,
+  type ThemePreference,
+} from "@/lib/theme";
 import { FeedbackCard } from "./FeedbackCard";
 import { LanguagePicker } from "./LanguagePicker";
 import { LegalLinks } from "./LegalLinks";
+import { ThemePicker } from "./ThemePicker";
 
 function TierMark({ included, yes, no }: { included: boolean; yes: string; no: string }) {
   if (included) return <span className="compare-yes" role="img" aria-label={yes} />;
@@ -46,6 +53,7 @@ export function ProScreen({
   const copy = copyFor(preferredLanguage);
   const [busy, setBusy] = useState<"checkout" | "portal" | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [theme, setTheme] = useState<ThemePreference>(() => readThemePreference());
   const billingEnabled = plan?.billingEnabled === true;
   const entitled = plan?.entitled !== false;
   const amount = plan?.amountLabel ?? "$1.99";
@@ -111,6 +119,22 @@ export function ProScreen({
         <h2 id="language-title" className="account-name">{copy.reflectionsInWords}</h2>
         <p className="fine">{copy.languageCardBody}</p>
         <LanguagePicker value={preferredLanguage} onChange={onPreferredLanguage} labelledBy="language-title" preferredLanguage={preferredLanguage} />
+      </section>
+
+      <section className="account theme-card" data-testid="theme-setting" aria-labelledby="theme-title">
+        <p className="eyebrow">{copy.theme}</p>
+        <h2 id="theme-title" className="account-name">{copy.theme}</h2>
+        <p className="fine">{copy.themeCardBody}</p>
+        <ThemePicker
+          value={theme}
+          labelledBy="theme-title"
+          preferredLanguage={preferredLanguage}
+          onChange={(next) => {
+            const saved = saveThemePreference(next);
+            setTheme(saved);
+            applyThemePreference(saved);
+          }}
+        />
       </section>
 
       <section className="membership" data-testid="plan-section" aria-labelledby="membership-title">

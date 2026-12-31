@@ -4,6 +4,7 @@ import { trackVerseShared } from "@/components/analytics";
 import { MomentPreview } from "@/components/MomentPreview";
 import { PronounceButton } from "@/components/PronounceButton";
 import { downloadShareCard } from "@/components/shareImage";
+import { currentHistoryState } from "@/lib/appNav";
 import { dayLabel, formatTime } from "@/lib/format";
 import { copyFor, fillCopy, moodCopy, speakerCopy, themeCopy } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
@@ -52,12 +53,13 @@ export function ReflectScreen({
     showSupportResources: entry.showSupportResources,
   });
   const support = supportResourceForCountry(entry.supportCountry ?? detectClientCountry());
+  const backLabel = currentHistoryState()?.from === "trends" ? copy.tabTrends : copy.today;
 
   if (locked) {
     return (
       <section className="screen" data-screen="reflect">
         <button type="button" className="back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> {copy.today}
+          <span aria-hidden="true">‹</span> {backLabel}
         </button>
         <p className="eyebrow">
           {dayLabel(entry.createdAt, now, preferredLanguage)} · {formatTime(entry.createdAt, preferredLanguage)}
@@ -96,7 +98,7 @@ export function ReflectScreen({
   if (!verse) {
     return (
       <section className="screen" data-screen="reflect">
-        <button type="button" className="back" onClick={onBack}>{copy.today}</button>
+        <button type="button" className="back" onClick={onBack}>{backLabel}</button>
         <p>{copy.verseMissing}</p>
       </section>
     );
@@ -123,7 +125,7 @@ export function ReflectScreen({
   return (
     <section className="screen" data-screen="reflect">
       <button type="button" className="back" onClick={onBack}>
-        <span aria-hidden="true">‹</span> {copy.today}
+        <span aria-hidden="true">‹</span> {backLabel}
       </button>
       <p className="eyebrow">
         {dayLabel(entry.createdAt, now, preferredLanguage)} · {formatTime(entry.createdAt, preferredLanguage)}

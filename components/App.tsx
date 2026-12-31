@@ -22,8 +22,21 @@ import {
   savePreferredLanguage,
   type PreferredLanguage,
 } from "@/lib/language";
+import {
+  closeRegisteredOverlay,
+  currentHistoryState,
+  goBackOr,
+  openReflectState,
+  pushNav,
+  replaceNav,
+  seedAppHistory,
+  tabChangeState,
+  todayState,
+  type AppView,
+} from "@/lib/appNav";
 import { gitaVerseHref, readGitaVerseId } from "@/lib/gitaNav";
 import { copyFor, fillCopy } from "@/lib/i18n";
+import { stopVerseAudio } from "@/lib/verseAudio";
 import type { PlanSnapshot } from "@/lib/billing";
 import { fetchPlanStatus } from "@/lib/billingClient";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -53,7 +66,7 @@ import { TodayScreen } from "./TodayScreen";
 import { TrendsScreen } from "./TrendsScreen";
 import { WidgetScreen } from "./WidgetScreen";
 
-type View = Tab | "reflect";
+type View = AppView;
 type Phase = "boot" | "auth" | "ready";
 
 export function App() {
@@ -83,6 +96,9 @@ export function App() {
   const loadedFor = useRef<string | null>(null);
   const loadingFor = useRef<string | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const viewRef = useRef(view);
+  const historySeeded = useRef(false);
+  viewRef.current = view;
   entriesRef.current = entries;
   accountRef.current = account;
   clientRef.current = client;
@@ -283,12 +299,51 @@ export function App() {
 
   useEffect(() => {
     if (phase !== "ready") return;
-    const applyVerseLink = () => {
-      if (readGitaVerseId(window.location.search)) setView("gita");
+    if (!historySeeded.current) {
+      const existing = currentHistoryState();
+      const seeded = existing ?? seedAppHistory(window.location.search);
+      historySeeded.current = true;
+      if (seeded.view === "gita" || readGitaVerseId(window.location.search)) setView("gita");
+      if (seeded.view === "reflect" && seeded.entryId) {
+        setActiveId(seeded.entryId);
+        setView("reflect");
+      }
+    }
+    const onPop = () => {
+      stopVerseAudio();
+      if (
+        closeRegisteredOverlay("compose")
+        || closeRegisteredOverlay("moment")
+        || closeRegisteredOverlay("journal-select")
+      ) {
+        return;
+      }
+      const verse = readGitaVerseId(window.location.search);
+      if (verse) {
+        setView("gita");
+        return;
+      }
+      const leaving = viewRef.current;
+      const state = currentHistoryState();
+      if (leaving === "gita" && state?.view === "gita" && !state.verseId) {
+        setView("gita");
+        return;
+      }
+      if (leaving === "reflect") {
+        const backTo = state?.view === "trends" ? "trends" : "today";
+        setView(backTo);
+        setActiveId(null);
+        if (backTo === "today") replaceNav(todayState());
+        return;
+      }
+      if (leaving !== "today") {
+        setView("today");
+        setActiveId(null);
+        replaceNav(todayState());
+      }
     };
-    applyVerseLink();
-    window.addEventListener("popstate", applyVerseLink);
-    return () => window.removeEventListener("popstate", applyVerseLink);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, [phase]);
 
   useEffect(() => {
@@ -367,6 +422,7 @@ export function App() {
       commit([entry, ...entries.filter((item) => item.id !== entry.id)]);
       setActiveId(entry.id);
       setView("reflect");
+      pushNav(openReflectState("today", entry.id));
     } finally {
       setSaving(false);
     }
@@ -466,7 +522,11 @@ export function App() {
             entries={entries}
             saving={saving}
             onCreate={onCreate}
-            onOpen={(id) => { setActiveId(id); setView("reflect"); }}
+            onOpen={(id) => {
+              setActiveId(id);
+              setView("reflect");
+              pushNav(openReflectState("today", id));
+            }}
             firstName={account?.firstName}
             signedIn={Boolean(account)}
             preferredLanguage={preferredLanguage}
@@ -474,7 +534,10 @@ export function App() {
           />
         )}
         {view === "reflect" && active && (
-          <ReflectScreen entry={active} now={now} onBack={() => setView("today")} onMood={onMood} onChoose={onChoose} notify={notify} preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => setView("pro")} />
+          <ReflectScreen entry={active} now={now} onBack={() => goBackOr(() => setView("today"))} onMood={onMood} onChoose={onChoose} notify={notify} preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => {
+              setView("pro");
+              replaceNav(tabChangeState(currentHistoryState() ?? todayState(), "pro").state);
+            }} />
         )}
         {view === "reflect" && !active && (
           <TodayScreen
@@ -482,7 +545,11 @@ export function App() {
             entries={entries}
             saving={saving}
             onCreate={onCreate}
-            onOpen={(id) => { setActiveId(id); setView("reflect"); }}
+            onOpen={(id) => {
+              setActiveId(id);
+              setView("reflect");
+              pushNav(openReflectState("today", id));
+            }}
             firstName={account?.firstName}
             signedIn={Boolean(account)}
             preferredLanguage={preferredLanguage}
@@ -495,18 +562,37 @@ export function App() {
             now={now}
             onClear={onClear}
             onDelete={onDelete}
-            onOpen={(id) => { setActiveId(id); setView("reflect"); }}
+            onOpen={(id) => {
+              setActiveId(id);
+              setView("reflect");
+              pushNav(openReflectState("trends", id));
+            }}
             signedIn={Boolean(account)}
             preferredLanguage={preferredLanguage}
             entitled={entitled}
-            onUnlock={() => setView("pro")}
+            onUnlock={() => {
+              setView("pro");
+              replaceNav(tabChangeState(currentHistoryState() ?? todayState(), "pro").state);
+            }}
           />
         )}
-        {view === "gita" && <BrowseScreen preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => setView("pro")} />}
-        {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => setView("today")} preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => setView("pro")} />}
+        {view === "gita" && <BrowseScreen preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => {
+          setView("pro");
+          replaceNav(tabChangeState(currentHistoryState() ?? todayState(), "pro").state);
+        }} />}
+        {view === "widget" && <WidgetScreen entries={entries} now={now} notify={notify} onRecord={() => {
+          setView("today");
+          replaceNav(todayState());
+        }} preferredLanguage={preferredLanguage} entitled={entitled} onUnlock={() => {
+          setView("pro");
+          replaceNav(tabChangeState(currentHistoryState() ?? todayState(), "pro").state);
+        }} />}
         {view === "pro" && (
           <ProScreen
-            onContinue={() => setView("today")}
+            onContinue={() => {
+              setView("today");
+              replaceNav(todayState());
+            }}
             account={account}
             onSignOut={() => void onSignOut()}
             preferredLanguage={preferredLanguage}
@@ -524,11 +610,17 @@ export function App() {
         <TabBar
           current={tab}
           onChange={(next) => {
+            stopVerseAudio();
+            const current = currentHistoryState() ?? todayState();
+            const change = tabChangeState(current, next);
             setView(next);
-            if (next !== "gita") {
+            if (next !== "gita") setActiveId(null);
+            if (change.mode === "push") pushNav(change.state);
+            else if (change.mode === "replace") replaceNav(change.state);
+            else if (next !== "gita") {
               const href = gitaVerseHref(null, window.location.href);
-              const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-              if (href !== current) window.history.replaceState(window.history.state, "", href);
+              const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+              if (href !== here) window.history.replaceState(window.history.state, "", href);
             }
           }}
           preferredLanguage={preferredLanguage}
