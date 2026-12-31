@@ -157,6 +157,11 @@ export type Copy = {
   preferredLanguage: string;
   reflectionsInWords: string;
   languageCardBody: string;
+  theme: string;
+  themeLight: string;
+  themeDark: string;
+  themeSystem: string;
+  themeCardBody: string;
   dailyFree: string;
   quietSubscription: string;
   perMonth: string;
@@ -344,7 +349,7 @@ export const COPY_KEYS = [
   "nextVerse", "recordToday", "copyWhatsApp", "widgetDefaultTakeaway", "profile", "account", "signedIn",
   "journalStays", "signOut", "boundaryNote", "boundaryFooter", "privacyTitle", "privacyBody",
   "supportTitle", "supportBody", "supportDirectory", "supportEmergency", "supportEmergencyFallback",
-  "termsLink", "privacyLink", "legalLinks", "preferredLanguage", "reflectionsInWords", "languageCardBody", "dailyFree",
+  "termsLink", "privacyLink", "legalLinks", "preferredLanguage", "reflectionsInWords", "languageCardBody", "theme", "themeLight", "themeDark", "themeSystem", "themeCardBody", "dailyFree",
   "quietSubscription", "perMonth", "freeVsPro", "proPrice", "feature", "free", "pro", "included",
   "notIncluded", "goPro", "nothingCharged", "featureVoice", "featurePrivate", "featureVerse",
   "featureReflection", "featureTrends", "featureWidget",
@@ -536,6 +541,11 @@ const en: Copy = {
   preferredLanguage: "Preferred language",
   reflectionsInWords: "Reflections in your words.",
   languageCardBody: "Speak or write in English, Hindi, Marathi, Kannada, Gujarati, or Tamil. The verse stays in Sanskrit, with the translation in the language you choose.",
+  theme: "Theme",
+  themeLight: "Light",
+  themeDark: "Dark",
+  themeSystem: "System",
+  themeCardBody: "Light, dark, or the same as this phone.",
   dailyFree: "Typed journaling stays free.",
   quietSubscription: "Kshan Plus is a quiet subscription for the verse, the reflection, and the days that follow.",
   perMonth: "per month",
@@ -855,6 +865,11 @@ const hi: Copy = {
   preferredLanguage: "पसंदीदा भाषा",
   reflectionsInWords: "आपकी भाषा में चिंतन।",
   languageCardBody: "अंग्रेज़ी, हिन्दी, मराठी, कन्नड़, गुजराती या तमिल में बोलिए या लिखिए। श्लोक संस्कृत में रहता है, और अनुवाद आपकी चुनी भाषा में आता है।",
+  theme: "थीम",
+  themeLight: "हल्की",
+  themeDark: "गहरी",
+  themeSystem: "फ़ोन जैसी",
+  themeCardBody: "हल्की, गहरी, या जैसी यह फ़ोन दिखाए।",
   dailyFree: "लिखकर रखना निःशुल्क रहता है।",
   quietSubscription: "Kshan Plus श्लोक, चिंतन और आगे के दिनों के लिए एक शांत सदस्यता है।",
   perMonth: "प्रति माह",
@@ -1174,6 +1189,11 @@ const mr: Copy = {
   preferredLanguage: "पसंतीची भाषा",
   reflectionsInWords: "तुमच्या भाषेत चिंतन.",
   languageCardBody: "इंग्रजी, हिन्दी, मराठी, कन्नड, गुजराती किंवा तमिळमध्ये बोला किंवा लिहा. श्लोक संस्कृतमध्ये राहतो, आणि भाषांतर तुम्ही निवडलेल्या भाषेत येते.",
+  theme: "थीम",
+  themeLight: "उजळ",
+  themeDark: "गडद",
+  themeSystem: "फोनसारखी",
+  themeCardBody: "उजळ, गडद, किंवा हा फोन जशी दाखवेल तशी.",
   dailyFree: "लिहून ठेवणे मोफत राहते.",
   quietSubscription: "Kshan Plus श्लोक, चिंतन आणि पुढच्या दिवसांसाठी एक शांत सदस्यता आहे.",
   perMonth: "दरमहा",
@@ -1493,6 +1513,11 @@ const kn: Copy = {
   preferredLanguage: "ಆದ್ಯತೆಯ ಭಾಷೆ",
   reflectionsInWords: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಚಿಂತನೆ.",
   languageCardBody: "ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ಮರಾಠಿ, ಕನ್ನಡ, ಗುಜರಾತಿ ಅಥವಾ ತಮಿಳಿನಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಬರೆಯಿರಿ. ಶ್ಲೋಕ ಸಂಸ್ಕೃತದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ, ಅನುವಾದ ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತದೆ.",
+  theme: "ಥೀಮ್",
+  themeLight: "ಬೆಳಕು",
+  themeDark: "ಕತ್ತಲೆ",
+  themeSystem: "ಫೋನ್‌ನಂತೆ",
+  themeCardBody: "ಬೆಳಕು, ಕತ್ತಲೆ, ಅಥವಾ ಈ ಫೋನ್ ತೋರಿಸುವಂತೆ.",
   dailyFree: "ಬರೆದು ಇಡುವುದು ಉಚಿತವಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
   quietSubscription: "Kshan Plus ಶ್ಲೋಕ, ಚಿಂತನೆ ಮತ್ತು ಮುಂದಿನ ದಿನಗಳಿಗೆ ಒಂದು ಶಾಂತ ಚಂದಾದಾರಿಕೆ.",
   perMonth: "ಪ್ರತಿ ತಿಂಗಳು",
@@ -1812,6 +1837,11 @@ const gu: Copy = {
   preferredLanguage: "પસંદગીની ભાષા",
   reflectionsInWords: "તમારી ભાષામાં ચિંતન.",
   languageCardBody: "અંગ્રેજી, હિન્દી, મરાઠી, કન્નડ, ગુજરાતી અથવા તમિલમાં બોલો અથવા લખો. શ્લોક સંસ્કૃતમાં રહે છે, અને અનુવાદ તમે પસંદ કરેલી ભાષામાં આવે છે.",
+  theme: "થીમ",
+  themeLight: "હળવી",
+  themeDark: "ઘેરી",
+  themeSystem: "ફોન જેવી",
+  themeCardBody: "હળવી, ઘેરી, અથવા આ ફોન જેવી બતાવે તેવી.",
   dailyFree: "લખીને રાખવું મફત રહે છે.",
   quietSubscription: "Kshan Plus શ્લોક, ચિંતન અને આગળના દિવસો માટે એક શાંત સભ્યપદ છે.",
   perMonth: "દર મહિને",
@@ -2131,6 +2161,11 @@ const ta: Copy = {
   preferredLanguage: "விருப்ப மொழி",
   reflectionsInWords: "உங்கள் மொழியில் சிந்தனை.",
   languageCardBody: "ஆங்கிலம், இந்தி, மராத்தி, கன்னடம், குஜராத்தி அல்லது தமிழில் பேசுங்கள் அல்லது எழுதுங்கள். சுலோகம் சமஸ்கிருதத்தில் இருக்கும், மொழிபெயர்ப்பு நீங்கள் தேர்ந்தெடுத்த மொழியில் வரும்.",
+  theme: "தீம்",
+  themeLight: "வெளிச்சம்",
+  themeDark: "இருள்",
+  themeSystem: "தொலைபேசி போல",
+  themeCardBody: "வெளிச்சம், இருள், அல்லது இந்த தொலைபேசி காட்டுவது போல.",
   dailyFree: "எழுதி வைப்பது இலவசமாகவே இருக்கும்.",
   quietSubscription: "Kshan Plus ஸ்லோகம், சிந்தனை மற்றும் அடுத்த நாட்களுக்கான ஒரு அமைதியான சந்தா.",
   perMonth: "மாதத்திற்கு",

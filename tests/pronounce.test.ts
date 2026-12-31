@@ -65,17 +65,20 @@ describe("pronounce route", () => {
     expect(calls).toBe(0);
   });
 
-  it("falls back from gpt-4o-mini-tts to tts-1 and caches the audio", async () => {
+  it("falls back through instruction-capable TTS models and caches the audio", async () => {
     process.env.OPENAI_API_KEY = "sk-test";
     const models: string[] = [];
     const inputs: string[] = [];
     vi.stubGlobal("fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string; input?: string; instructions?: string };
+      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string; input?: string; instructions?: string; speed?: number };
       models.push(body.model ?? "");
       inputs.push(body.input ?? "");
-      if (body.model === "gpt-4o-mini-tts") {
+      if (body.model === "gpt-4o-mini-tts-2025-12-15" || body.model === "gpt-4o-mini-tts") {
         expect(body.instructions).toMatch(/Sanskrit/);
+        expect(body.instructions).toMatch(/danda/);
+        expect(body.instructions).toMatch(/reverently/);
         expect(body.instructions).not.toMatch(/[—–]/);
+        expect(body.speed).toBe(0.88);
         return new Response("nope", { status: 404 });
       }
       expect(body.model).toBe("tts-1");
@@ -88,12 +91,12 @@ describe("pronounce route", () => {
     expect(first.headers.get("Cache-Control")).toBe(PRONOUNCE_CACHE_CONTROL);
     expect(first.headers.get("Content-Type")).toBe("audio/mpeg");
     expect(new Uint8Array(await first.arrayBuffer())).toEqual(new Uint8Array([9, 8, 7]));
-    expect(models).toEqual(["gpt-4o-mini-tts", "tts-1"]);
+    expect(models).toEqual(["gpt-4o-mini-tts-2025-12-15", "gpt-4o-mini-tts", "tts-1"]);
     expect(inputs[0]).toBe(getShloka("2.47")?.devanagari);
 
     const second = await GET(request("2.47"));
     expect(second.status).toBe(200);
-    expect(models).toHaveLength(2);
+    expect(models).toHaveLength(3);
   });
 
   it("rate limits uncached requests for one IP", async () => {
@@ -120,11 +123,11 @@ describe("pronounce route", () => {
       fetchImpl: async (_input, init) => {
         const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
         models.push(body.model ?? "");
-        if (body.model === "gpt-4o-mini-tts") return new Response("no", { status: 500 });
+        if (body.model !== "tts-1") return new Response("no", { status: 500 });
         return audioResponse(new Uint8Array([5]));
       },
     });
     expect(spoken.ok).toBe(true);
-    expect(models).toEqual(["gpt-4o-mini-tts", "tts-1"]);
+    expect(models).toEqual(["gpt-4o-mini-tts-2025-12-15", "gpt-4o-mini-tts", "tts-1"]);
   });
 });

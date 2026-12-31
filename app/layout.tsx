@@ -9,6 +9,8 @@ import {
   Outfit,
   Tiro_Devanagari_Sanskrit,
 } from "next/font/google";
+import { ThemeSync } from "@/components/ThemeSync";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -87,8 +89,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className={`${outfit.variable} ${fraunces.variable} ${tiro.variable} ${notoDeva.variable} ${notoGu.variable} ${notoKn.variable} ${notoTa.variable}`}>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className={`${outfit.variable} ${fraunces.variable} ${tiro.variable} ${notoDeva.variable} ${notoGu.variable} ${notoKn.variable} ${notoTa.variable}`}>
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }

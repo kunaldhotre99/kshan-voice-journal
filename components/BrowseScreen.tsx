@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { PronounceButton } from "@/components/PronounceButton";
 import { searchShlokas } from "@/lib/browse";
+import { goBackOr, navState, openVerseState } from "@/lib/appNav";
 import { gitaVerseHref, neighbourVerseId, readGitaVerseId, swipeStep } from "@/lib/gitaNav";
 import { chapterCopy, copyFor, fillCopy, kindCopy, speakerCopy } from "@/lib/i18n";
 import type { PreferredLanguage } from "@/lib/language";
@@ -17,8 +18,9 @@ function writeVerseUrl(verseId: string | null, mode: "push" | "replace") {
   const href = gitaVerseHref(verseId, window.location.href);
   const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (href === current) return;
-  if (mode === "push") window.history.pushState({ gitaVerse: verseId }, "", href);
-  else window.history.replaceState({ gitaVerse: verseId }, "", href);
+  const state = verseId ? openVerseState(verseId) : navState({ view: "gita" });
+  if (mode === "push") window.history.pushState(state, "", href);
+  else window.history.replaceState(state, "", href);
 }
 
 export function BrowseScreen({
@@ -86,9 +88,11 @@ export function BrowseScreen({
 
   function closeVerse() {
     stopVerseAudio();
-    setOpenId(null);
-    writeVerseUrl(null, "replace");
-    window.scrollTo(0, 0);
+    goBackOr(() => {
+      setOpenId(null);
+      writeVerseUrl(null, "replace");
+      window.scrollTo(0, 0);
+    });
   }
 
   function goToVerse(id: string) {

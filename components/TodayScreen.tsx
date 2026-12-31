@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { currentHistoryState, overlayState, pushNav, registerOverlay, todayState } from "@/lib/appNav";
 import { dayLabel, formatLongDate, formatTime, greeting } from "@/lib/format";
 import { detectInAppBrowser } from "@/lib/browser";
 import { copyFor } from "@/lib/i18n";
@@ -58,6 +59,25 @@ export function TodayScreen({
     setInApp(Boolean(detectInAppBrowser(navigator.userAgent)));
   }, []);
 
+  useEffect(() => {
+    if (!compose) return;
+    const current = currentHistoryState() ?? todayState();
+    if (current.overlay !== "compose") pushNav(overlayState({ ...current, view: "today" }, "compose"));
+    return registerOverlay("compose", () => {
+      setCompose(false);
+      setNote(null);
+    });
+  }, [compose]);
+
+  function closeCompose() {
+    if (currentHistoryState()?.overlay === "compose") {
+      window.history.back();
+      return;
+    }
+    setCompose(false);
+    setNote(null);
+  }
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -109,10 +129,7 @@ export function TodayScreen({
             <button
               type="button"
               className="btn ghost"
-              onClick={() => {
-                setCompose(false);
-                setNote(null);
-              }}
+              onClick={closeCompose}
             >
               {copy.back}
             </button>

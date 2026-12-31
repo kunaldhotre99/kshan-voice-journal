@@ -45,7 +45,9 @@ Live reflections are capped so a forwarded link cannot spend the API credit. `DA
 
 `POST /api/transcribe` uses the same kind of IP cap. `DAILY_TRANSCRIBE_LIMIT` defaults to 20. The route accepts a compact recording, asks OpenAI for the original transcript, and adds an English matching copy when the speech is not English. Audio is not saved to disk, a database, or logs.
 
-`GET /api/pronounce?verseId=2.47` recites one verified verse. The id must exist in `data/corpus.json`. The server sends that verse's Sanskrit to OpenAI `gpt-4o-mini-tts`, then `tts-1` if needed. Successful audio is cached at the edge. `DAILY_PRONOUNCE_LIMIT` defaults to 60 uncached requests per IP.
+`GET /api/pronounce?verseId=2.47` recites one verified verse. The id must exist in `data/corpus.json`. The route never accepts free text. The server sends that verse's Sanskrit to OpenAI `gpt-4o-mini-tts-2025-12-15` with instructions to recite slowly, reverently, and melodically, pausing at each danda. If that model is unavailable, it tries `gpt-4o-mini-tts`, then `tts-1`. Successful audio is cached at the edge. The phone asks with cache version `v=2`, so a new recitation is generated after this change. On the phone, a synthesized temple bell and a quiet tanpura drone are mixed around that voice-only file. See `docs/sounds.md`. `DAILY_PRONOUNCE_LIMIT` defaults to 60 uncached requests per IP.
+
+Profile has a Theme setting: Light, Dark, or System. System follows the phone. The choice stays on that device. Dark mode keeps the warm cream and saffron palette on a deep brown ground.
 
 `GET /api/translate-verse?verseId=2.47&lang=hi` returns a native-script translation of one verified verse. The id must exist in `data/corpus.json`, and `lang` must be `hi`, `mr`, `kn`, `gu`, or `ta`. The model translates only from the verified English meaning in the corpus. Successful translations are cached at the edge. `DAILY_TRANSLATE_LIMIT` defaults to 60 uncached requests per IP.
 
