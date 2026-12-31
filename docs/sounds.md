@@ -10,6 +10,10 @@ The synthesis code is original to Kshan and is covered by the same license as th
 
 ## Playback
 
+- The tap handler creates the AudioContext, calls `resume()`, and unlocks an HTML audio element before any fetch.
+- The verse itself plays through that HTML audio element. Bell and drone stay on Web Audio when the context is running.
+- If Web Audio fails, decoding fails, or the context is not running, the voice still plays through the HTML audio element.
+- Where the browser allows it, `navigator.audioSession.type` is set to `playback`.
 - A gentle bell rings at the start of each recitation.
 - A softer bell rings after the verse.
 - A low tanpura drone fades in under the chant and fades out with it.
